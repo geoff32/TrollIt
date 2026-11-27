@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/TrollIt.WebApi/TrollIt.WebApi.csproj" />
+  <Project Path="src\TrollIt.AppHost\TrollIt.AppHost.csproj" />
+  <Project Path="src\TrollIt.ServiceDefaults\TrollIt.ServiceDefaults.csproj" />
+</Solution>

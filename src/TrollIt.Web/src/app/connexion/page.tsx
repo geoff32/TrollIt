@@ -1,0 +1,31 @@
+import Link from "next/link";
+import AuthForm from "@/components/auth-form";
+
+export default function LoginPage() {
+  return (
+    <main className="auth-layout">
+      <section className="auth-aside">
+        <Link className="brand" href="/">
+          <span className="brand-mark">T</span>
+          <span>Troll<span className="brand-light">It</span></span>
+        </Link>
+        <div className="aside-copy">
+          <span className="eyebrow">LE REGARD TACTIQUE</span>
+          <h1>Le Hall n’attend pas.</h1>
+          <p>Gardez une longueur d’avance. Retrouvez vos repères, vos compagnons et vos prochains objectifs au même endroit.</p>
+        </div>
+        <div className="aside-footer"><span className="status-dot" /> Les Terres sont en effervescence</div>
+      </section>
+      <section className="auth-main">
+        <div className="auth-card">
+          <span className="eyebrow">BON RETOUR, TROLL</span>
+          <h2>Reprendre la piste</h2>
+          <p className="muted">Connectez-vous pour retrouver votre tableau de chasse.</p>
+          <AuthForm mode="login" />
+          <p className="auth-switch">Pas encore de compte ? <Link href="/inscription">Créer mon compte</Link></p>
+          <p className="legal-note">TrollIt est un outil communautaire indépendant, non affilié à MountyHall.</p>
+        </div>
+      </section>
+    </main>
+  );
+}

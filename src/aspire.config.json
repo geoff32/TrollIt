@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "TrollIt.AppHost/TrollIt.AppHost.csproj"
+  }
+}

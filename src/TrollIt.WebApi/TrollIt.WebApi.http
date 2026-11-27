@@ -1,0 +1,11 @@
+@TrollIt.WebApi_HostAddress = http://localhost:5093
+
+GET {{TrollIt.WebApi_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{TrollIt.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
