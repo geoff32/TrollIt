@@ -9,27 +9,16 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0"/>
-        <PackageReference Include="Dapper" Version="2.1.66"/>
-        <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.3"/>
     </ItemGroup>
 
     <ItemGroup>
       <Content Include="..\..\.dockerignore">
         <Link>.dockerignore</Link>
       </Content>
-      <Content Include="..\..\database\sqlserver\scripts\schema\*.sql">
-        <Link>database\sqlserver\scripts\schema\%(Filename)%(Extension)</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      </Content>
-      <Content Include="..\..\database\sqlserver\scripts\procedures\*.sql">
-        <Link>database\sqlserver\scripts\procedures\%(Filename)%(Extension)</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      </Content>
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\TrollIt.Infrastructure\TrollIt.Infrastructure.csproj" />
       <ProjectReference Include="..\TrollIt.ServiceDefaults\TrollIt.ServiceDefaults.csproj" />
     </ItemGroup>
 

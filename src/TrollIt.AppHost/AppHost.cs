@@ -1,9 +1,11 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
+var databaseName = "trollit";
 var sql = builder.AddSqlServer("sql")
     .WithDbGate()
     .WithLifetime(ContainerLifetime.Persistent);
-var database = sql.AddDatabase("trollit");
+var database = sql.AddDatabase(databaseName)
+    .WithCreationScript(CreateDatabaseScript(databaseName));
 
 var webApi = builder.AddDotnetProject("trollit-webapi", "../TrollIt.WebApi")
     .WithReference(database)
@@ -30,3 +32,33 @@ builder.AddNextJsApp("trollit-web", "../TrollIt.Web")
     .WithOtlpExporter();
 
 builder.Build().Run();
+
+static string CreateDatabaseScript(string databaseName)
+{
+    var batches = new List<string>
+    {
+        $"""
+        IF (DB_ID(N'{databaseName}') IS NULL)
+            CREATE DATABASE [{databaseName}];
+        """,
+        $"USE [{databaseName}];"
+    };
+
+    var scriptsRoot = Path.Combine(AppContext.BaseDirectory, "database", "sqlserver", "scripts");
+    foreach (var directory in new[] { "schema", "procedures" })
+    {
+        var scriptDirectory = Path.Combine(scriptsRoot, directory);
+        var scripts = Directory.GetFiles(scriptDirectory, "*.sql")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        if (scripts.Length == 0)
+        {
+            throw new InvalidOperationException(
+                $"No SQL Server scripts were found in '{scriptDirectory}'.");
+        }
+
+        batches.AddRange(scripts.Select(File.ReadAllText));
+    }
+
+    return string.Join($"{Environment.NewLine}GO{Environment.NewLine}", batches);
+}

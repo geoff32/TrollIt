@@ -1,4 +1,4 @@
-namespace TrollIt.WebApi.Auth;
+namespace TrollIt.Infrastructure.Auth;
 
 public interface IUserRepository
 {

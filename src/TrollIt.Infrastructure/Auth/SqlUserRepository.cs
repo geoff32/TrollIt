@@ -1,8 +1,9 @@
 using System.Data;
 using Dapper;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Data.SqlClient;
 
-namespace TrollIt.WebApi.Auth;
+namespace TrollIt.Infrastructure.Auth;
 
 public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepository
 {
@@ -25,20 +26,27 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
         CancellationToken cancellationToken)
     {
         await using var connection = CreateConnection();
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                "dbo.Users_Create",
-                new
-                {
-                    user.Id,
-                    user.Email,
-                    NormalizedEmail = normalizedEmail,
-                    user.DisplayName,
-                    user.PasswordHash,
-                    user.CreatedAt
-                },
-                commandType: CommandType.StoredProcedure,
-                cancellationToken: cancellationToken));
+        try
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    "dbo.Users_Create",
+                    new
+                    {
+                        user.Id,
+                        user.Email,
+                        NormalizedEmail = normalizedEmail,
+                        user.DisplayName,
+                        user.PasswordHash,
+                        user.CreatedAt
+                    },
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+        }
+        catch (SqlException exception) when (exception.Number is 2601 or 2627)
+        {
+            throw new UserAlreadyExistsException(exception);
+        }
     }
 
     private SqlConnection CreateConnection()

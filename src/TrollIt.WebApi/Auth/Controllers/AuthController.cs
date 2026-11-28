@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
+using TrollIt.Infrastructure.Auth;
 
 namespace TrollIt.WebApi.Auth.Controllers;
 
@@ -33,7 +33,7 @@ public sealed class AuthController(
         {
             await users.CreateAsync(user, normalizedEmail, cancellationToken);
         }
-        catch (SqlException exception) when (exception.Number is 2601 or 2627)
+        catch (UserAlreadyExistsException)
         {
             return Conflict(new { message = "Cette adresse e-mail est déjà utilisée." });
         }

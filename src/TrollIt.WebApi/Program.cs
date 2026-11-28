@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
-using TrollIt.WebApi.Auth;
+using TrollIt.Infrastructure;
+using TrollIt.Infrastructure.Auth;
 using TrollIt.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,8 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IPasswordHasher<UserRecord>, PasswordHasher<UserRecord>>();
-builder.Services.AddSingleton<IUserRepository, SqlUserRepository>();
-builder.Services.AddSingleton<DatabaseInitializer>();
+builder.Services.AddInfrastructure();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -37,8 +36,6 @@ builder.Services.AddAuthorization();
 builder.AddServiceDefaults();
 
 var app = builder.Build();
-
-await app.Services.GetRequiredService<DatabaseInitializer>().InitializeAsync();
 
 if (app.Environment.IsDevelopment())
 {

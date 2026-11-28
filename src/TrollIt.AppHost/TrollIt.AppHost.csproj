@@ -21,4 +21,17 @@
       <ProjectReference Include="..\TrollIt.WebApi\TrollIt.WebApi.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Content Include="..\..\database\sqlserver\scripts\schema\*.sql">
+            <Link>database\sqlserver\scripts\schema\%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </Content>
+        <Content Include="..\..\database\sqlserver\scripts\procedures\*.sql">
+            <Link>database\sqlserver\scripts\procedures\%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </Content>
+    </ItemGroup>
+
 </Project>
