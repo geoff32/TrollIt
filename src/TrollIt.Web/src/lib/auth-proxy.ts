@@ -54,3 +54,40 @@ export async function proxyAuth(
     headers: responseHeaders,
   });
 }
+
+export async function proxyGroups(request: Request, path: string[]) {
+  const headers = new Headers();
+  const cookie = request.headers.get("cookie");
+  if (cookie) headers.set("cookie", cookie);
+
+  let body: string | undefined;
+  if (request.method !== "GET") {
+    body = await request.text();
+    headers.set("content-type", request.headers.get("content-type") ?? "application/json");
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${apiBaseUrl}/api/groups/${path.map(encodeURIComponent).join("/")}`, {
+      method: request.method,
+      headers,
+      body,
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      return Response.json(
+        { message: "Le service met trop de temps à répondre. Veuillez réessayer." },
+        { status: 504 },
+      );
+    }
+    throw error;
+  }
+
+  const responseHeaders = new Headers();
+  const contentType = upstream.headers.get("content-type");
+  if (contentType) responseHeaders.set("content-type", contentType);
+  return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+}

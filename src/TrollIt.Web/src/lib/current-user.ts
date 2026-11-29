@@ -2,8 +2,72 @@ import { cookies } from "next/headers";
 
 export interface AuthenticatedUser {
   id: string;
-  email: string;
+  trollNumber: string;
   displayName: string;
+}
+
+export interface TrollCharacteristic {
+  value: number;
+  bonusMalus: number;
+  magicalBonusMalus: number;
+}
+
+export interface TrollProfile {
+  trollId: number;
+  name: string;
+  race: string;
+  shortRaceName: string;
+  level: number;
+  situation: {
+    x: number;
+    y: number;
+    z: number;
+    exhaustion: { value: number; bonusMalus: number };
+  };
+  characteristics: {
+    attack: TrollCharacteristic;
+    dodge: TrollCharacteristic;
+    damage: TrollCharacteristic;
+    regeneration: TrollCharacteristic;
+    maximumHealth: TrollCharacteristic;
+    currentHealth: TrollCharacteristic;
+    sight: TrollCharacteristic;
+    magicResistance: TrollCharacteristic;
+    magicMastery: TrollCharacteristic;
+    armor: TrollCharacteristic;
+    delay: TrollCharacteristic;
+    weight: TrollCharacteristic;
+    concentration: TrollCharacteristic;
+  };
+}
+
+export interface TrollGroup {
+  id: string;
+  name: string;
+  createdAt: string;
+  role: "member" | "administrator" | "owner";
+}
+
+export interface TrollGroupMember {
+  userId: string;
+  displayName: string;
+  role: TrollGroup["role"];
+}
+
+export interface TrollGroupInvitation {
+  id: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface SharedGroupProfile {
+  trollId: number;
+  name: string;
+  race: string;
+  shortRaceName: string;
+  level: number;
+  exhaustion: { value: number; bonusMalus: number };
+  characteristics: TrollProfile["characteristics"];
 }
 
 export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
@@ -20,4 +84,21 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
     throw new Error(`Impossible de vérifier la session (HTTP ${response.status}).`);
   }
   return (await response.json()) as AuthenticatedUser;
+}
+
+export async function getCurrentTrollProfile(): Promise<TrollProfile | null> {
+  const cookieHeader = (await cookies()).toString();
+  const response = await fetch(
+    `${process.env.TROLLIT_API_URL ?? "http://localhost:5093"}/api/auth/profile`,
+    {
+      headers: { cookie: cookieHeader },
+      cache: "no-store",
+    },
+  );
+  if (response.status === 404) return null;
+  if (response.status === 401) return null;
+  if (!response.ok) {
+    throw new Error(`Impossible de récupérer le profil (HTTP ${response.status}).`);
+  }
+  return (await response.json()) as TrollProfile;
 }

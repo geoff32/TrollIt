@@ -1,7 +1,13 @@
+using TrollIt.Infrastructure.Profiles;
+
 namespace TrollIt.Infrastructure.Auth;
 
 public interface IUserRepository
 {
-    Task<UserRecord?> FindByEmailAsync(string normalizedEmail, CancellationToken cancellationToken);
-    Task CreateAsync(UserRecord user, string normalizedEmail, CancellationToken cancellationToken);
+    Task<UserRecord?> FindByTrollNumberAsync(string normalizedTrollNumber, CancellationToken cancellationToken);
+    Task CreateAsync(
+        UserRecord user,
+        string normalizedTrollNumber,
+        TrollProfile profile,
+        CancellationToken cancellationToken);
 }

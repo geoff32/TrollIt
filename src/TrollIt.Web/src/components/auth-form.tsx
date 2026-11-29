@@ -43,19 +43,20 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
+      <label>
+        Numéro de troll
+        <input name="trollNumber" type="text" inputMode="numeric" autoComplete="username" pattern="[1-9][0-9]{0,19}" maxLength={20} placeholder="Ex. 123456" required />
+      </label>
       {isRegister && (
         <label>
-          Nom de troll
-          <input name="displayName" type="text" autoComplete="nickname" minLength={3} maxLength={32} placeholder="Ex. Grumph le Hardi" required />
+          Mot de passe restreint MountyHall
+          <input name="restrictedPassword" type="password" autoComplete="off" maxLength={128} placeholder="Mot de passe du script public" required />
+          <span className="field-hint">Utilisé pour accéder au script public, pas pour vous connecter à TrollIt.</span>
         </label>
       )}
       <label>
-        Adresse e-mail
-        <input name="email" type="email" autoComplete="email" maxLength={320} placeholder="vous@exemple.fr" required />
-      </label>
-      <label>
-        Mot de passe
-        <input name="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} minLength={isRegister ? 12 : undefined} maxLength={128} placeholder={isRegister ? "12 caractères minimum" : "Votre mot de passe"} required />
+        Mot de passe TrollIt
+        <input name="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} minLength={isRegister ? 12 : undefined} maxLength={128} placeholder={isRegister ? "12 caractères minimum" : "Votre mot de passe TrollIt"} required />
         {isRegister && <span className="field-hint">12 caractères minimum</span>}
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}

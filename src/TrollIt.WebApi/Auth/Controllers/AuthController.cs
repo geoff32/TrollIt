@@ -2,9 +2,11 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TrollIt.Infrastructure.Auth;
+using TrollIt.Infrastructure.Profiles;
 
 namespace TrollIt.WebApi.Auth.Controllers;
 
@@ -12,30 +14,52 @@ namespace TrollIt.WebApi.Auth.Controllers;
 [Route("api/auth")]
 public sealed class AuthController(
     IUserRepository users,
-    IPasswordHasher<UserRecord> passwordHasher) : ControllerBase
+    ITrollProfileService trollProfiles,
+    ITrollProfileRepository trollProfileRepository,
+    IPasswordHasher<UserRecord> passwordHasher,
+    IDataProtectionProvider dataProtectionProvider) : ControllerBase
 {
+    private readonly IDataProtector restrictedPasswordProtector =
+        dataProtectionProvider.CreateProtector("TrollIt.MountyHallRestrictedPassword.v1");
+
     [HttpPost("register")]
     public async Task<IActionResult> Register(
         RegisterRequest request,
         CancellationToken cancellationToken)
     {
-        var email = request.Email.Trim();
-        var normalizedEmail = email.ToUpperInvariant();
+        var trollNumber = request.TrollNumber.Trim();
+        TrollProfile profile;
+        try
+        {
+            profile = await trollProfiles.GetProfileAsync(
+                trollNumber,
+                request.RestrictedPassword,
+                cancellationToken);
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            return Unauthorized(new
+            {
+                message = "Numéro de troll ou mot de passe restreint MountyHall incorrect."
+            });
+        }
+
         var user = new UserRecord(
             Guid.NewGuid(),
-            email,
-            request.DisplayName.Trim(),
+            trollNumber,
+            profile.Name,
             string.Empty,
+            restrictedPasswordProtector.Protect(request.RestrictedPassword),
             DateTime.UtcNow);
         user = user with { PasswordHash = passwordHasher.HashPassword(user, request.Password) };
 
         try
         {
-            await users.CreateAsync(user, normalizedEmail, cancellationToken);
+            await users.CreateAsync(user, trollNumber, profile, cancellationToken);
         }
         catch (UserAlreadyExistsException)
         {
-            return Conflict(new { message = "Cette adresse e-mail est déjà utilisée." });
+            return Conflict(new { message = "Ce numéro de troll est déjà associé à un compte." });
         }
 
         await SignInAsync(user);
@@ -47,15 +71,15 @@ public sealed class AuthController(
         LoginRequest request,
         CancellationToken cancellationToken)
     {
-        var user = await users.FindByEmailAsync(
-            request.Email.Trim().ToUpperInvariant(),
+        var user = await users.FindByTrollNumberAsync(
+            request.TrollNumber.Trim(),
             cancellationToken);
 
         if (user is null ||
             passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password)
             == PasswordVerificationResult.Failed)
         {
-            return Unauthorized(new { message = "Adresse e-mail ou mot de passe incorrect." });
+            return Unauthorized(new { message = "Numéro de troll ou mot de passe TrollIt incorrect." });
         }
 
         await SignInAsync(user);
@@ -67,15 +91,29 @@ public sealed class AuthController(
     public IActionResult Me()
     {
         var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var email = User.FindFirstValue(ClaimTypes.Email);
+        var trollNumber = User.FindFirstValue("troll_number");
         var displayName = User.Identity?.Name;
 
-        if (!Guid.TryParse(id, out var userId) || email is null || displayName is null)
+        if (!Guid.TryParse(id, out var userId) || trollNumber is null || displayName is null)
         {
             return Unauthorized();
         }
 
-        return Ok(new AuthenticatedUser(userId, email, displayName));
+        return Ok(new AuthenticatedUser(userId, trollNumber, displayName));
+    }
+
+    [Authorize]
+    [HttpGet("profile")]
+    public async Task<IActionResult> Profile(CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(id, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var profile = await trollProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+        return profile is null ? NotFound() : Ok(profile);
     }
 
     [Authorize]
@@ -92,7 +130,7 @@ public sealed class AuthController(
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.DisplayName),
-            new Claim(ClaimTypes.Email, user.Email)
+            new Claim("troll_number", user.TrollNumber)
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         return HttpContext.SignInAsync(
@@ -101,5 +139,5 @@ public sealed class AuthController(
     }
 
     private static AuthenticatedUser ToAuthenticatedUser(UserRecord user) =>
-        new(user.Id, user.Email, user.DisplayName);
+        new(user.Id, user.TrollNumber, user.DisplayName);
 }

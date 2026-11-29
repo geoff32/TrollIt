@@ -20,7 +20,7 @@ export default function LoginPage() {
         <div className="auth-card">
           <span className="eyebrow">BON RETOUR, TROLL</span>
           <h2>Reprendre la piste</h2>
-          <p className="muted">Connectez-vous pour retrouver votre tableau de chasse.</p>
+          <p className="muted">Connectez-vous avec votre numéro de troll et votre mot de passe TrollIt.</p>
           <AuthForm mode="login" />
           <p className="auth-switch">Pas encore de compte ? <Link href="/inscription">Créer mon compte</Link></p>
           <p className="legal-note">TrollIt est un outil communautaire indépendant, non affilié à MountyHall.</p>

@@ -20,7 +20,7 @@ export default function RegisterPage() {
         <div className="auth-card">
           <span className="eyebrow">NOUVEAU DANS LE HALL ?</span>
           <h2>Poser son baluchon</h2>
-          <p className="muted">Quelques secondes suffisent pour commencer.</p>
+          <p className="muted">Créez votre accès TrollIt avec votre numéro de troll et vos mots de passe.</p>
           <AuthForm mode="register" />
           <p className="auth-switch">Déjà membre ? <Link href="/connexion">Se connecter</Link></p>
           <p className="legal-note">TrollIt est un outil communautaire indépendant, non affilié à MountyHall.</p>

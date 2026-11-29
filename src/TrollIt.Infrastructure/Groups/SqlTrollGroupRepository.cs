@@ -1,0 +1,261 @@
+using System.Data;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Dapper;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using TrollIt.Infrastructure.Profiles;
+
+namespace TrollIt.Infrastructure.Groups;
+
+public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITrollGroupRepository
+{
+    public async Task<IReadOnlyList<TrollGroup>> GetForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        var groups = await connection.QueryAsync<TrollGroup>(
+            new CommandDefinition(
+                "dbo.TrollGroups_GetForUser",
+                new { UserId = userId },
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken));
+        return groups.AsList();
+    }
+
+    public async Task<TrollGroup> CreateAsync(
+        Guid userId,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        var id = Guid.NewGuid();
+        var createdAt = DateTime.UtcNow;
+        await using var connection = CreateConnection();
+        await connection.ExecuteAsync(
+            new CommandDefinition(
+                "dbo.TrollGroups_Create",
+                new { Id = id, Name = name.Trim(), CreatedByUserId = userId, CreatedAt = createdAt },
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken));
+        return new TrollGroup(id, name.Trim(), createdAt, "owner");
+    }
+
+    public async Task JoinAsync(Guid userId, string inviteCode, CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        try
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    "dbo.TrollGroups_Join",
+                    new
+                    {
+                        UserId = userId,
+                        InviteCodeHash = HashInviteCode(inviteCode),
+                        JoinedAt = DateTime.UtcNow,
+                        Now = DateTime.UtcNow
+                    },
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+        }
+        catch (SqlException exception) when (exception.Number == 50001)
+        {
+            throw new GroupInvitationNotFoundException();
+        }
+    }
+
+    public async Task<IReadOnlyList<TrollProfile>> GetProfilesAsync(
+        Guid groupId,
+        Guid viewerUserId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        try
+        {
+            var profileJson = await connection.QueryAsync<string>(
+                new CommandDefinition(
+                    "dbo.TrollProfiles_GetForGroup",
+                    new { GroupId = groupId, ViewerUserId = viewerUserId },
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+            return profileJson.Select(json =>
+                JsonSerializer.Deserialize<TrollProfile>(json, JsonSerializerOptions.Web)
+                ?? throw new JsonException("A stored group profile is empty.")).ToArray();
+        }
+        catch (SqlException exception) when (exception.Number == 50002)
+        {
+            throw new GroupAccessDeniedException();
+        }
+    }
+
+    public Task<IReadOnlyList<TrollGroupMember>> GetMembersAsync(
+        Guid groupId,
+        Guid viewerUserId,
+        CancellationToken cancellationToken) =>
+        QueryMembersAsync(groupId, viewerUserId, cancellationToken);
+
+    public async Task<CreatedTrollGroupInvitation> CreateInvitationAsync(
+        Guid groupId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var id = Guid.NewGuid();
+        var inviteCode = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        var createdAt = DateTime.UtcNow;
+        var expiresAt = createdAt.AddHours(24);
+        await ExecuteGroupOperationAsync(
+            "dbo.TrollGroups_CreateInvitation",
+            new
+            {
+                Id = id,
+                GroupId = groupId,
+                UserId = userId,
+                InviteCodeHash = HashInviteCode(inviteCode),
+                CreatedAt = createdAt,
+                ExpiresAt = expiresAt
+            },
+            cancellationToken);
+        return new CreatedTrollGroupInvitation(id, inviteCode, expiresAt);
+    }
+
+    public async Task<IReadOnlyList<TrollGroupInvitation>> GetInvitationsAsync(
+        Guid groupId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        try
+        {
+            var invitations = await connection.QueryAsync<TrollGroupInvitation>(
+                new CommandDefinition(
+                    "dbo.TrollGroups_GetInvitations",
+                    new { GroupId = groupId, UserId = userId, Now = DateTime.UtcNow },
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+            return invitations.AsList();
+        }
+        catch (SqlException exception) when (exception.Number == 50002)
+        {
+            throw new GroupAccessDeniedException();
+        }
+    }
+
+    public Task DeleteInvitationAsync(
+        Guid groupId,
+        Guid invitationId,
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        ExecuteGroupOperationAsync(
+            "dbo.TrollGroups_DeleteInvitation",
+            new { GroupId = groupId, InvitationId = invitationId, UserId = userId, Now = DateTime.UtcNow },
+            cancellationToken);
+
+    public Task RemoveMemberAsync(
+        Guid groupId,
+        Guid memberUserId,
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        ExecuteGroupOperationAsync(
+            "dbo.TrollGroups_RemoveMember",
+            new { GroupId = groupId, MemberUserId = memberUserId, UserId = userId },
+            cancellationToken);
+
+    public Task SetMemberRoleAsync(
+        Guid groupId,
+        Guid memberUserId,
+        Guid userId,
+        string role,
+        CancellationToken cancellationToken) =>
+        ExecuteGroupOperationAsync(
+            "dbo.TrollGroups_SetMemberRole",
+            new { GroupId = groupId, MemberUserId = memberUserId, UserId = userId, Role = role },
+            cancellationToken);
+
+    public Task RenameAsync(Guid groupId, Guid userId, string name, CancellationToken cancellationToken) =>
+        ExecuteGroupOperationAsync(
+            "dbo.TrollGroups_Rename",
+            new { GroupId = groupId, UserId = userId, Name = name.Trim() },
+            cancellationToken);
+
+    public Task DeleteAsync(Guid groupId, Guid userId, CancellationToken cancellationToken) =>
+        ExecuteGroupOperationAsync(
+            "dbo.TrollGroups_Delete",
+            new { GroupId = groupId, UserId = userId },
+            cancellationToken);
+
+    public Task TransferOwnershipAsync(
+        Guid groupId,
+        Guid newOwnerUserId,
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        ExecuteGroupOperationAsync(
+            "dbo.TrollGroups_TransferOwnership",
+            new { GroupId = groupId, UserId = userId, NewOwnerUserId = newOwnerUserId },
+            cancellationToken);
+
+    private async Task<IReadOnlyList<TrollGroupMember>> QueryMembersAsync(
+        Guid groupId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        try
+        {
+            var members = await connection.QueryAsync<TrollGroupMember>(
+                new CommandDefinition(
+                    "dbo.TrollGroups_GetMembers",
+                    new { GroupId = groupId, UserId = userId },
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+            return members.AsList();
+        }
+        catch (SqlException exception) when (exception.Number == 50002)
+        {
+            throw new GroupAccessDeniedException();
+        }
+    }
+
+    private async Task ExecuteGroupOperationAsync(
+        string procedure,
+        object parameters,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        try
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    procedure,
+                    parameters,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+        }
+        catch (SqlException exception) when (exception.Number is 50002 or 50003)
+        {
+            throw new GroupAccessDeniedException();
+        }
+        catch (SqlException exception) when (exception.Number == 50004)
+        {
+            throw new GroupNotFoundException();
+        }
+        catch (SqlException exception) when (exception.Number == 50005)
+        {
+            throw new GroupMemberNotFoundException();
+        }
+    }
+
+    private static string HashInviteCode(string inviteCode) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(inviteCode.Trim())));
+
+    private SqlConnection CreateConnection()
+    {
+        var connectionString = configuration.GetConnectionString("trollit")
+            ?? throw new InvalidOperationException("The 'trollit' SQL Server connection string is not configured.");
+        return new SqlConnection(connectionString);
+    }
+}
