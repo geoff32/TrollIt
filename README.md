@@ -1,62 +1,174 @@
 # TrollIt
 
-TrollIt est un outil communautaire indépendant destiné aux joueurs de
-[MountyHall](https://www.mountyhall.com/). Il a pour objectif de récupérer des
-informations sur les trolls à l’aide de scripts publics accessibles depuis
-[sp.mountyhall.com](https://sp.mountyhall.com/), puis de faciliter leur
-consultation et leur partage entre utilisateurs.
+TrollIt est une application communautaire indépendante pour les joueurs de
+[MountyHall](https://www.mountyhall.com/).
 
-## Connexion
+Elle utilise les scripts publics MountyHall autorisés pour récupérer les
+profils, les vues tactiques et les données de diplomatie d'un troll, puis les
+présente dans une interface Next.js. TrollIt permet aussi de partager certaines
+informations avec des groupes d'utilisateurs et de gérer des relations
+diplomatiques personnelles.
 
-Le compte TrollIt est associé au troll du joueur. Lors de la création du
-compte, l’utilisateur renseigne :
+TrollIt est un projet indépendant : il n'est ni développé ni approuvé par
+l'équipe de MountyHall.
 
-- **Identifiant :** le numéro du troll. Son nom est récupéré depuis le profil
-  renvoyé par le script public.
-- **Mot de passe restreint du troll :** le mot de passe configuré dans
-  MountyHall pour autoriser l’accès au script public.
-- **Mot de passe TrollIt :** un mot de passe distinct, choisi par l’utilisateur
-  et utilisé pour se connecter à l’application.
+## Fonctionnalités
 
-Le mot de passe restreint sert à récupérer les informations via le script
-public ; il n’est pas utilisé pour se connecter à TrollIt. Il est distinct du
-mot de passe habituel du compte MountyHall : ne saisissez pas ce dernier dans
-TrollIt. TrollIt chiffre ce secret avant de le stocker. En production, le
-trousseau de clés ASP.NET Core Data Protection doit être conservé de façon
-persistante et sécurisée pour permettre son déchiffrement après un redémarrage
-ou un déploiement. L’image de l’API stocke ces clés dans
-`/var/lib/trollit/data-protection-keys`. En production, montez toujours le même
-volume Docker persistant à cet emplacement (par exemple
-`--mount type=volume,source=trollit-data-protection,target=/var/lib/trollit/data-protection-keys`).
-Ne supprimez pas ce volume lors d’un redéploiement et limitez son accès : il
-contient les clés nécessaires au déchiffrement des secrets stockés.
+- **Compte lié à un troll** : création avec le numéro du troll, son mot de
+  passe restreint MountyHall et un mot de passe TrollIt distinct.
+- **Profil MountyHall** : caractéristiques, points de vie, fatigue, compétences,
+  sorts, position et date de dernière récupération.
+- **Actualisation du profil** : récupération à la demande depuis les scripts
+  publics ; le résultat brut JSON est conservé avec les données structurées.
+- **Vue tactique** : carte des trolls, monstres, trésors, lieux et champignons
+  autour du troll, avec filtres, recherche et affichage des relations
+  diplomatiques.
+- **Partage entre membres** : groupes avec code d'invitation, rôles membre,
+  administrateur et propriétaire, invitations, favoris et profils partagés.
+- **Groupes de chasse** : groupes privés ou associés à un groupe de partage,
+  avec gestion des trolls inclus.
+- **Diplomatie** : lecture de la diplomatie publique des guildes et ajout de
+  relations privées allié/ennemi pour des trolls ou des guildes. Une relation
+  personnalisée prévaut sur celle de la guilde pour sa cible.
+- **Gestion de session** : authentification par cookie sécurisé, avec expiration
+  glissante.
 
-## Fonctionnalités visées
+## Architecture
 
-- Récupérer les informations autorisées via les scripts publics de MountyHall.
-- Rassembler ces informations dans un espace dédié au troll.
-- Partager les informations récupérées avec la communauté TrollIt.
-- Consulter la diplomatie publique des guildes et gérer sa propre diplomatie personnalisée.
+Le dépôt contient quatre projets .NET/Aspire et une application Next.js :
 
-La page **Diplomatie** affiche les relations publiques de la ou des guildes du troll, et permet
-d'enregistrer des relations personnelles envers des trolls ou des guildes. Ces relations
-personnelles sont privées et priment sur la diplomatie de guilde pour les cibles correspondantes.
-La règle de MountyHall est appliquée aux rangs publics : un niveau inférieur ou égal à 4 indique
-un allié, un niveau supérieur indique un ennemi.
+```text
+src/
+├── TrollIt.AppHost/       # Orchestration .NET Aspire
+├── TrollIt.ServiceDefaults/ # Résilience, télémétrie et découverte des services
+├── TrollIt.Infrastructure/ # Accès SQL, profils, vues et intégration MountyHall
+├── TrollIt.WebApi/        # API ASP.NET Core et authentification par cookie
+└── TrollIt.Web/           # Interface Next.js 16 / React 19
+database/
+└── sqlserver/scripts/
+    ├── schema/            # Création et évolution des tables
+    └── procedures/        # Procédures stockées utilisées par l'application
+```
 
-Les données accessibles dépendront des scripts publics configurés et des
-autorisations accordées par MountyHall. TrollIt est un projet indépendant et
-n’est ni développé ni approuvé par l’équipe de MountyHall.
+L'AppHost lance SQL Server, l'API ASP.NET Core et l'application Next.js. Il
+initialise aussi la base `trollit` à partir des scripts SQL présents dans
+`database/sqlserver/scripts/`.
 
-## État du projet
+## Prérequis
 
-Le dépôt contient une interface web avec création de compte par numéro de troll,
-mot de passe restreint et mot de passe TrollIt, ainsi que connexion avec le
-numéro de troll et le mot de passe TrollIt. À l’inscription, le script public
-SP_Profil4 valide les identifiants et fournit le nom du troll. Le profil complet
-est conservé en JSON et ses caractéristiques principales sont aussi stockées dans
-des tables SQL structurées ; le tableau de bord les affiche au propriétaire du
-compte. Les utilisateurs partagent ces informations en créant ou en rejoignant
-des groupes avec un code d’invitation ; les membres voient les caractéristiques,
-les PV et la fatigue des autres membres, sans exposer leur position. Le mot de
-passe restreint est stocké chiffré.
+- .NET SDK 11
+- Node.js compatible avec Next.js 16
+- Docker, nécessaire pour SQL Server
+- .NET Aspire CLI ou l'environnement de développement adapté pour démarrer
+  l'AppHost
+
+## Démarrage en développement
+
+Depuis la racine du dépôt :
+
+```bash
+dotnet run --project src/TrollIt.AppHost
+```
+
+Aspire démarre SQL Server avec un volume persistant, crée ou met à jour la base
+`trollit`, lance l'API et ouvre l'interface Next.js avec son certificat HTTPS de
+développement.
+
+Pour ouvrir directement les services indépendants :
+
+```bash
+cd src/TrollIt.WebApi
+dotnet run
+```
+
+```bash
+cd src/TrollIt.Web
+npm install
+npm run dev
+```
+
+L'interface Next.js utilise `TROLLIT_API_URL` pour joindre l'API (localhost
+sur le port configuré par défaut).
+
+## Compilation
+
+API, infrastructure et AppHost :
+
+```bash
+dotnet build TrollIt.slnx
+```
+
+Interface web :
+
+```bash
+cd src/TrollIt.Web
+npm run typecheck
+npm run build
+```
+
+## Configuration
+
+### Connexion et scripts MountyHall
+
+Les scripts sont configurés dans `src/TrollIt.WebApi/appsettings.json` :
+
+```json
+{
+  "Mountyhall": {
+    "PublicScriptBaseUrl": "https://sp.mountyhall.com/"
+  }
+}
+```
+
+La chaîne de connexion SQL Server est fournie par Aspire avec le nom
+`trollit`. Pour lancer l'API séparément, configurez `ConnectionStrings:trollit`
+dans la configuration ASP.NET Core.
+
+### Protection des données
+
+Le mot de passe restreint MountyHall est chiffré via ASP.NET Core Data
+Protection avant son stockage.
+
+En développement, l'AppHost conserve les clés dans
+`src/TrollIt.AppHost/.aspire/data-protection-keys`.
+
+En production, configurez `DataProtection:KeysPath` vers un emplacement
+persistant accessible uniquement au compte d'exécution de l'API. L'image Docker
+utilise `/var/lib/trollit/data-protection-keys` et déclare ce chemin comme
+volume.
+
+```bash
+docker build -f src/TrollIt.WebApi/Dockerfile -t trollit-api .
+docker run \
+  --mount type=volume,source=trollit-data-protection,target=/var/lib/trollit/data-protection-keys \
+  -p 8080:8080 \
+  trollit-api
+```
+
+Ne supprimez pas le volume contenant les clés et ne partagez pas son contenu :
+il permet de déchiffrer les secrets enregistrés en base.
+
+## Base de données
+
+L'AppHost crée automatiquement la base `trollit` puis exécute les scripts dans
+l'ordre lexicographique des dossiers `schema` puis `procedures`. SQL Server
+utilise un volume Docker persistant.
+
+La base conserve notamment :
+
+- les comptes et mots de passe TrollIt ;
+- les mots de passe restreints chiffrés ;
+- les profils JSON et leurs caractéristiques structurées ;
+- les vues tactiques ;
+- les groupes, invitations, membres, favoris et groupes de chasse ;
+- les relations diplomatiques personnelles.
+
+## Sécurité et confidentialité
+
+- N'utilisez jamais votre mot de passe principal MountyHall dans TrollIt.
+- Utilisez uniquement le mot de passe restreint configuré pour autoriser les
+  scripts publics.
+- Les positions ne sont pas exposées aux membres des groupes de partage.
+- Les relations diplomatiques personnalisées sont privées.
+- Les données accessibles dépendent des scripts publics configurés et des
+  autorisations accordées par MountyHall.
