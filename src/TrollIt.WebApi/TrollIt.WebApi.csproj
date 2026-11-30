@@ -18,6 +18,11 @@
     </ItemGroup>
 
     <ItemGroup>
+      <EmbeddedResource Include="monstres.json" />
+      <EmbeddedResource Include="templates.json" />
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\TrollIt.Infrastructure\TrollIt.Infrastructure.csproj" />
       <ProjectReference Include="..\TrollIt.ServiceDefaults\TrollIt.ServiceDefaults.csproj" />
     </ItemGroup>

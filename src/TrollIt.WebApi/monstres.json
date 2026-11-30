@@ -1,0 +1,972 @@
+[
+  {
+    "name": "Abishaii Bleu",
+    "family": "Démon",
+    "baseLevel": 19
+  },
+  {
+    "name": "Abishaii Noir",
+    "family": "Démon",
+    "baseLevel": 10
+  },
+  {
+    "name": "Abishaii Rose",
+    "family": "Démon",
+    "baseLevel": 1
+  },
+  {
+    "name": "Abishaii Rouge",
+    "family": "Démon",
+    "baseLevel": 23
+  },
+  {
+    "name": "Abishaii Vert",
+    "family": "Démon",
+    "baseLevel": 15
+  },
+  {
+    "name": "Ame-en-peine",
+    "family": "Mort-Vivant",
+    "baseLevel": 8
+  },
+  {
+    "name": "Amibe Géante",
+    "family": "Monstre",
+    "baseLevel": 9
+  },
+  {
+    "name": "Anaconda des Catacombes",
+    "family": "Monstre",
+    "baseLevel": 8
+  },
+  {
+    "name": "Ankheg",
+    "family": "Insecte",
+    "baseLevel": 10
+  },
+  {
+    "name": "Anoploure purpurin",
+    "family": "Insecte",
+    "baseLevel": 36
+  },
+  {
+    "name": "Aragnarok du Chaos",
+    "family": "Insecte",
+    "baseLevel": 16
+  },
+  {
+    "name": "Araignée Géante",
+    "family": "Insecte",
+    "baseLevel": 2
+  },
+  {
+    "name": "Ashashin",
+    "family": "Humanoïde",
+    "baseLevel": 35
+  },
+  {
+    "name": "Balrog",
+    "family": "Démon",
+    "baseLevel": -1
+  },
+  {
+    "name": "Banshee",
+    "family": "Mort-Vivant",
+    "baseLevel": 16
+  },
+  {
+    "name": "Barghest",
+    "family": "Démon",
+    "baseLevel": 36
+  },
+  {
+    "name": "Basilisk",
+    "family": "Monstre",
+    "baseLevel": 11
+  },
+  {
+    "name": "Behemoth",
+    "family": "Démon",
+    "baseLevel": 34
+  },
+  {
+    "name": "Behir",
+    "family": "Monstre",
+    "baseLevel": 14
+  },
+  {
+    "name": "Beholder",
+    "family": "Monstre",
+    "baseLevel": 59
+  },
+  {
+    "name": "Boggart",
+    "family": "Humanoïde",
+    "baseLevel": 3
+  },
+  {
+    "name": "Bondin",
+    "family": "Monstre",
+    "baseLevel": 9
+  },
+  {
+    "name": "Bouj'Dla",
+    "family": "Monstre",
+    "baseLevel": 19
+  },
+  {
+    "name": "Bouj'Dla Placide",
+    "family": "Monstre",
+    "baseLevel": 37
+  },
+  {
+    "name": "Bulette",
+    "family": "Monstre",
+    "baseLevel": 19
+  },
+  {
+    "name": "Caillouteux",
+    "family": "Humanoïde",
+    "baseLevel": 1
+  },
+  {
+    "name": "Capitan",
+    "family": "Mort-Vivant",
+    "baseLevel": 35
+  },
+  {
+    "name": "Carnosaure",
+    "family": "Monstre",
+    "baseLevel": 25
+  },
+  {
+    "name": "Champi-Glouton",
+    "family": "Humanoïde",
+    "baseLevel": 3
+  },
+  {
+    "name": "Chauve-Souris Géante",
+    "family": "Animal",
+    "baseLevel": 4
+  },
+  {
+    "name": "Cheval à Dents de Sabre",
+    "family": "Animal",
+    "baseLevel": 23
+  },
+  {
+    "name": "Chevalier du Chaos",
+    "family": "Démon",
+    "baseLevel": 22
+  },
+  {
+    "name": "Chimère",
+    "family": "Monstre",
+    "baseLevel": 13
+  },
+  {
+    "name": "Chonchon",
+    "family": "Monstre",
+    "baseLevel": 24
+  },
+  {
+    "name": "Coccicruelle",
+    "family": "Insecte",
+    "baseLevel": 22
+  },
+  {
+    "name": "Cockatrice",
+    "family": "Monstre",
+    "baseLevel": 5
+  },
+  {
+    "name": "Crasc",
+    "family": "Monstre",
+    "baseLevel": 14
+  },
+  {
+    "name": "Crasc Maexus",
+    "family": "Monstre",
+    "baseLevel": 29
+  },
+  {
+    "name": "Crasc Médius",
+    "family": "Monstre",
+    "baseLevel": 19
+  },
+  {
+    "name": "Crasc parasitus",
+    "family": "Monstre",
+    "baseLevel": 14
+  },
+  {
+    "name": "Croquemitaine",
+    "family": "Mort-Vivant",
+    "baseLevel": 6
+  },
+  {
+    "name": "Cube gélatineux",
+    "family": "Monstre",
+    "baseLevel": 32
+  },
+  {
+    "name": "Daemonite",
+    "family": "Démon",
+    "baseLevel": 27
+  },
+  {
+    "name": "Diablotin",
+    "family": "Démon",
+    "baseLevel": 5
+  },
+  {
+    "name": "Dindon du Chaos",
+    "family": "Animal",
+    "baseLevel": 1
+  },
+  {
+    "name": "Dindon du Glacier",
+    "family": "Animal",
+    "baseLevel": 2
+  },
+  {
+    "name": "Dindon du Glouglou",
+    "family": "Animal",
+    "baseLevel": -1
+  },
+  {
+    "name": "Dindon du Manger",
+    "family": "Animal",
+    "baseLevel": 4
+  },
+  {
+    "name": "Djinn",
+    "family": "Monstre",
+    "baseLevel": 29
+  },
+  {
+    "name": "Djõhzàÿ Bõhvàÿ",
+    "family": "Humanoïde",
+    "baseLevel": -1
+  },
+  {
+    "name": "Ectoplasme",
+    "family": "Mort-Vivant",
+    "baseLevel": 18
+  },
+  {
+    "name": "Effrit",
+    "family": "Monstre",
+    "baseLevel": 27
+  },
+  {
+    "name": "Elémentaire d'Air",
+    "family": "Démon",
+    "baseLevel": 23
+  },
+  {
+    "name": "Elémentaire d'Eau",
+    "family": "Démon",
+    "baseLevel": 17
+  },
+  {
+    "name": "Elémentaire de Feu",
+    "family": "Démon",
+    "baseLevel": 21
+  },
+  {
+    "name": "Elémentaire de Terre",
+    "family": "Démon",
+    "baseLevel": 21
+  },
+  {
+    "name": "Elémentaire du Chaos",
+    "family": "Démon",
+    "baseLevel": 26
+  },
+  {
+    "name": "Elémentaire Magmatique",
+    "family": "Démon",
+    "baseLevel": -1
+  },
+  {
+    "name": "Erinyes",
+    "family": "Démon",
+    "baseLevel": 7
+  },
+  {
+    "name": "Esprit d'Alouïne",
+    "family": "Mort-Vivant",
+    "baseLevel": 24
+  },
+  {
+    "name": "Esprit-Follet",
+    "family": "Monstre",
+    "baseLevel": 16
+  },
+  {
+    "name": "Essaim Cratérien",
+    "family": "Insecte",
+    "baseLevel": 30
+  },
+  {
+    "name": "Essaim Sanguinaire",
+    "family": "Insecte",
+    "baseLevel": 25
+  },
+  {
+    "name": "Ettin",
+    "family": "Humanoïde",
+    "baseLevel": 8
+  },
+  {
+    "name": "Familier",
+    "family": "Monstre",
+    "baseLevel": 1
+  },
+  {
+    "name": "Fantôme",
+    "family": "Mort-Vivant",
+    "baseLevel": 24
+  },
+  {
+    "name": "Feu Follet",
+    "family": "Monstre",
+    "baseLevel": 20
+  },
+  {
+    "name": "Flagelleur Mental",
+    "family": "Humanoïde",
+    "baseLevel": 33
+  },
+  {
+    "name": "Foudroyeur",
+    "family": "Insecte",
+    "baseLevel": 38
+  },
+  {
+    "name": "Fumeux",
+    "family": "Démon",
+    "baseLevel": 22
+  },
+  {
+    "name": "Fungus Géant",
+    "family": "Monstre",
+    "baseLevel": 9
+  },
+  {
+    "name": "Fungus Violet",
+    "family": "Monstre",
+    "baseLevel": 4
+  },
+  {
+    "name": "Furgolin",
+    "family": "Humanoïde",
+    "baseLevel": 10
+  },
+  {
+    "name": "Gargouille",
+    "family": "Monstre",
+    "baseLevel": 3
+  },
+  {
+    "name": "Géant de Pierre",
+    "family": "Humanoïde",
+    "baseLevel": 13
+  },
+  {
+    "name": "Géant des Gouffres",
+    "family": "Humanoïde",
+    "baseLevel": 22
+  },
+  {
+    "name": "Geck'oo",
+    "family": "Animal",
+    "baseLevel": 15
+  },
+  {
+    "name": "Geck'oo Majestueux",
+    "family": "Animal",
+    "baseLevel": 40
+  },
+  {
+    "name": "Glouton",
+    "family": "Animal",
+    "baseLevel": 20
+  },
+  {
+    "name": "Gnoll",
+    "family": "Humanoïde",
+    "baseLevel": 4
+  },
+  {
+    "name": "Gnu Domestique",
+    "family": "Animal",
+    "baseLevel": 1
+  },
+  {
+    "name": "Gnu Sauvage",
+    "family": "Animal",
+    "baseLevel": 1
+  },
+  {
+    "name": "Gobelin Magique",
+    "family": "Humanoïde",
+    "baseLevel": 1
+  },
+  {
+    "name": "Goblin",
+    "family": "Humanoïde",
+    "baseLevel": 4
+  },
+  {
+    "name": "Goblin de la tribu des Dents Pourries",
+    "family": "Humanoïde",
+    "baseLevel": 4
+  },
+  {
+    "name": "Goblours",
+    "family": "Humanoïde",
+    "baseLevel": 4
+  },
+  {
+    "name": "Golem d'Argile",
+    "family": "Humanoïde",
+    "baseLevel": 15
+  },
+  {
+    "name": "Golem de Chair",
+    "family": "Humanoïde",
+    "baseLevel": 8
+  },
+  {
+    "name": "Golem de cuir",
+    "family": "Humanoïde",
+    "baseLevel": 1
+  },
+  {
+    "name": "Golem de fer",
+    "family": "Humanoïde",
+    "baseLevel": 31
+  },
+  {
+    "name": "Golem de métal",
+    "family": "Humanoïde",
+    "baseLevel": 1
+  },
+  {
+    "name": "Golem de mithril",
+    "family": "Humanoïde",
+    "baseLevel": 1
+  },
+  {
+    "name": "Golem de neige",
+    "family": "Monstre",
+    "baseLevel": 1
+  },
+  {
+    "name": "Golem de papier",
+    "family": "Humanoïde",
+    "baseLevel": 1
+  },
+  {
+    "name": "Golem de Pierre",
+    "family": "Humanoïde",
+    "baseLevel": 23
+  },
+  {
+    "name": "Golem de Poussière",
+    "family": "Humanoïde",
+    "baseLevel": -1
+  },
+  {
+    "name": "Gorgone",
+    "family": "Monstre",
+    "baseLevel": 11
+  },
+  {
+    "name": "Goule",
+    "family": "Mort-Vivant",
+    "baseLevel": 4
+  },
+  {
+    "name": "Gowap Apprivoisé",
+    "family": "Animal",
+    "baseLevel": 0
+  },
+  {
+    "name": "Gowap Sauvage",
+    "family": "Animal",
+    "baseLevel": 0
+  },
+  {
+    "name": "Gremlins",
+    "family": "Humanoïde",
+    "baseLevel": 3
+  },
+  {
+    "name": "Gritche",
+    "family": "Démon",
+    "baseLevel": 39
+  },
+  {
+    "name": "Gros Zombie de Taupe Nécromant",
+    "family": "Mort-Vivant",
+    "baseLevel": 0
+  },
+  {
+    "name": "Grouilleux",
+    "family": "Monstre",
+    "baseLevel": 4
+  },
+  {
+    "name": "Grylle",
+    "family": "Monstre",
+    "baseLevel": 31
+  },
+  {
+    "name": "Harpie",
+    "family": "Monstre",
+    "baseLevel": 4
+  },
+  {
+    "name": "Hellrot",
+    "family": "Démon",
+    "baseLevel": 18
+  },
+  {
+    "name": "Homme-Lézard",
+    "family": "Humanoïde",
+    "baseLevel": 4
+  },
+  {
+    "name": "Hurleur",
+    "family": "Humanoïde",
+    "baseLevel": 8
+  },
+  {
+    "name": "Hydre",
+    "family": "Monstre",
+    "baseLevel": -1
+  },
+  {
+    "name": "Incube",
+    "family": "Démon",
+    "baseLevel": 13
+  },
+  {
+    "name": "Kilamo et La Mouche",
+    "family": "Monstre",
+    "baseLevel": -1
+  },
+  {
+    "name": "Kobold",
+    "family": "Humanoïde",
+    "baseLevel": 2
+  },
+  {
+    "name": "Labeilleux",
+    "family": "Insecte",
+    "baseLevel": 26
+  },
+  {
+    "name": "Leprechaun",
+    "family": "Humanoïde",
+    "baseLevel": -1
+  },
+  {
+    "name": "Lézard Géant",
+    "family": "Monstre",
+    "baseLevel": 5
+  },
+  {
+    "name": "Liche",
+    "family": "Mort-Vivant",
+    "baseLevel": -1
+  },
+  {
+    "name": "Limace Géante",
+    "family": "Insecte",
+    "baseLevel": 10
+  },
+  {
+    "name": "Loup-Garou",
+    "family": "Humanoïde",
+    "baseLevel": 8
+  },
+  {
+    "name": "Lutin",
+    "family": "Humanoïde",
+    "baseLevel": 4
+  },
+  {
+    "name": "Mante Fulcreuse",
+    "family": "Insecte",
+    "baseLevel": 30
+  },
+  {
+    "name": "Manticore",
+    "family": "Monstre",
+    "baseLevel": 9
+  },
+  {
+    "name": "Marilith",
+    "family": "Démon",
+    "baseLevel": 33
+  },
+  {
+    "name": "Méduse",
+    "family": "Humanoïde",
+    "baseLevel": 6
+  },
+  {
+    "name": "Mégacéphale",
+    "family": "Humanoïde",
+    "baseLevel": 38
+  },
+  {
+    "name": "Mille-Pattes Géant",
+    "family": "Insecte",
+    "baseLevel": 14
+  },
+  {
+    "name": "Mimique",
+    "family": "Monstre",
+    "baseLevel": 6
+  },
+  {
+    "name": "Minotaure",
+    "family": "Humanoïde",
+    "baseLevel": 7
+  },
+  {
+    "name": "Mohrg",
+    "family": "Mort-Vivant",
+    "baseLevel": 35
+  },
+  {
+    "name": "Molosse Satanique",
+    "family": "Démon",
+    "baseLevel": 8
+  },
+  {
+    "name": "Momie",
+    "family": "Mort-Vivant",
+    "baseLevel": 4
+  },
+  {
+    "name": "Monstre Rouilleur",
+    "family": "Monstre",
+    "baseLevel": 3
+  },
+  {
+    "name": "Mouch'oo Domestique",
+    "family": "Monstre",
+    "baseLevel": 14
+  },
+  {
+    "name": "Mouch'oo Majestueux Domestique",
+    "family": "Monstre",
+    "baseLevel": 33
+  },
+  {
+    "name": "Mouch'oo Majestueux Sauvage",
+    "family": "Monstre",
+    "baseLevel": 33
+  },
+  {
+    "name": "Mouch'oo Sauvage",
+    "family": "Monstre",
+    "baseLevel": 14
+  },
+  {
+    "name": "Nâ-Hàniym-Hééé",
+    "family": "Mort-Vivant",
+    "baseLevel": 0
+  },
+  {
+    "name": "Naga",
+    "family": "Monstre",
+    "baseLevel": 10
+  },
+  {
+    "name": "Nécrochore",
+    "family": "Mort-Vivant",
+    "baseLevel": 37
+  },
+  {
+    "name": "Nécromant",
+    "family": "Mort-Vivant",
+    "baseLevel": 39
+  },
+  {
+    "name": "Nécrophage",
+    "family": "Mort-Vivant",
+    "baseLevel": 8
+  },
+  {
+    "name": "Nuage d'Insectes",
+    "family": "Insecte",
+    "baseLevel": 7
+  },
+  {
+    "name": "Nuée de Vermine",
+    "family": "Insecte",
+    "baseLevel": 13
+  },
+  {
+    "name": "Ogre",
+    "family": "Humanoïde",
+    "baseLevel": 7
+  },
+  {
+    "name": "Ombre",
+    "family": "Mort-Vivant",
+    "baseLevel": 2
+  },
+  {
+    "name": "Ombre de Roches",
+    "family": "Monstre",
+    "baseLevel": 13
+  },
+  {
+    "name": "Orque",
+    "family": "Humanoïde",
+    "baseLevel": 3
+  },
+  {
+    "name": "Ours-Garou",
+    "family": "Humanoïde",
+    "baseLevel": 18
+  },
+  {
+    "name": "Palefroi infernal",
+    "family": "Démon",
+    "baseLevel": 29
+  },
+  {
+    "name": "Phoenix",
+    "family": "Monstre",
+    "baseLevel": 36
+  },
+  {
+    "name": "Phoenix1",
+    "family": "Monstre",
+    "baseLevel": 32
+  },
+  {
+    "name": "Phoenix2",
+    "family": "Monstre",
+    "baseLevel": 34
+  },
+  {
+    "name": "Phoenix3",
+    "family": "Monstre",
+    "baseLevel": 36
+  },
+  {
+    "name": "Pititabeille",
+    "family": "Insecte",
+    "baseLevel": 1
+  },
+  {
+    "name": "Plante Carnivore",
+    "family": "Monstre",
+    "baseLevel": 4
+  },
+  {
+    "name": "Plante Carnivore Phénoménale",
+    "family": "Monstre",
+    "baseLevel": 15
+  },
+  {
+    "name": "Poisson Rouge",
+    "family": "Animal",
+    "baseLevel": -1
+  },
+  {
+    "name": "Poisson Rouge Domestique",
+    "family": "Monstre",
+    "baseLevel": -1
+  },
+  {
+    "name": "Pseudo-Dragon",
+    "family": "Démon",
+    "baseLevel": 5
+  },
+  {
+    "name": "Raquettou",
+    "family": "Humanoïde",
+    "baseLevel": -1
+  },
+  {
+    "name": "Rat Géant",
+    "family": "Animal",
+    "baseLevel": 1
+  },
+  {
+    "name": "Rat-Garou",
+    "family": "Humanoïde",
+    "baseLevel": 3
+  },
+  {
+    "name": "Réhzineû de N'hoyël",
+    "family": "Monstre",
+    "baseLevel": -1
+  },
+  {
+    "name": "Rocketeux",
+    "family": "Humanoïde",
+    "baseLevel": 5
+  },
+  {
+    "name": "Sagouin",
+    "family": "Animal",
+    "baseLevel": 3
+  },
+  {
+    "name": "Scarabée Géant",
+    "family": "Insecte",
+    "baseLevel": 4
+  },
+  {
+    "name": "Scorpion Géant",
+    "family": "Insecte",
+    "baseLevel": 10
+  },
+  {
+    "name": "Shai",
+    "family": "Démon",
+    "baseLevel": 28
+  },
+  {
+    "name": "Sidoine",
+    "family": "Insecte",
+    "baseLevel": -1
+  },
+  {
+    "name": "Slaad",
+    "family": "Monstre",
+    "baseLevel": 5
+  },
+  {
+    "name": "Sorcière",
+    "family": "Humanoïde",
+    "baseLevel": 17
+  },
+  {
+    "name": "Spectre",
+    "family": "Mort-Vivant",
+    "baseLevel": 14
+  },
+  {
+    "name": "Sphinx",
+    "family": "Humanoïde",
+    "baseLevel": 30
+  },
+  {
+    "name": "Squelette",
+    "family": "Mort-Vivant",
+    "baseLevel": 1
+  },
+  {
+    "name": "Strige",
+    "family": "Insecte",
+    "baseLevel": 2
+  },
+  {
+    "name": "Succube",
+    "family": "Démon",
+    "baseLevel": 13
+  },
+  {
+    "name": "Tertre Errant",
+    "family": "Monstre",
+    "baseLevel": 20
+  },
+  {
+    "name": "Thri-kreen",
+    "family": "Insecte",
+    "baseLevel": 10
+  },
+  {
+    "name": "Tigre-Garou",
+    "family": "Humanoïde",
+    "baseLevel": 12
+  },
+  {
+    "name": "Titan",
+    "family": "Humanoïde",
+    "baseLevel": 26
+  },
+  {
+    "name": "Trancheur",
+    "family": "Monstre",
+    "baseLevel": 35
+  },
+  {
+    "name": "Tubercule Tueur",
+    "family": "Animal",
+    "baseLevel": 14
+  },
+  {
+    "name": "Tutoki",
+    "family": "Monstre",
+    "baseLevel": 4
+  },
+  {
+    "name": "Vampire",
+    "family": "Mort-Vivant",
+    "baseLevel": 29
+  },
+  {
+    "name": "Ver Carnivore Géant",
+    "family": "Monstre",
+    "baseLevel": 12
+  },
+  {
+    "name": "Veskan du Chaos",
+    "family": "Humanoïde",
+    "baseLevel": 14
+  },
+  {
+    "name": "Vouivre",
+    "family": "Monstre",
+    "baseLevel": 33
+  },
+  {
+    "name": "Worg",
+    "family": "Monstre",
+    "baseLevel": 5
+  },
+  {
+    "name": "Xorn",
+    "family": "Démon",
+    "baseLevel": 14
+  },
+  {
+    "name": "Yéti",
+    "family": "Humanoïde",
+    "baseLevel": 8
+  },
+  {
+    "name": "Yuan-ti",
+    "family": "Humanoïde",
+    "baseLevel": 15
+  },
+  {
+    "name": "Zombi de Trõll",
+    "family": "Mort-Vivant",
+    "baseLevel": -1
+  },
+  {
+    "name": "Zombie",
+    "family": "Mort-Vivant",
+    "baseLevel": 2
+  },
+  {
+    "name": "Zombie d'Apocalypse",
+    "family": "Mort-Vivant",
+    "baseLevel": 4
+  }
+]

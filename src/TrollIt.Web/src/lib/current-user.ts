@@ -29,6 +29,8 @@ export interface TrollViewEntity {
   race?: string | null;
   shortRaceName?: string | null;
   level?: number | null;
+  family?: string | null;
+  monsterBaseName?: string | null;
   guildName?: string | null;
 }
 

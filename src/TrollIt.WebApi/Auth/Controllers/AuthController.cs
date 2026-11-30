@@ -202,6 +202,13 @@ public sealed class AuthController(
     }
 
     [Authorize]
+    [HttpGet("guilds")]
+    public async Task<IActionResult> Guilds(CancellationToken cancellationToken)
+    {
+        return Ok(await publicTrollDirectory.GetPublicGuildNamesAsync(cancellationToken));
+    }
+
+    [Authorize]
     [HttpPost("view/refresh")]
     public async Task<IActionResult> RefreshView(CancellationToken cancellationToken)
     {

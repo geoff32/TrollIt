@@ -13,6 +13,7 @@ export async function proxyAuth(
     | "me"
     | "logout"
     | "profile/refresh"
+    | "guilds"
     | "view"
     | "view/refresh"
     | `view/shared/${string}`

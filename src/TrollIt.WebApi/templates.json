@@ -1,0 +1,310 @@
+[
+  {
+    "name": "Affamé",
+    "levelModifier": 5
+  },
+  {
+    "name": "Agressif",
+    "levelModifier": 1
+  },
+  {
+    "name": "Alchimiste",
+    "levelModifier": 2
+  },
+  {
+    "name": "Alpha",
+    "levelModifier": 11
+  },
+  {
+    "name": "Archaïque",
+    "levelModifier": -1
+  },
+  {
+    "name": "Archiatre",
+    "levelModifier": 2
+  },
+  {
+    "name": "Attentif",
+    "levelModifier": -2
+  },
+  {
+    "name": "Attentionné",
+    "levelModifier": 2
+  },
+  {
+    "name": "Barbare",
+    "levelModifier": 1
+  },
+  {
+    "name": "Berserker",
+    "levelModifier": 2
+  },
+  {
+    "name": "Champion",
+    "levelModifier": 4
+  },
+  {
+    "name": "Cogneur",
+    "levelModifier": 2
+  },
+  {
+    "name": "Colossal",
+    "levelModifier": 7
+  },
+  {
+    "name": "Coriace",
+    "levelModifier": 1
+  },
+  {
+    "name": "Corrompu",
+    "levelModifier": 1
+  },
+  {
+    "name": "Cracheur",
+    "levelModifier": 2
+  },
+  {
+    "name": "de Cinquième Cercle",
+    "levelModifier": 5
+  },
+  {
+    "name": "de Premier Cercle",
+    "levelModifier": -1
+  },
+  {
+    "name": "de Quatrième Cercle",
+    "levelModifier": 4
+  },
+  {
+    "name": "de Second Cercle",
+    "levelModifier": 0
+  },
+  {
+    "name": "de Troisième Cercle",
+    "levelModifier": 2
+  },
+  {
+    "name": "des Abysses",
+    "levelModifier": 3
+  },
+  {
+    "name": "Effrayé",
+    "levelModifier": -1
+  },
+  {
+    "name": "Enflammé",
+    "levelModifier": 5
+  },
+  {
+    "name": "Enorme",
+    "levelModifier": -999
+  },
+  {
+    "name": "Enragé",
+    "levelModifier": 3
+  },
+  {
+    "name": "Esclave",
+    "levelModifier": -4
+  },
+  {
+    "name": "Esculape",
+    "levelModifier": 2
+  },
+  {
+    "name": "Ethéré",
+    "levelModifier": 3
+  },
+  {
+    "name": "Fabulesque",
+    "levelModifier": -999
+  },
+  {
+    "name": "Fanatique",
+    "levelModifier": 2
+  },
+  {
+    "name": "Fou",
+    "levelModifier": 1
+  },
+  {
+    "name": "Fouisseur",
+    "levelModifier": 0
+  },
+  {
+    "name": "Frénétique",
+    "levelModifier": 3
+  },
+  {
+    "name": "Frondeur",
+    "levelModifier": 2
+  },
+  {
+    "name": "Fustigateur",
+    "levelModifier": 2
+  },
+  {
+    "name": "Garde",
+    "levelModifier": 0
+  },
+  {
+    "name": "Gardien",
+    "levelModifier": 20
+  },
+  {
+    "name": "Gargantuesque",
+    "levelModifier": 3
+  },
+  {
+    "name": "Gigantesque",
+    "levelModifier": -999
+  },
+  {
+    "name": "Grand Frondeur",
+    "levelModifier": 4
+  },
+  {
+    "name": "Gros",
+    "levelModifier": 0
+  },
+  {
+    "name": "Guérisseur",
+    "levelModifier": 2
+  },
+  {
+    "name": "Guerrier",
+    "levelModifier": 1
+  },
+  {
+    "name": "Héros",
+    "levelModifier": 5
+  },
+  {
+    "name": "Homochrome",
+    "levelModifier": 2
+  },
+  {
+    "name": "Homomorphe",
+    "levelModifier": 3
+  },
+  {
+    "name": "Implacable",
+    "levelModifier": 3
+  },
+  {
+    "name": "Invocateur",
+    "levelModifier": 5
+  },
+  {
+    "name": "Lobotomisateur",
+    "levelModifier": 2
+  },
+  {
+    "name": "Maître",
+    "levelModifier": 8
+  },
+  {
+    "name": "Malade",
+    "levelModifier": -1
+  },
+  {
+    "name": "Médicastre",
+    "levelModifier": 2
+  },
+  {
+    "name": "Mentat",
+    "levelModifier": 2
+  },
+  {
+    "name": "Morticole",
+    "levelModifier": 2
+  },
+  {
+    "name": "Mutant",
+    "levelModifier": 2
+  },
+  {
+    "name": "Nécromant",
+    "levelModifier": 5
+  },
+  {
+    "name": "Ouvrier",
+    "levelModifier": 0
+  },
+  {
+    "name": "Parasitus",
+    "levelModifier": 2
+  },
+  {
+    "name": "Paysan",
+    "levelModifier": -1
+  },
+  {
+    "name": "Pestiféré",
+    "levelModifier": 0
+  },
+  {
+    "name": "Petit",
+    "levelModifier": -1
+  },
+  {
+    "name": "Planqué",
+    "levelModifier": 1
+  },
+  {
+    "name": "Prince",
+    "levelModifier": 8
+  },
+  {
+    "name": "Psychophage",
+    "levelModifier": 2
+  },
+  {
+    "name": "Reine",
+    "levelModifier": 11
+  },
+  {
+    "name": "Ronfleur",
+    "levelModifier": 2
+  },
+  {
+    "name": "Scout",
+    "levelModifier": 2
+  },
+  {
+    "name": "Shaman",
+    "levelModifier": 0
+  },
+  {
+    "name": "Soldat",
+    "levelModifier": 2
+  },
+  {
+    "name": "Sorcier",
+    "levelModifier": 0
+  },
+  {
+    "name": "Spectral",
+    "levelModifier": 3
+  },
+  {
+    "name": "Strident",
+    "levelModifier": 3
+  },
+  {
+    "name": "Traqueur",
+    "levelModifier": 1
+  },
+  {
+    "name": "Très gros",
+    "levelModifier": -999
+  },
+  {
+    "name": "Voleur",
+    "levelModifier": 2
+  },
+  {
+    "name": "Vorace",
+    "levelModifier": 1
+  }
+]

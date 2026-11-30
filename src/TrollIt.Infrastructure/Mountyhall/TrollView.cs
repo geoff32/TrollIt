@@ -16,6 +16,8 @@ public sealed record TrollViewEntity(
     public string? Race { get; init; }
     public string? ShortRaceName { get; init; }
     public int? Level { get; init; }
+    public string? Family { get; init; }
+    public string? MonsterBaseName { get; init; }
     public string? GuildName { get; init; }
 }
 
