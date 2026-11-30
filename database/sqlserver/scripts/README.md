@@ -35,6 +35,10 @@ sont conservées dans `dbo.TrollProfiles`. Les groupes ont un propriétaire, des
 les rôles sont contrôlés par les procédures SQL. Les codes d'invitation sont stockés sous
 forme de condensat, créés à la demande et expirent après 24 heures. Le script
 `schema/006-upgrade-troll-groups.sql` migre les groupes existants vers ce modèle.
+Les groupes d’accès définissent les droits de partage des profils. Les groupes de chasse partagés sont associés à
+un seul groupe d’accès et ne contiennent que ses membres ; seuls ses propriétaires et administrateurs les gèrent.
+Les groupes de chasse privés sont propres à leur créateur et contiennent les trolls dont il voit déjà le profil.
+Un favori unique par utilisateur peut désigner un groupe d’accès, un groupe de chasse partagé ou un groupe de chasse privé.
 La diplomatie personnalisée est stockée par utilisateur dans `dbo.TrollDiplomacy` et remplace
 atomiquement ses relations via `dbo.TrollDiplomacy_ReplaceForUser`. La diplomatie publique des
 guildes est importée à la demande depuis MountyHall et n'est pas enregistrée dans la base.

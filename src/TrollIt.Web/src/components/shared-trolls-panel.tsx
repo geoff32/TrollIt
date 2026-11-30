@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { SharedGroupProfile, TrollGroup } from "@/lib/current-user";
+import type {
+  SharedGroupProfile,
+  TrollGroup,
+  TrollGroupFavorite,
+  TrollHuntingGroup,
+} from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 
@@ -21,6 +26,7 @@ interface SharedTroll {
   currentHealth: number;
   maximumHealth: number;
   groups: string[];
+  groupIds: string[];
 }
 
 async function responseError(response: Response) {
@@ -46,9 +52,12 @@ export default function SharedTrollsPanel({
   const [trolls, setTrolls] = useState<SharedTroll[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sharingGroups, setSharingGroups] = useState<TrollGroup[]>([]);
+  const [huntingGroups, setHuntingGroups] = useState<TrollHuntingGroup[]>([]);
+  const [selectedGroupFilter, setSelectedGroupFilter] = useState<string | null>(null);
   const [trollNumberSearch, setTrollNumberSearch] = useState("");
   const [raceSearch, setRaceSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(true);
   const [filterAvailability, setFilterAvailability] = useState(false);
   const [availabilityHours, setAvailabilityHours] = useState("");
   const [availabilityMinutes, setAvailabilityMinutes] = useState("");
@@ -61,9 +70,17 @@ export default function SharedTrollsPanel({
       setLoading(true);
       setError("");
       try {
-        const groupsResponse = await fetch("/api/groups", { cache: "no-store" });
+        const [groupsResponse, huntingGroupsResponse, favoriteResponse] = await Promise.all([
+          fetch("/api/groups", { cache: "no-store" }),
+          fetch("/api/groups/hunting", { cache: "no-store" }),
+          fetch("/api/groups/favorite", { cache: "no-store" }),
+        ]);
         if (!groupsResponse.ok) throw new Error(await responseError(groupsResponse));
+        if (!huntingGroupsResponse.ok) throw new Error(await responseError(huntingGroupsResponse));
+        if (!favoriteResponse.ok) throw new Error(await responseError(favoriteResponse));
         const groups = (await groupsResponse.json()) as TrollGroup[];
+        const loadedHuntingGroups = (await huntingGroupsResponse.json()) as TrollHuntingGroup[];
+        const favorite = (await favoriteResponse.json()) as TrollGroupFavorite | null;
         const sharedTrolls = new Map<string, SharedTroll>();
 
         await Promise.all(groups.map(async (group) => {
@@ -103,13 +120,20 @@ export default function SharedTrollsPanel({
                 profile.characteristics.maximumHealth.bonusMalus +
                 profile.characteristics.maximumHealth.magicalBonusMalus,
               groups: [],
+              groupIds: [],
             };
             troll.groups.push(group.name);
+            troll.groupIds.push(group.id);
             sharedTrolls.set(key, troll);
           });
         }));
 
         if (active) {
+          setSharingGroups(groups);
+          setHuntingGroups(loadedHuntingGroups);
+          setSelectedGroupFilter((current) => current === null
+            ? favorite ? `${favorite.type}:${favorite.id}` : ""
+            : current);
           setTrolls([...sharedTrolls.values()].sort((first, second) =>
             first.name.localeCompare(second.name, "fr"),
           ));
@@ -135,8 +159,18 @@ export default function SharedTrollsPanel({
 
   const availabilityWindowMinutes =
     (Number(availabilityHours) || 0) * 60 + (Number(availabilityMinutes) || 0);
+  const [filterType, filterId] = selectedGroupFilter?.split(":", 2) ?? ["", ""];
+  const huntingGroupFilter = huntingGroups.find((group) => group.id === filterId);
+  const selectedFilterLabel = filterType === "group"
+    ? sharingGroups.find((group) => group.id === filterId)?.name
+    : filterType === "sharedHuntingGroup" || filterType === "privateHuntingGroup"
+      ? huntingGroupFilter?.name
+      : undefined;
   const now = Date.now();
   const filteredTrolls = trolls.filter((troll) => {
+    if (filterType === "group" && !troll.groupIds.includes(filterId)) return false;
+    if ((filterType === "sharedHuntingGroup" || filterType === "privateHuntingGroup") &&
+        !huntingGroupFilter?.trollUserIds.some((id) => id.toLowerCase() === troll.userId)) return false;
     if (trollNumberSearch && !String(troll.trollId).includes(trollNumberSearch.trim())) return false;
     if (raceSearch && troll.race !== raceSearch) return false;
     if (filterAvailability) {
@@ -165,7 +199,10 @@ export default function SharedTrollsPanel({
           <h2 id="shared-trolls-heading">Trolls qui partagent leur profil avec vous</h2>
         </div>
         {!loading && !error && (
-          <p className="muted">{trolls.length} troll{trolls.length > 1 ? "s" : ""} au total</p>
+          <p className="muted">
+            {filteredTrolls.length} / {trolls.length} troll{trolls.length > 1 ? "s" : ""}
+            {selectedFilterLabel ? ` · Filtre : ${selectedFilterLabel}` : ""}
+          </p>
         )}
       </div>
       {!loading && !error && trolls.length > 0 && (
@@ -189,13 +226,35 @@ export default function SharedTrollsPanel({
         <p className="muted">Aucun profil de troll n’est actuellement partagé avec vous via vos groupes.</p>
       ) : !error ? (
         <>
-          <div
-            id="shared-troll-search"
-            className="shared-troll-search"
-            role="search"
-            aria-label="Rechercher un troll partagé"
-            hidden={!searchOpen}
-          >
+          {searchOpen && (
+            <div
+              id="shared-troll-search"
+              className="shared-troll-search"
+              role="search"
+              aria-label="Rechercher un troll partagé"
+            >
+            <label>
+              Groupe
+              <select
+                value={selectedGroupFilter ?? ""}
+                onChange={(event) => setSelectedGroupFilter(event.target.value)}
+              >
+                <option value="">Tous les groupes</option>
+                {sharingGroups.map((group) => (
+                  <option key={`group:${group.id}`} value={`group:${group.id}`}>{group.name}</option>
+                ))}
+                {huntingGroups.filter((group) => group.type === "shared").map((group) => (
+                  <option key={`sharedHuntingGroup:${group.id}`} value={`sharedHuntingGroup:${group.id}`}>
+                    Chasse partagée · {group.name}
+                  </option>
+                ))}
+                {huntingGroups.filter((group) => group.type === "private").map((group) => (
+                  <option key={`privateHuntingGroup:${group.id}`} value={`privateHuntingGroup:${group.id}`}>
+                    Chasse privée · {group.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Numéro de troll
               <input
@@ -250,7 +309,8 @@ export default function SharedTrollsPanel({
                 </label>
               </div>
             </fieldset>
-          </div>
+            </div>
+          )}
           {filteredTrolls.length === 0 ? (
             <p className="muted">Aucun troll ne correspond à ces critères.</p>
           ) : (

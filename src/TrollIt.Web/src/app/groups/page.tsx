@@ -18,7 +18,7 @@ export default async function GroupsPage() {
             <p className="muted">Créez un groupe, rejoignez vos alliés et gérez les accès à vos profils.</p>
           </div>
         </div>
-        <GroupSharingPanel />
+        <GroupSharingPanel userId={user.id} />
         <footer className="dashboard-footer">Un outil communautaire indépendant pour les aventuriers de MountyHall.</footer>
       </main>
     </div>

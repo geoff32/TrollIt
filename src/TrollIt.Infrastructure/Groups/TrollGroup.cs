@@ -2,6 +2,19 @@ namespace TrollIt.Infrastructure.Groups;
 
 public sealed record TrollGroup(Guid Id, string Name, DateTime CreatedAt, string Role);
 
+public sealed record TrollHuntingGroup(
+    Guid Id,
+    string Name,
+    DateTime CreatedAt,
+    string Type,
+    bool CanManage,
+    IReadOnlyList<HuntingGroupSharingGroup> Groups,
+    IReadOnlyList<Guid> TrollUserIds);
+
+public sealed record HuntingGroupSharingGroup(Guid Id, string Name);
+
+public sealed record TrollGroupFavorite(string Type, Guid Id);
+
 public sealed record TrollGroupMember(Guid UserId, string DisplayName, string Role);
 
 public sealed record TrollGroupProfile(Guid UserId, Profiles.TrollProfile Profile);
@@ -21,6 +34,14 @@ public sealed class GroupMemberNotFoundException : Exception { }
 public interface ITrollGroupRepository
 {
     Task<IReadOnlyList<TrollGroup>> GetForUserAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<TrollGroupFavorite?> GetFavoriteAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task SetFavoriteAsync(
+        Guid userId,
+        string? type,
+        Guid? id,
+        CancellationToken cancellationToken);
 
     Task<TrollGroup> CreateAsync(Guid userId, string name, CancellationToken cancellationToken);
 
@@ -75,3 +96,29 @@ public interface ITrollGroupRepository
         Guid userId,
         CancellationToken cancellationToken);
 }
+
+public interface ITrollHuntingGroupRepository
+{
+    Task<IReadOnlyList<TrollHuntingGroup>> GetForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken);
+
+    Task<Guid> CreateAsync(
+        Guid userId,
+        string name,
+        IReadOnlyList<Guid> groupIds,
+        IReadOnlyList<Guid> trollUserIds,
+        CancellationToken cancellationToken);
+
+    Task UpdateAsync(
+        Guid huntingGroupId,
+        Guid userId,
+        string name,
+        IReadOnlyList<Guid> groupIds,
+        IReadOnlyList<Guid> trollUserIds,
+        CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid huntingGroupId, Guid userId, CancellationToken cancellationToken);
+}
+
+public sealed class InvalidHuntingGroupException : Exception { }

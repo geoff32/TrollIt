@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import type {
   SharedGroupProfile,
+  TrollGroupFavorite,
+  TrollHuntingGroup,
   TrollGroup,
   TrollGroupInvitation,
   TrollGroupMember,
@@ -24,22 +26,42 @@ function roleLabel(role: TrollGroup["role"]) {
   return role === "owner" ? "Propriétaire" : role === "administrator" ? "Administrateur" : "Membre";
 }
 
-export default function GroupSharingPanel() {
+export default function GroupSharingPanel({ userId }: { userId: string }) {
   const [groups, setGroups] = useState<TrollGroup[]>([]);
+  const [huntingGroups, setHuntingGroups] = useState<TrollHuntingGroup[]>([]);
+  const [favorite, setFavorite] = useState<TrollGroupFavorite | null>(null);
   const [profiles, setProfiles] = useState<ProfilesByGroup>({});
   const [members, setMembers] = useState<MembersByGroup>({});
   const [invitations, setInvitations] = useState<InvitationsByGroup>({});
   const [issuedInvitations, setIssuedInvitations] = useState<Record<string, IssuedInvitation>>({});
   const [groupName, setGroupName] = useState("");
+  const [sharedHuntingGroupName, setSharedHuntingGroupName] = useState("");
+  const [privateHuntingGroupName, setPrivateHuntingGroupName] = useState("");
+  const [sharedHuntingGroupId, setSharedHuntingGroupId] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
 
   const loadGroups = useCallback(async () => {
-    const response = await fetch("/api/groups", { cache: "no-store" });
+    const [response, huntingResponse, favoriteResponse] = await Promise.all([
+      fetch("/api/groups", { cache: "no-store" }),
+      fetch("/api/groups/hunting", { cache: "no-store" }),
+      fetch("/api/groups/favorite", { cache: "no-store" }),
+    ]);
     if (!response.ok) throw new Error(await responseError(response));
+    if (!huntingResponse.ok) throw new Error(await responseError(huntingResponse));
+    if (!favoriteResponse.ok) throw new Error(await responseError(favoriteResponse));
     const memberships = (await response.json()) as TrollGroup[];
+    const huntingMemberships = (await huntingResponse.json()) as TrollHuntingGroup[];
+    const currentFavorite = (await favoriteResponse.json()) as TrollGroupFavorite | null;
     setGroups(memberships);
+    setHuntingGroups(huntingMemberships);
+    setFavorite(currentFavorite);
+    setSharedHuntingGroupId((current) =>
+      memberships.some((group) => group.id === current && group.role !== "member")
+        ? current
+        : memberships.find((group) => group.role !== "member")?.id ?? "",
+    );
 
     const loadedProfiles: ProfilesByGroup = {};
     const loadedMembers: MembersByGroup = {};
@@ -86,7 +108,7 @@ export default function GroupSharingPanel() {
   async function request(
     path: string,
     method: string,
-    body?: Record<string, string>,
+    body?: object,
   ): Promise<Response> {
     const response = await fetch(path, {
       method,
@@ -174,6 +196,60 @@ export default function GroupSharingPanel() {
     });
   }
 
+  async function createHuntingGroup(
+    event: FormEvent<HTMLFormElement>,
+    type: "shared" | "private",
+  ) {
+    event.preventDefault();
+    await runAction(async () => {
+      const name = type === "shared" ? sharedHuntingGroupName : privateHuntingGroupName;
+      await request("/api/groups/hunting", "POST", {
+        name,
+        groupIds: type === "shared" ? [sharedHuntingGroupId] : [],
+        trollUserIds: [],
+      });
+      if (type === "shared") setSharedHuntingGroupName("");
+      else setPrivateHuntingGroupName("");
+      await loadGroups();
+    });
+  }
+
+  async function saveHuntingGroup(
+    huntingGroupId: string,
+    name: string,
+    groupIds: string[],
+    trollUserIds: string[],
+  ) {
+    await runAction(async () => {
+      await request(`/api/groups/hunting/${huntingGroupId}`, "PUT", {
+        name,
+        groupIds,
+        trollUserIds,
+      });
+      await loadGroups();
+    });
+  }
+
+  async function deleteHuntingGroup(huntingGroup: TrollHuntingGroup) {
+    if (!window.confirm(`Supprimer le groupe de chasse « ${huntingGroup.name} » ?`)) return;
+    await runAction(async () => {
+      await request(`/api/groups/hunting/${huntingGroup.id}`, "DELETE");
+      await loadGroups();
+    });
+  }
+
+  async function toggleFavorite(type: TrollGroupFavorite["type"], id: string) {
+    await runAction(async () => {
+      if (favorite?.type === type && favorite.id === id) {
+        await request("/api/groups/favorite", "DELETE");
+        setFavorite(null);
+      } else {
+        await request("/api/groups/favorite", "PUT", { type, id });
+        setFavorite({ type, id });
+      }
+    });
+  }
+
   async function transferOwnership(event: FormEvent<HTMLFormElement>, groupId: string) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -191,9 +267,9 @@ export default function GroupSharingPanel() {
       <div className="groups-title">
         <div>
           <span className="eyebrow">PARTAGE ENTRE MEMBRES</span>
-          <h2 id="groups-heading">Mes groupes</h2>
+          <h2 id="groups-heading">Groupes d’accès</h2>
         </div>
-        <p className="muted">Votre profil est partagé uniquement avec les membres des groupes que vous rejoignez.</p>
+        <p className="muted">Les groupes d’accès définissent qui peut consulter les profils partagés et administrer les groupes de chasse partagés.</p>
       </div>
       <div className="group-actions">
         <form className="group-form" onSubmit={createGroup}>
@@ -219,20 +295,32 @@ export default function GroupSharingPanel() {
           {groups.map((group) => {
             const isOwner = group.role === "owner";
             const isAdministrator = group.role !== "member";
+            const isFavorite = favorite?.type === "group" && favorite.id === group.id;
             const groupMembers = members[group.id] ?? [];
             return (
-              <article className="group-card" key={group.id}>
+              <article className={`group-card${isFavorite ? " group-card--favorite" : ""}`} key={group.id}>
                 <div className="group-card-heading">
                   <div>
                     <h3>{group.name}</h3>
                     <p className="group-member-count">{roleLabel(group.role)} · {profiles[group.id]?.length ?? 0} profil(s) partagé(s)</p>
                   </div>
-                  {isOwner && (
-                    <div className="group-owner-actions">
-                      <button type="button" className="quiet-button" disabled={working} onClick={() => void renameGroup(group)}>Renommer</button>
-                      <button type="button" className="quiet-button" disabled={working} onClick={() => void deleteGroup(group)}>Supprimer</button>
-                    </div>
-                  )}
+                  <div className="group-owner-actions">
+                    <button
+                      type="button"
+                      className={`favorite-button${isFavorite ? " favorite-button--active" : ""}`}
+                      aria-pressed={isFavorite}
+                      disabled={working}
+                      onClick={() => void toggleFavorite("group", group.id)}
+                    >
+                      {isFavorite ? "★ Favori actuel" : "☆ Définir favori"}
+                    </button>
+                    {isOwner && (
+                      <>
+                        <button type="button" className="quiet-button" disabled={working} onClick={() => void renameGroup(group)}>Renommer</button>
+                        <button type="button" className="quiet-button" disabled={working} onClick={() => void deleteGroup(group)}>Supprimer</button>
+                      </>
+                    )}
+                  </div>
                 </div>
                 {isAdministrator && (
                   <div className="group-management">
@@ -316,6 +404,233 @@ export default function GroupSharingPanel() {
           })}
         </div>
       )}
+      <div className="hunting-groups">
+        <div>
+          <span className="eyebrow">FILTRES PERSONNALISÉS</span>
+          <h2>Groupes de chasse partagés</h2>
+          <p className="muted">Les trolls sont membres du groupe de partage sélectionné. Les administrateurs gèrent ces groupes de chasse.</p>
+        </div>
+        {groups.some((group) => group.role !== "member") && (
+          <form className="hunting-group-create" onSubmit={(event) => void createHuntingGroup(event, "shared")}>
+            <label htmlFor="shared-hunting-group-name">Créer un groupe de chasse partagé</label>
+            <div className="group-form-row">
+              <input
+                id="shared-hunting-group-name"
+                value={sharedHuntingGroupName}
+                onChange={(event) => setSharedHuntingGroupName(event.target.value)}
+                minLength={2}
+                maxLength={64}
+                required
+                placeholder="Nom du groupe"
+              />
+              <select
+                aria-label="Groupe de partage"
+                value={sharedHuntingGroupId}
+                onChange={(event) => setSharedHuntingGroupId(event.target.value)}
+                required
+              >
+                <option value="" disabled>Groupe de partage</option>
+                {groups.filter((group) => group.role !== "member").map((group) => (
+                  <option key={group.id} value={group.id}>{group.name}</option>
+                ))}
+              </select>
+              <button type="submit" disabled={working}>Créer</button>
+            </div>
+          </form>
+        )}
+        {renderHuntingGroups("shared")}
+      </div>
+      <div className="hunting-groups">
+        <div>
+          <span className="eyebrow">FILTRES PERSONNELS</span>
+          <h2>Groupes de chasse privés</h2>
+          <p className="muted">Sélectionnez les trolls qui partagent leur profil avec vous ; seul vous pouvez utiliser ce groupe.</p>
+        </div>
+        <form className="hunting-group-create" onSubmit={(event) => void createHuntingGroup(event, "private")}>
+          <label htmlFor="private-hunting-group-name">Créer un groupe de chasse privé</label>
+          <div className="group-form-row">
+            <input
+              id="private-hunting-group-name"
+              value={privateHuntingGroupName}
+              onChange={(event) => setPrivateHuntingGroupName(event.target.value)}
+              minLength={2}
+              maxLength={64}
+              required
+              placeholder="Nom du groupe"
+            />
+            <button type="submit" disabled={working}>Créer</button>
+          </div>
+        </form>
+        {renderHuntingGroups("private")}
+      </div>
     </section>
+  );
+
+  function renderHuntingGroups(type: TrollHuntingGroup["type"]) {
+    const filteredGroups = huntingGroups.filter((group) => group.type === type);
+    if (filteredGroups.length === 0) return <p className="muted">Aucun groupe de chasse {type === "shared" ? "partagé" : "privé"}.</p>;
+    return (
+      <div className="hunting-group-list">
+        {filteredGroups.map((huntingGroup) => (
+          <HuntingGroupCard
+            key={huntingGroup.id}
+            huntingGroup={huntingGroup}
+            userId={userId}
+            groups={groups}
+            profiles={profiles}
+            favorite={favorite}
+            working={working}
+            onFavorite={() => void toggleFavorite(
+              type === "shared" ? "sharedHuntingGroup" : "privateHuntingGroup",
+              huntingGroup.id,
+            )}
+            onSave={(name, groupIds, trollUserIds) =>
+              void saveHuntingGroup(huntingGroup.id, name, groupIds, trollUserIds)}
+            onDelete={() => void deleteHuntingGroup(huntingGroup)}
+          />
+        ))}
+      </div>
+    );
+  }
+}
+
+function HuntingGroupCard({
+  huntingGroup,
+  userId,
+  groups,
+  profiles,
+  favorite,
+  working,
+  onFavorite,
+  onSave,
+  onDelete,
+}: {
+  huntingGroup: TrollHuntingGroup;
+  userId: string;
+  groups: TrollGroup[];
+  profiles: ProfilesByGroup;
+  favorite: TrollGroupFavorite | null;
+  working: boolean;
+  onFavorite: () => void;
+  onSave: (name: string, groupIds: string[], trollUserIds: string[]) => void;
+  onDelete: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(huntingGroup.name);
+  const [groupIds, setGroupIds] = useState(huntingGroup.groups[0] ? [huntingGroup.groups[0].id] : []);
+  const [trollUserIds, setTrollUserIds] = useState(huntingGroup.trollUserIds);
+  const managerGroups = groups.filter((group) => group.role !== "member");
+  const availableProfiles = huntingGroup.type === "shared"
+    ? profiles[groupIds[0] ?? ""] ?? []
+    : Object.values(profiles).flat();
+  const filteredAvailableProfiles = availableProfiles
+    .filter((profile) =>
+      huntingGroup.type === "shared" || profile.userId.toLowerCase() !== userId.toLowerCase(),
+    );
+  const uniqueProfiles = [...new Map(
+    filteredAvailableProfiles.map((profile) => [profile.userId, profile]),
+  ).values()];
+  const favoriteType = huntingGroup.type === "shared" ? "sharedHuntingGroup" : "privateHuntingGroup";
+  const isFavorite = favorite?.type === favoriteType && favorite.id === huntingGroup.id;
+
+  function startEditing() {
+    setName(huntingGroup.name);
+    setGroupIds(huntingGroup.groups[0] ? [huntingGroup.groups[0].id] : []);
+    setTrollUserIds(huntingGroup.trollUserIds);
+    setEditing(true);
+  }
+
+  return (
+    <article className={`hunting-group-card${isFavorite ? " hunting-group-card--favorite" : ""}`}>
+      <div className="group-card-heading">
+        <div>
+          <h3>{huntingGroup.name}</h3>
+          <p className="group-member-count">
+            {huntingGroup.trollUserIds.length} troll(s)
+            {huntingGroup.type === "shared" && huntingGroup.groups[0] ? ` · ${huntingGroup.groups[0].name}` : ""}
+          </p>
+        </div>
+        <div className="group-owner-actions">
+          <button
+            type="button"
+            className={`favorite-button${isFavorite ? " favorite-button--active" : ""}`}
+            aria-pressed={isFavorite}
+            disabled={working}
+            onClick={onFavorite}
+          >
+            {isFavorite ? "★ Favori actuel" : "☆ Définir favori"}
+          </button>
+          {huntingGroup.canManage && !editing && (
+            <button type="button" className="quiet-button" disabled={working} onClick={startEditing}>Modifier</button>
+          )}
+          {huntingGroup.canManage && (
+            <button type="button" className="quiet-button" disabled={working} onClick={onDelete}>Supprimer</button>
+          )}
+        </div>
+      </div>
+      {editing ? (
+        <div className="hunting-group-editor">
+          <label>
+            Nom
+            <input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={64} />
+          </label>
+          {huntingGroup.type === "shared" && (
+            <label>
+              Groupe de partage
+              <select
+                value={groupIds[0] ?? ""}
+                onChange={(event) => setGroupIds(event.target.value ? [event.target.value] : [])}
+              >
+                <option value="" disabled>Choisir un groupe</option>
+                {managerGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+              </select>
+            </label>
+          )}
+          <fieldset>
+            <legend>{huntingGroup.type === "shared" ? "Membres du groupe de partage" : "Trolls qui partagent leur profil avec vous"}</legend>
+            {uniqueProfiles.length === 0 ? (
+                <p className="muted">
+                  {huntingGroup.type === "shared"
+                    ? "Aucun troll dans ce groupe de partage."
+                    : "Aucun troll ne partage son profil avec vous."}
+                </p>
+            ) : uniqueProfiles.map((profile) => (
+              <label key={profile.userId}>
+                <input
+                  type="checkbox"
+                  checked={trollUserIds.includes(profile.userId)}
+                  onChange={(event) => setTrollUserIds((current) =>
+                    event.target.checked
+                      ? [...current, profile.userId]
+                      : current.filter((id) => id !== profile.userId),
+                  )}
+                />
+                {profile.name} · {profile.trollId}
+              </label>
+            ))}
+          </fieldset>
+          <div className="group-owner-actions">
+            <button
+              type="button"
+              disabled={working || name.trim().length < 2 || (huntingGroup.type === "shared" && groupIds.length !== 1)}
+              onClick={() => {
+                onSave(name.trim(), huntingGroup.type === "shared" ? groupIds : [], trollUserIds);
+                setEditing(false);
+              }}
+            >
+              Enregistrer
+            </button>
+            <button type="button" className="quiet-button" disabled={working} onClick={() => setEditing(false)}>Annuler</button>
+          </div>
+        </div>
+      ) : (
+        <p className="hunting-group-trolls">
+          {huntingGroup.trollUserIds.map((userId) => {
+            const profile = uniqueProfiles.find((item) => item.userId === userId);
+            return profile ? `${profile.name} · ${profile.trollId}` : null;
+          }).filter(Boolean).join(", ") || "Aucun troll sélectionné."}
+        </p>
+      )}
+    </article>
   );
 }

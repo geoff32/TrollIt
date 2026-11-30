@@ -1,6 +1,7 @@
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -22,6 +23,45 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
         return groups.AsList();
+    }
+
+    public async Task<TrollGroupFavorite?> GetFavoriteAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        return await connection.QuerySingleOrDefaultAsync<TrollGroupFavorite>(
+            new CommandDefinition(
+                "dbo.TrollUserGroupFavorites_Get",
+                new { UserId = userId },
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken));
+    }
+
+    public async Task SetFavoriteAsync(
+        Guid userId,
+        string? type,
+        Guid? id,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        try
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    "dbo.TrollUserGroupFavorites_Set",
+                    new { UserId = userId, Type = type, Id = id },
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+        }
+        catch (SqlException exception) when (exception.Number == 50002)
+        {
+            throw new GroupAccessDeniedException();
+        }
+        catch (SqlException exception) when (exception.Number == 50006)
+        {
+            throw new InvalidHuntingGroupException();
+        }
     }
 
     public async Task<TrollGroup> CreateAsync(

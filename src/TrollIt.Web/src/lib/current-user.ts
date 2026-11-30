@@ -100,6 +100,21 @@ export interface TrollGroup {
   role: "member" | "administrator" | "owner";
 }
 
+export interface TrollHuntingGroup {
+  id: string;
+  name: string;
+  createdAt: string;
+  type: "shared" | "private";
+  canManage: boolean;
+  groups: { id: string; name: string }[];
+  trollUserIds: string[];
+}
+
+export interface TrollGroupFavorite {
+  type: "group" | "sharedHuntingGroup" | "privateHuntingGroup";
+  id: string;
+}
+
 export interface TrollGroupMember {
   userId: string;
   displayName: string;
