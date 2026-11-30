@@ -13,6 +13,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IUserRepository, SqlUserRepository>();
         services.AddSingleton<ITrollProfileRepository, SqlTrollProfileRepository>();
         services.AddSingleton<ITrollViewRepository, SqlTrollViewRepository>();
+        services.AddSingleton<ITrollDiplomacyRepository, SqlTrollDiplomacyRepository>();
         services.AddSingleton<ITrollGroupRepository, SqlTrollGroupRepository>();
         services.AddSingleton<ITrollScriptCallCounter, SqlTrollScriptCallCounter>();
         services.AddHttpClient<ITrollProfileService, MountyhallProfileService>((serviceProvider, client) =>

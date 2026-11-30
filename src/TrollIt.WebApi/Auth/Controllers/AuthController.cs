@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -21,6 +22,7 @@ public sealed class AuthController(
     ITrollProfileService trollProfiles,
     ITrollViewService trollViews,
     ITrollViewRepository trollViewRepository,
+    ITrollDiplomacyRepository trollDiplomacyRepository,
     ITrollProfileRepository trollProfileRepository,
     IPasswordHasher<UserRecord> passwordHasher,
     IDataProtectionProvider dataProtectionProvider,
@@ -198,7 +200,12 @@ public sealed class AuthController(
         }
 
         var view = await trollViewRepository.GetByUserIdAsync(currentUserId, cancellationToken);
-        return new JsonResult(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(view, cancellationToken));
+        var customDiplomacy = await trollDiplomacyRepository.GetForUserAsync(currentUserId, cancellationToken);
+        return new JsonResult(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(
+            view,
+            ParseTrollId(User.FindFirstValue("troll_number")),
+            customDiplomacy,
+            cancellationToken));
     }
 
     [Authorize]
@@ -233,7 +240,12 @@ public sealed class AuthController(
                 restrictedPassword,
                 cancellationToken);
             await trollViewRepository.SaveAsync(currentUserId, refreshedView, cancellationToken);
-            return Ok(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(refreshedView, cancellationToken));
+            var customDiplomacy = await trollDiplomacyRepository.GetForUserAsync(currentUserId, cancellationToken);
+            return Ok(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(
+                refreshedView,
+                ParseTrollId(user.TrollNumber),
+                customDiplomacy,
+                cancellationToken));
         }
         catch (InvalidTrollCredentialsException)
         {
@@ -261,7 +273,12 @@ public sealed class AuthController(
         }
 
         var view = await trollViewRepository.GetByUserIdAsync(sharedProfile.UserId, cancellationToken);
-        return new JsonResult(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(view, cancellationToken));
+        var customDiplomacy = await trollDiplomacyRepository.GetForUserAsync(viewerUserId, cancellationToken);
+        return new JsonResult(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(
+            view,
+            trollId,
+            customDiplomacy,
+            cancellationToken));
     }
 
     [Authorize]
@@ -296,7 +313,12 @@ public sealed class AuthController(
                 restrictedPassword,
                 cancellationToken);
             await trollViewRepository.SaveAsync(viewOwner.Id, refreshedView, cancellationToken);
-            return Ok(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(refreshedView, cancellationToken));
+            var customDiplomacy = await trollDiplomacyRepository.GetForUserAsync(viewerUserId, cancellationToken);
+            return Ok(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(
+                refreshedView,
+                trollId,
+                customDiplomacy,
+                cancellationToken));
         }
         catch (InvalidTrollCredentialsException)
         {
@@ -331,6 +353,11 @@ public sealed class AuthController(
 
     private static AuthenticatedUser ToAuthenticatedUser(UserRecord user) =>
         new(user.Id, user.TrollNumber, user.DisplayName);
+
+    private static int? ParseTrollId(string? trollNumber) =>
+        int.TryParse(trollNumber, NumberStyles.Integer, CultureInfo.InvariantCulture, out var trollId)
+            ? trollId
+            : null;
 
     private async Task<TrollGroupProfile?> FindSharedProfileAsync(
         int trollId,

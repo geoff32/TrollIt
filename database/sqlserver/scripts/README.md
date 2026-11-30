@@ -35,6 +35,9 @@ sont conservées dans `dbo.TrollProfiles`. Les groupes ont un propriétaire, des
 les rôles sont contrôlés par les procédures SQL. Les codes d'invitation sont stockés sous
 forme de condensat, créés à la demande et expirent après 24 heures. Le script
 `schema/006-upgrade-troll-groups.sql` migre les groupes existants vers ce modèle.
+La diplomatie personnalisée est stockée par utilisateur dans `dbo.TrollDiplomacy` et remplace
+atomiquement ses relations via `dbo.TrollDiplomacy_ReplaceForUser`. La diplomatie publique des
+guildes est importée à la demande depuis MountyHall et n'est pas enregistrée dans la base.
 
 Rends les scripts réexécutables quand c'est pertinent et nomme-les avec un préfixe
 ordonné pour rendre les dépendances visibles. Vérifie les cibles et les effets avant

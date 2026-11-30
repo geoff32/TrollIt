@@ -10,6 +10,7 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
 {
     private static readonly Uri TrollsSource = new("https://ftp.mountyhall.com/Public_Trolls3.json");
     private static readonly Uri GuildsSource = new("https://ftp.mountyhall.com/Public_Guildes.json");
+    private static readonly Uri DiplomacySource = new("https://ftp.mountyhall.com/Public_Diplomatie.json");
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -17,9 +18,12 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
     };
     private const string TrollsCacheKey = "mountyhall-public-trolls";
     private const string GuildsCacheKey = "mountyhall-public-guilds";
+    private const string DiplomacyCacheKey = "mountyhall-public-diplomacy";
 
     public async Task<TrollView?> EnrichWithPublicTrollDetailsAsync(
         TrollView? view,
+        int? perspectiveTrollId,
+        IReadOnlyList<TrollDiplomacyRelation>? customRelations,
         CancellationToken cancellationToken)
     {
         if (view is null)
@@ -46,27 +50,16 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
             return view;
         }
 
-        var trolls = await memoryCache.GetOrCreateAsync(TrollsCacheKey, async entry =>
-        {
-            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
-            using var response = await httpClient.GetAsync(
-                TrollsSource,
-                HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-            response.EnsureSuccessStatusCode();
+        var trolls = await GetTrollsAsync(cancellationToken);
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            return await JsonSerializer.DeserializeAsync<Dictionary<int, PublicTroll>>(
-                stream,
-                JsonOptions,
-                cancellationToken)
-                ?? throw new JsonException("The public troll directory returned an empty response.");
-        });
-
-        if (trolls is null)
-        {
-            throw new JsonException("The public troll directory could not be loaded.");
-        }
+        var perspectiveGuildIds = perspectiveTrollId is int trollId &&
+                                  trolls.TryGetValue(trollId, out var perspectiveTroll) &&
+                                  perspectiveTroll is not null
+            ? GetGuildIds(perspectiveTroll.Guildes).ToHashSet()
+            : new HashSet<int>();
+        var diplomacy = perspectiveGuildIds.Count == 0
+            ? null
+            : CreateDiplomacyRelations(perspectiveGuildIds, await GetDiplomacyAsync(cancellationToken));
 
         Dictionary<int, string?>? guilds = null;
         if (view.Entities.Any(entity =>
@@ -83,11 +76,18 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
             Entities = view.Entities
                 .Select(entity =>
                 {
-                    if (!IsTroll(entity) ||
-                        !trolls.TryGetValue(entity.Id, out var troll) ||
-                        troll is null)
+                    if (!IsTroll(entity))
                     {
                         return entity;
+                    }
+
+                    if (!trolls.TryGetValue(entity.Id, out var troll) || troll is null)
+                    {
+                        return entity with
+                        {
+                            DiplomaticRelation = GetCustomDirectDiplomaticRelation(entity.Id, customRelations)
+                                ?? entity.DiplomaticRelation
+                        };
                     }
 
                     var race = troll.Race?.Trim();
@@ -108,11 +108,113 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
                         Level = int.TryParse(troll.Niveau, NumberStyles.Integer, CultureInfo.InvariantCulture, out var level)
                             ? level
                             : null,
-                        GuildName = guildNames is null ? null : string.Join(", ", guildNames)
+                        GuildName = guildNames is null ? null : string.Join(", ", guildNames),
+                        DiplomaticRelation = GetCustomDiplomaticRelation(entity.Id, troll, customRelations)
+                            ?? (diplomacy is null
+                                ? entity.DiplomaticRelation
+                                : GetDiplomaticRelation(entity.Id, troll, diplomacy))
                     };
                 })
                 .ToArray()
         };
+    }
+
+    public async Task<IReadOnlyList<PublicGuildDiplomacyRelation>> GetPublicGuildDiplomacyAsync(
+        int? perspectiveTrollId,
+        CancellationToken cancellationToken)
+    {
+        if (perspectiveTrollId is not int trollId)
+        {
+            return [];
+        }
+
+        var trolls = await GetTrollsAsync(cancellationToken);
+        if (!trolls.TryGetValue(trollId, out var troll) || troll is null)
+        {
+            return [];
+        }
+
+        var guildIds = GetGuildIds(troll.Guildes).ToHashSet();
+        if (guildIds.Count == 0)
+        {
+            return [];
+        }
+
+        var diplomacy = await GetDiplomacyAsync(cancellationToken);
+        var guilds = await GetGuildsAsync(cancellationToken);
+        return diplomacy
+            .Where(entry =>
+                int.TryParse(entry.ID, NumberStyles.Integer, CultureInfo.InvariantCulture, out var guildId) &&
+                guildIds.Contains(guildId) &&
+                (string.Equals(entry.Type, "T", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(entry.Type, "G", StringComparison.OrdinalIgnoreCase)) &&
+                int.TryParse(entry.IDTroll, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+            .Select(entry =>
+            {
+                var guildId = int.Parse(entry.ID!, NumberStyles.Integer, CultureInfo.InvariantCulture);
+                var targetId = int.Parse(entry.IDTroll!, NumberStyles.Integer, CultureInfo.InvariantCulture);
+                var relation = ParseDiplomaticRelation(entry.Niveau);
+                if (relation is null)
+                {
+                    return null;
+                }
+
+                var isTroll = string.Equals(entry.Type, "T", StringComparison.OrdinalIgnoreCase);
+                var targetName = isTroll
+                    ? trolls.GetValueOrDefault(targetId)?.Nom
+                    : guilds.GetValueOrDefault(targetId);
+                return new PublicGuildDiplomacyRelation(
+                    guildId,
+                    guilds.GetValueOrDefault(guildId),
+                    isTroll ? "T" : "G",
+                    targetId,
+                    targetName,
+                    entry.Nom ?? string.Empty,
+                    int.Parse(entry.Niveau!, NumberStyles.Integer, CultureInfo.InvariantCulture),
+                    relation);
+            })
+            .Where(entry => entry is not null)
+            .Select(entry => entry!)
+            .OrderBy(entry => entry.GuildName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(entry => entry.Relation)
+            .ThenBy(entry => entry.TargetType)
+            .ThenBy(entry => entry.TargetId)
+            .ToArray();
+    }
+
+    public async Task<IReadOnlyList<TrollDiplomacyEntry>> EnrichCustomDiplomacyAsync(
+        IReadOnlyList<TrollDiplomacyRelation> relations,
+        CancellationToken cancellationToken)
+    {
+        if (relations.Count == 0)
+        {
+            return [];
+        }
+
+        Dictionary<int, PublicTroll>? trolls = null;
+        Dictionary<int, string?>? guilds = null;
+        if (relations.Any(relation => string.Equals(relation.TargetType, "T", StringComparison.OrdinalIgnoreCase)))
+        {
+            trolls = await GetTrollsAsync(cancellationToken);
+        }
+        if (relations.Any(relation => string.Equals(relation.TargetType, "G", StringComparison.OrdinalIgnoreCase)))
+        {
+            guilds = await GetGuildsAsync(cancellationToken);
+        }
+
+        return relations
+            .Select(relation =>
+            {
+                var name = string.Equals(relation.TargetType, "T", StringComparison.OrdinalIgnoreCase)
+                    ? trolls?.GetValueOrDefault(relation.TargetId)?.Nom
+                    : guilds?.GetValueOrDefault(relation.TargetId);
+                return new TrollDiplomacyEntry(
+                    relation.TargetType,
+                    relation.TargetId,
+                    relation.Relation,
+                    string.IsNullOrWhiteSpace(name) ? null : name.Trim());
+            })
+            .ToArray();
     }
 
     public async Task<IReadOnlyList<string>> GetPublicGuildNamesAsync(CancellationToken cancellationToken)
@@ -152,6 +254,158 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
         }) ?? throw new JsonException("The public guild directory could not be loaded.");
     }
 
+    private async Task<Dictionary<int, PublicTroll>> GetTrollsAsync(CancellationToken cancellationToken)
+    {
+        return await memoryCache.GetOrCreateAsync(TrollsCacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+            using var response = await httpClient.GetAsync(
+                TrollsSource,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            return await JsonSerializer.DeserializeAsync<Dictionary<int, PublicTroll>>(
+                stream,
+                JsonOptions,
+                cancellationToken)
+                ?? throw new JsonException("The public troll directory returned an empty response.");
+        }) ?? throw new JsonException("The public troll directory could not be loaded.");
+    }
+
+    private async Task<IReadOnlyList<PublicDiplomacyEntry>> GetDiplomacyAsync(CancellationToken cancellationToken)
+    {
+        return await memoryCache.GetOrCreateAsync(DiplomacyCacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+            using var response = await httpClient.GetAsync(
+                DiplomacySource,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            return await JsonSerializer.DeserializeAsync<List<PublicDiplomacyEntry>>(
+                stream,
+                JsonOptions,
+                cancellationToken)
+                ?? throw new JsonException("The public diplomacy directory returned an empty response.");
+        }) ?? throw new JsonException("The public diplomacy directory could not be loaded.");
+    }
+
+    private static DiplomacyRelations CreateDiplomacyRelations(
+        IReadOnlySet<int> perspectiveGuildIds,
+        IReadOnlyList<PublicDiplomacyEntry> diplomacy)
+    {
+        var relations = diplomacy
+            .Where(entry =>
+                int.TryParse(entry.ID, NumberStyles.Integer, CultureInfo.InvariantCulture, out var guildId) &&
+                perspectiveGuildIds.Contains(guildId))
+            .Select(entry =>
+            {
+                var relation = ParseDiplomaticRelation(entry.Niveau);
+                return int.TryParse(entry.IDTroll, NumberStyles.Integer, CultureInfo.InvariantCulture, out var targetId)
+                    ? (Type: entry.Type, TargetId: targetId, Relation: relation)
+                    : (Type: entry.Type, TargetId: -1, Relation: null);
+            })
+            .Where(entry => entry.Relation is not null)
+            .ToArray();
+
+        var trollRelations = BuildRelationMap(relations
+            .Where(entry => string.Equals(entry.Type, "T", StringComparison.OrdinalIgnoreCase))
+            .Select(entry => (entry.TargetId, entry.Relation!)));
+        var guildRelations = BuildRelationMap(relations
+            .Where(entry => string.Equals(entry.Type, "G", StringComparison.OrdinalIgnoreCase))
+            .Select(entry => (entry.TargetId, entry.Relation!)));
+        return new DiplomacyRelations(trollRelations, guildRelations);
+    }
+
+    private static string? GetDiplomaticRelation(
+        int trollId,
+        PublicTroll troll,
+        DiplomacyRelations diplomacy)
+    {
+        var directRelation = diplomacy.Trolls.GetValueOrDefault(trollId);
+        if (directRelation is not null)
+        {
+            return directRelation;
+        }
+
+        return GetStrongestRelation(GetGuildIds(troll.Guildes)
+            .Select(guildId => diplomacy.Guilds.GetValueOrDefault(guildId)));
+    }
+
+    private static string? GetCustomDiplomaticRelation(
+        int trollId,
+        PublicTroll troll,
+        IReadOnlyList<TrollDiplomacyRelation>? customRelations)
+    {
+        if (customRelations is null || customRelations.Count == 0)
+        {
+            return null;
+        }
+
+        var directRelation = GetCustomDirectDiplomaticRelation(trollId, customRelations);
+        if (directRelation is not null)
+        {
+            return directRelation;
+        }
+
+        var targetGuildIds = GetGuildIds(troll.Guildes).ToHashSet();
+        return GetStrongestRelation(customRelations
+            .Where(relation =>
+                string.Equals(relation.TargetType, "G", StringComparison.OrdinalIgnoreCase) &&
+                targetGuildIds.Contains(relation.TargetId))
+            .Select(relation => (string?)relation.Relation));
+    }
+
+    private static string? GetCustomDirectDiplomaticRelation(
+        int trollId,
+        IReadOnlyList<TrollDiplomacyRelation>? customRelations) =>
+        GetStrongestRelation(customRelations?
+            .Where(relation =>
+                string.Equals(relation.TargetType, "T", StringComparison.OrdinalIgnoreCase) &&
+                relation.TargetId == trollId)
+            .Select(relation => (string?)relation.Relation)
+            ?? []);
+
+    private static Dictionary<int, string> BuildRelationMap(IEnumerable<(int TargetId, string Relation)> relations) =>
+        relations
+            .GroupBy(entry => entry.TargetId)
+            .ToDictionary(
+                group => group.Key,
+                group => GetStrongestRelation(group.Select(entry => (string?)entry.Relation))!);
+
+    private static string? ParseDiplomaticRelation(string? level) =>
+        int.TryParse(level, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedLevel)
+            ? parsedLevel <= 4 ? "ally" : "enemy"
+            : null;
+
+    private static string? GetStrongestRelation(IEnumerable<string?> relations)
+    {
+        var values = relations.Where(relation => relation is not null).ToArray();
+        if (values.Contains("enemy", StringComparer.Ordinal))
+        {
+            return "enemy";
+        }
+
+        return values.Contains("ally", StringComparer.Ordinal) ? "ally" : null;
+    }
+
+    private static IEnumerable<int> GetGuildIds(IReadOnlyList<PublicGuild>? guilds) =>
+        guilds?
+            .Select(guild => int.TryParse(
+                guild.IDGuilde,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var guildId)
+                ? (int?)guildId
+                : null)
+            .Where(guildId => guildId.HasValue)
+            .Select(guildId => guildId!.Value)
+        ?? [];
+
     private static bool IsTroll(TrollViewEntity entity) =>
         string.Equals(entity.Category, "troll", StringComparison.OrdinalIgnoreCase);
 
@@ -167,4 +421,15 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
     private sealed record PublicGuild(string? IDGuilde, string? Titre);
 
     private sealed record PublicGuildEntry(string? ID, string? Nom);
+
+    private sealed record PublicDiplomacyEntry(
+        string? ID,
+        string? Type,
+        string? IDTroll,
+        string? Nom,
+        string? Niveau);
+
+    private sealed record DiplomacyRelations(
+        IReadOnlyDictionary<int, string> Trolls,
+        IReadOnlyDictionary<int, string> Guilds);
 }

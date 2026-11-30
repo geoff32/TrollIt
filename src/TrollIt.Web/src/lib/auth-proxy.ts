@@ -12,6 +12,7 @@ export async function proxyAuth(
     | "login"
     | "me"
     | "logout"
+    | "diplomacy"
     | "profile/refresh"
     | "guilds"
     | "view"

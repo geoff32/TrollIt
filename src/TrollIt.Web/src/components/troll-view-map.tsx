@@ -47,6 +47,10 @@ function getEntityName(entity: TrollViewEntity) {
   return entity.name?.trim() || `${categoryDetails[entity.category].label.slice(0, -1)} #${entity.id}`;
 }
 
+function getDiplomacyLabel(relation: TrollViewEntity["diplomaticRelation"]) {
+  return relation === "ally" ? "Allié" : relation === "enemy" ? "Ennemi" : null;
+}
+
 function normalizeSearch(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
@@ -730,6 +734,12 @@ export default function TrollViewMap({
         {Object.entries(categoryDetails).map(([category, details]) => (
           <span key={category}><span aria-hidden="true">{details.icon}</span> {details.label}</span>
         ))}
+        {view?.entities.some((entity) => entity.diplomaticRelation === "ally") && (
+          <span className="troll-map-legend-ally">● Alliés</span>
+        )}
+        {view?.entities.some((entity) => entity.diplomaticRelation === "enemy") && (
+          <span className="troll-map-legend-enemy">● Ennemis</span>
+        )}
       </div>
       {view && (
         <div className="troll-map-origin" aria-label="Origine de la vue">
@@ -1114,6 +1124,11 @@ export default function TrollViewMap({
                           >
                             <strong>{getEntityName(entity)} · Troll #{entity.id}</strong>
                             {entity.guildName && <span>{entity.guildName}</span>}
+                            {entity.diplomaticRelation && (
+                              <span className={`troll-map-diplomacy-tag troll-map-diplomacy-tag--${entity.diplomaticRelation}`}>
+                                {getDiplomacyLabel(entity.diplomaticRelation)}
+                              </span>
+                            )}
                             <span>X {entity.x} · Y {entity.y} · N {entity.n}</span>
                           </button>
                         </li>
@@ -1200,16 +1215,21 @@ export default function TrollViewMap({
                   const top = ((chart.yMax - location.y) / (chart.yMax - chart.yMin)) * 100;
                   const categories = [...new Set(location.entities.map((entity) => entity.category))];
                   const markerCategory = categories.length === 1 ? categories[0] : "group";
+                  const diplomaticRelations = [...new Set(location.entities
+                    .filter((entity) => entity.category === "troll")
+                    .map((entity) => entity.diplomaticRelation)
+                    .filter((relation): relation is "ally" | "enemy" => relation != null))];
+                  const markerRelation = diplomaticRelations.length === 1 ? diplomaticRelations[0] : null;
                   const hasSearchMatch = location.entities.some((entity) =>
                     highlightedSearchEntities.has(`${entity.category}:${entity.id}:${location.x},${location.y}`),
                   );
                   return (
                     <button
                       type="button"
-                      className={`troll-map-marker troll-map-marker--${markerCategory}${hasSearchMatch ? " troll-map-marker--search-match" : ""}`}
+                      className={`troll-map-marker troll-map-marker--${markerCategory}${markerRelation ? ` troll-map-marker--${markerRelation}` : ""}${hasSearchMatch ? " troll-map-marker--search-match" : ""}`}
                       key={`${location.x},${location.y}`}
                       style={{ left: `${left}%`, top: `${top}%` }}
-                      aria-label={`Case X ${location.x}, Y ${location.y} : ${location.entities.length} élément${location.entities.length > 1 ? "s" : ""}${hasSearchMatch ? ", résultat de recherche" : ""}`}
+                      aria-label={`Case X ${location.x}, Y ${location.y} : ${location.entities.length} élément${location.entities.length > 1 ? "s" : ""}${markerRelation ? `, ${getDiplomacyLabel(markerRelation)?.toLowerCase()}` : ""}${hasSearchMatch ? ", résultat de recherche" : ""}`}
                       onPointerEnter={(event) => showLocationDetails(location, event.currentTarget)}
                       onPointerLeave={scheduleLocationDetailsClose}
                       onFocus={(event) => showLocationDetails(location, event.currentTarget)}
@@ -1326,6 +1346,11 @@ export default function TrollViewMap({
                       )}
                       {entity.category === "troll" && entity.guildName && (
                         <small>Guilde : {entity.guildName}</small>
+                      )}
+                      {entity.category === "troll" && entity.diplomaticRelation && (
+                        <small className={`troll-map-diplomacy-tag troll-map-diplomacy-tag--${entity.diplomaticRelation}`}>
+                          {getDiplomacyLabel(entity.diplomaticRelation)}
+                        </small>
                       )}
                     </div>
                   );

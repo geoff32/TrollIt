@@ -36,6 +36,13 @@ contient les clés nécessaires au déchiffrement des secrets stockés.
 - Récupérer les informations autorisées via les scripts publics de MountyHall.
 - Rassembler ces informations dans un espace dédié au troll.
 - Partager les informations récupérées avec la communauté TrollIt.
+- Consulter la diplomatie publique des guildes et gérer sa propre diplomatie personnalisée.
+
+La page **Diplomatie** affiche les relations publiques de la ou des guildes du troll, et permet
+d'enregistrer des relations personnelles envers des trolls ou des guildes. Ces relations
+personnelles sont privées et priment sur la diplomatie de guilde pour les cibles correspondantes.
+La règle de MountyHall est appliquée aux rangs publics : un niveau inférieur ou égal à 4 indique
+un allié, un niveau supérieur indique un ennemi.
 
 Les données accessibles dépendront des scripts publics configurés et des
 autorisations accordées par MountyHall. TrollIt est un projet indépendant et

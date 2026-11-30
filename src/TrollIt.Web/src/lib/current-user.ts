@@ -32,12 +32,33 @@ export interface TrollViewEntity {
   family?: string | null;
   monsterBaseName?: string | null;
   guildName?: string | null;
+  diplomaticRelation?: "ally" | "enemy" | null;
 }
 
 export interface TrollView {
   entities: TrollViewEntity[];
   origin: { horizontalSight: number; x: number; y: number; n: number };
   retrievedAt: string;
+}
+
+export interface TrollDiplomacyRelation {
+  targetType: "T" | "G";
+  targetId: number;
+  relation: "ally" | "enemy";
+  targetName?: string | null;
+}
+
+export interface PublicGuildDiplomacyRelation extends TrollDiplomacyRelation {
+  guildId: number;
+  guildName: string | null;
+  targetName: string | null;
+  relationName: string;
+  level: number;
+}
+
+export interface TrollDiplomacy {
+  guildRelations: PublicGuildDiplomacyRelation[];
+  customRelations: TrollDiplomacyRelation[];
 }
 
 export interface TrollProfile {

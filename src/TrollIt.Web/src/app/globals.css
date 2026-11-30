@@ -62,6 +62,36 @@ button, input { font: inherit; }
 .header-error { max-width: 220px; color: #e58b78; font-size: 10px; }
 .dashboard-content { width: min(1110px, 85%); margin: 0 auto; padding: 78px 0 30px; }
 .groups-page-content { padding-top: 55px; }
+.diplomacy-layout { display: grid; gap: 20px; }
+.diplomacy-section { min-width: 0; padding: 24px; border: 1px solid #2d3529; border-radius: 8px; background: #171b16; }
+.diplomacy-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.diplomacy-section-heading h2 { margin: 8px 0 0; font: 700 19px "Manrope", sans-serif; }
+.diplomacy-section > .muted { max-width: 760px; }
+.diplomacy-count { display: grid; min-width: 27px; height: 27px; place-items: center; padding: 0 6px; border-radius: 14px; background: #30372b; color: var(--accent); font-size: 11px; font-weight: 700; }
+.diplomacy-empty { padding: 16px; border: 1px dashed #3a4433; border-radius: 5px; color: #92998a; font-size: 12px; }
+.diplomacy-table-wrap { overflow-x: auto; margin-top: 16px; }
+.diplomacy-table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: left; }
+.diplomacy-table th { padding: 10px 12px; border-bottom: 1px solid #3a4433; color: #9da78f; font-size: 9px; letter-spacing: .7px; text-transform: uppercase; }
+.diplomacy-table td { padding: 10px 12px; border-bottom: 1px solid #292f27; color: #d7ddce; }
+.diplomacy-table tr:last-child td { border-bottom: 0; }
+.diplomacy-table td small { color: #858d7d; font-size: 9px; }
+.diplomacy-relation-name { display: block; margin-top: 3px; }
+.diplomacy-status { display: inline-block; padding: 3px 7px; border: 1px solid; border-radius: 4px; font-size: 10px; font-weight: 700; }
+.diplomacy-status--ally { border-color: #74b577; color: #9bd19d; }
+.diplomacy-status--enemy { border-color: #c56a63; color: #e89a93; }
+.diplomacy-form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.diplomacy-form label { display: grid; min-width: 135px; gap: 6px; color: #b7c0ad; font-size: 10px; }
+.diplomacy-form input, .diplomacy-form select, .custom-diplomacy-list select { min-height: 36px; padding: 7px 9px; border: 1px solid #3a4433; border-radius: 4px; background: #11150f; color: var(--text); font-size: 11px; }
+.diplomacy-form button, .custom-diplomacy-list button { min-height: 36px; padding: 7px 12px; border: 1px solid #53634b; border-radius: 5px; background: #222b20; color: #d7e5c8; cursor: pointer; font-size: 11px; }
+.diplomacy-form button:hover:not(:disabled), .custom-diplomacy-list button:hover:not(:disabled) { border-color: var(--accent); }
+.diplomacy-form button:disabled, .custom-diplomacy-list button:disabled { opacity: .6; cursor: wait; }
+.custom-diplomacy-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.custom-diplomacy-list li { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid #30372b; border-radius: 5px; background: #1d231a; }
+.custom-diplomacy-list li strong { flex: 1; font-size: 11px; }
+.custom-diplomacy-list select { min-height: 32px; }
+.custom-diplomacy-list .diplomacy-relation-select--ally { border-color: #74b577; background: #1b3529; color: #9bd19d; font-weight: 700; }
+.custom-diplomacy-list .diplomacy-relation-select--enemy { border-color: #c56a63; background: #3b211f; color: #e89a93; font-weight: 700; }
+.custom-diplomacy-list button { min-height: 32px; color: #e89a93; }
 .welcome-row { display: flex; align-items: end; justify-content: space-between; margin-bottom: 40px; }
 .welcome-row h1 { margin: 13px 0 5px; font-size: 43px; letter-spacing: -2px; }
 .welcome-mark { color: var(--accent); }
@@ -292,6 +322,10 @@ button, input { font: inherit; }
 .troll-map-marker--lieu { border-color: #788e5b; background: #25301d; }
 .troll-map-marker--champignon { border-color: #9674a3; background: #30243a; }
 .troll-map-marker--group { width: 35px; height: 35px; border-color: #a5a879; background: #343521; }
+.troll-map-marker--ally { border-color: #74b577; background: #1b3529; box-shadow: 0 0 0 2px #74b57755; }
+.troll-map-marker--enemy { border-color: #c56a63; background: #3b211f; box-shadow: 0 0 0 2px #c56a6355; }
+.troll-map-legend-ally { color: #9bd19d; }
+.troll-map-legend-enemy { color: #e89a93; }
 .troll-map-group-icons { display: flex; align-items: center; justify-content: center; font-size: 11px; }
 .troll-map-group-count { position: absolute; right: -7px; bottom: -6px; min-width: 14px; padding: 1px 3px; border: 1px solid #141812; border-radius: 8px; background: #d3d99d; color: #1b2117; font: 700 8px "Manrope", sans-serif; line-height: 1.2; }
 .troll-map-center { display: grid; align-content: start; gap: 7px; grid-column: 3; grid-row: 1; margin: 10px 0 10px 14px; padding: 10px; border: 1px solid #30372b; border-radius: 5px; background: #171b14; color: #b7c0ad; font-size: 10px; }
@@ -304,6 +338,9 @@ button, input { font: inherit; }
 .troll-map-search-result { display: grid; width: 100%; gap: 3px; padding: 8px; border: 1px solid #30372b; border-radius: 4px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .troll-map-search-result:hover, .troll-map-search-result:focus-visible { border-color: var(--accent); background: #20271d; outline: none; }
 .troll-map-search-result strong { color: #d7e5c8; }
+.troll-map-diplomacy-tag { width: fit-content; padding: 2px 5px; border: 1px solid; border-radius: 3px; font-size: 9px; font-weight: 700; }
+.troll-map-diplomacy-tag--ally { border-color: #74b577; color: #9bd19d; }
+.troll-map-diplomacy-tag--enemy { border-color: #c56a63; color: #e89a93; }
 .troll-map-search-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
 .troll-map-search-pagination button { padding: 5px 9px; border: 1px solid #3a4433; border-radius: 4px; background: #20271d; color: #d7e5c8; font: inherit; cursor: pointer; }
 .troll-map-search-pagination button:hover:not(:disabled), .troll-map-search-pagination button:focus-visible { border-color: var(--accent); outline: none; }
@@ -339,8 +376,8 @@ button, input { font: inherit; }
   .auth-main { padding: 45px 8%; }
   .legal-note { margin-top: 35px; }
   .topbar { padding: 0 6%; }
-  .main-navigation { gap: 0; }
-  .main-navigation a { padding: 8px; font-size: 11px; }
+  .main-navigation { min-width: 0; flex: 1; justify-content: center; gap: 0; overflow-x: auto; }
+  .main-navigation a { flex: 0 0 auto; padding: 8px; font-size: 11px; }
   .topbar-right { gap: 8px; }
   .header-error { display: none; }
   .avatar { width: 30px; height: 30px; }
@@ -359,6 +396,9 @@ button, input { font: inherit; }
   .shared-troll-availability-filter { padding: 14px 0 0; border-top: 1px solid #2b3128; border-left: 0; }
   .groups-title { align-items: start; flex-direction: column; }
   .group-actions { grid-template-columns: 1fr; }
+  .diplomacy-form label { flex: 1 1 130px; }
+  .diplomacy-form button { flex: 1 1 100%; }
+  .custom-diplomacy-list li { flex-wrap: wrap; }
   .troll-view-heading { align-items: start; flex-direction: column; }
   .troll-view-actions { justify-content: start; }
   .troll-map-layout { grid-template-columns: 27px minmax(0, 1fr); grid-template-rows: auto 26px auto; }

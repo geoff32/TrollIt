@@ -19,6 +19,7 @@ public sealed record TrollViewEntity(
     public string? Family { get; init; }
     public string? MonsterBaseName { get; init; }
     public string? GuildName { get; init; }
+    public string? DiplomaticRelation { get; init; }
 }
 
 public sealed record TrollViewOrigin(double HorizontalSight, int X, int Y, int N);
