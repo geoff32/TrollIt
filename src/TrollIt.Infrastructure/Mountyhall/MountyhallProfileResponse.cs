@@ -19,7 +19,7 @@ internal sealed record MountyhallTroll(
 internal sealed record MountyhallSituation(
     [property: JsonPropertyName("X")] int X,
     [property: JsonPropertyName("Y")] int Y,
-    [property: JsonPropertyName("N")] int Z,
+    [property: JsonPropertyName("N")] int N,
     [property: JsonPropertyName("Dla")] double Dla,
     [property: JsonPropertyName("Pa")] int ActionPoints,
     [property: JsonPropertyName("Fatigue")] MountyhallFatigue Fatigue,
@@ -34,7 +34,7 @@ internal sealed record MountyhallSituation(
     [property: JsonPropertyName("ATerre")] bool Underground,
     [property: JsonPropertyName("Course")] int Course,
     [property: JsonPropertyName("Levitation")] int Levitation,
-    [property: JsonPropertyName("DirRetraites")] string RetreatDirections);
+    [property: JsonPropertyName("dirRetraites")] string? RetreatDirections);
 
 internal sealed record MountyhallCharacteristics(
     [property: JsonPropertyName("Att")] MountyhallCharacteristic Attack,

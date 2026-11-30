@@ -12,16 +12,25 @@ export interface TrollCharacteristic {
   magicalBonusMalus: number;
 }
 
+export interface TrollTalent {
+  id: number;
+  name: string;
+  levels: number[];
+  bonus: number;
+}
+
 export interface TrollProfile {
   trollId: number;
   name: string;
   race: string;
   shortRaceName: string;
   level: number;
+  spells: TrollTalent[];
+  skills: TrollTalent[];
   situation: {
     x: number;
     y: number;
-    z: number;
+    n: number;
     exhaustion: { value: number; bonusMalus: number };
   };
   characteristics: {
@@ -61,13 +70,19 @@ export interface TrollGroupInvitation {
 }
 
 export interface SharedGroupProfile {
+  userId: string;
   trollId: number;
   name: string;
   race: string;
   shortRaceName: string;
   level: number;
+  actionPoints: number;
+  dla: number;
+  position: { x: number; y: number; n: number };
   exhaustion: { value: number; bonusMalus: number };
   characteristics: TrollProfile["characteristics"];
+  spells: TrollTalent[];
+  skills: TrollTalent[];
 }
 
 export async function getCurrentUser(): Promise<AuthenticatedUser | null> {

@@ -1,7 +1,6 @@
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -66,7 +65,7 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
         }
     }
 
-    public async Task<IReadOnlyList<TrollProfile>> GetProfilesAsync(
+    public async Task<IReadOnlyList<TrollGroupProfile>> GetProfilesAsync(
         Guid groupId,
         Guid viewerUserId,
         CancellationToken cancellationToken)
@@ -74,15 +73,24 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
         await using var connection = CreateConnection();
         try
         {
-            var profileJson = await connection.QueryAsync<string>(
-                new CommandDefinition(
+            using var results = await connection.QueryMultipleAsync(new CommandDefinition(
                     "dbo.TrollProfiles_GetForGroup",
                     new { GroupId = groupId, ViewerUserId = viewerUserId },
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken));
-            return profileJson.Select(json =>
-                JsonSerializer.Deserialize<TrollProfile>(json, JsonSerializerOptions.Web)
-                ?? throw new JsonException("A stored group profile is empty.")).ToArray();
+            var profiles = (await results.ReadAsync<TrollProfileRow>()).AsList();
+            var characteristics = (await results.ReadAsync<TrollProfileCharacteristicRow>()).AsList();
+            var talents = (await results.ReadAsync<TrollProfileTalentRow>()).AsList();
+            var talentLevels = (await results.ReadAsync<TrollProfileTalentLevelRow>()).AsList();
+            return profiles.Select(profile =>
+                new TrollGroupProfile(
+                    profile.UserId,
+                    TrollProfileAssembler.Assemble(
+                        profile,
+                        characteristics.Where(row => row.UserId == profile.UserId),
+                        talents.Where(row => row.UserId == profile.UserId),
+                        talentLevels.Where(row => row.UserId == profile.UserId))))
+                .ToArray();
         }
         catch (SqlException exception) when (exception.Number == 50002)
         {

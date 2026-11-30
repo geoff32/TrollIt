@@ -4,7 +4,24 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT ProfileJson
+    SELECT UserId, TrollId, Name, Race, ShortRaceName, Level, X, Y, N, Dla, ActionPoints,
+           ExhaustionValue, ExhaustionBonusMalus, DodgeAttempts, Camouflaged, Invisible, Intangible,
+           CounterAttackCount, ParadeCount, Hits, Glue, Underground, Course, Levitation, RetreatDirections
     FROM dbo.TrollProfiles
     WHERE UserId = @UserId;
+
+    SELECT UserId, Name, Value, BonusMalus, MagicalBonusMalus
+    FROM dbo.TrollProfileCharacteristics
+    WHERE UserId = @UserId
+    ORDER BY Name;
+
+    SELECT UserId, Category, TalentOrdinal, TalentId AS Id, Name, Bonus
+    FROM dbo.TrollProfileTalents
+    WHERE UserId = @UserId
+    ORDER BY Category, TalentOrdinal;
+
+    SELECT UserId, Category, TalentOrdinal, LevelOrdinal, Level
+    FROM dbo.TrollProfileTalentLevels
+    WHERE UserId = @UserId
+    ORDER BY Category, TalentOrdinal, LevelOrdinal;
 END;

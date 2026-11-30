@@ -1,0 +1,54 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+
+export default function DashboardHeader({
+  displayName,
+  activePage,
+}: {
+  displayName: string;
+  activePage: "home" | "groups" | "sharing";
+}) {
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [error, setError] = useState("");
+
+  async function logout() {
+    setLoggingOut(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("La déconnexion a échoué.");
+      router.replace("/connexion");
+      router.refresh();
+    } catch {
+      setError("La déconnexion a échoué. Veuillez réessayer.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  return (
+    <header className="topbar">
+      <Link className="brand" href="/">
+        <span className="brand-mark">T</span>
+        <span>Troll<span className="brand-light">It</span></span>
+      </Link>
+      <nav className="main-navigation" aria-label="Navigation principale">
+        <Link href="/" aria-current={activePage === "home" ? "page" : undefined}>Accueil</Link>
+        <Link href="/groups" aria-current={activePage === "groups" ? "page" : undefined}>Groupes</Link>
+        <Link href="/share" aria-current={activePage === "sharing" ? "page" : undefined}>Partages</Link>
+      </nav>
+      <div className="topbar-right">
+        <span className="online-label"><span className="status-dot" /> ESPACE PERSONNEL</span>
+        <span className="avatar" aria-label={`Compte de ${displayName}`}>{displayName.slice(0, 1).toUpperCase()}</span>
+        {error && <span className="header-error" role="alert">{error}</span>}
+        <button className="quiet-button" onClick={logout} disabled={loggingOut}>
+          {loggingOut ? "Déconnexion…" : "Quitter"}
+        </button>
+      </div>
+    </header>
+  );
+}

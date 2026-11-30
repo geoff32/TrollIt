@@ -43,17 +43,33 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                         user.PasswordHash,
                         user.RestrictedPasswordProtected,
                         user.CreatedAt,
-                        ProfileJson = JsonSerializer.Serialize(profile, JsonSerializerOptions.Web),
                         ProfileCharacteristicsJson = SerializeCharacteristics(profile.Characteristics),
+                        ProfileSpellsJson = SerializeTalents(profile.Spells),
+                        ProfileSkillsJson = SerializeTalents(profile.Skills),
+                        ProfileTrollId = profile.TrollId,
                         ProfileName = profile.Name,
                         ProfileRace = profile.Race,
                         ProfileShortRaceName = profile.ShortRaceName,
                         ProfileLevel = profile.Level,
                         ProfileX = profile.Situation.X,
                         ProfileY = profile.Situation.Y,
-                        ProfileZ = profile.Situation.Z,
+                        ProfileN = profile.Situation.N,
+                        ProfileDla = profile.Situation.Dla,
+                        ProfileActionPoints = profile.Situation.ActionPoints,
                         ExhaustionValue = profile.Situation.Exhaustion.Value,
-                        ExhaustionBonusMalus = profile.Situation.Exhaustion.BonusMalus
+                        ExhaustionBonusMalus = profile.Situation.Exhaustion.BonusMalus,
+                        ProfileDodgeAttempts = profile.Situation.DodgeAttempts,
+                        ProfileCamouflaged = profile.Situation.Camouflaged,
+                        ProfileInvisible = profile.Situation.Invisible,
+                        ProfileIntangible = profile.Situation.Intangible,
+                        ProfileCounterAttackCount = profile.Situation.CounterAttackCount,
+                        ProfileParadeCount = profile.Situation.ParadeCount,
+                        ProfileHits = profile.Situation.Hits,
+                        ProfileGlue = profile.Situation.Glue,
+                        ProfileUnderground = profile.Situation.Underground,
+                        ProfileCourse = profile.Situation.Course,
+                        ProfileLevitation = profile.Situation.Levitation,
+                        ProfileRetreatDirections = profile.Situation.RetreatDirections
                     },
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken));
@@ -91,6 +107,9 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
         };
         return JsonSerializer.Serialize(rows, JsonSerializerOptions.Web);
     }
+
+    private static string SerializeTalents(IReadOnlyList<TrollTalent> talents) =>
+        JsonSerializer.Serialize(talents, JsonSerializerOptions.Web);
 
     private static object ToRow(string name, TrollCharacteristic characteristic) => new
     {

@@ -4,6 +4,8 @@ public sealed record TrollGroup(Guid Id, string Name, DateTime CreatedAt, string
 
 public sealed record TrollGroupMember(Guid UserId, string DisplayName, string Role);
 
+public sealed record TrollGroupProfile(Guid UserId, Profiles.TrollProfile Profile);
+
 public sealed record TrollGroupInvitation(Guid Id, DateTime CreatedAt, DateTime ExpiresAt);
 
 public sealed record CreatedTrollGroupInvitation(Guid Id, string InviteCode, DateTime ExpiresAt);
@@ -24,7 +26,7 @@ public interface ITrollGroupRepository
 
     Task JoinAsync(Guid userId, string inviteCode, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Profiles.TrollProfile>> GetProfilesAsync(
+    Task<IReadOnlyList<TrollGroupProfile>> GetProfilesAsync(
         Guid groupId,
         Guid viewerUserId,
         CancellationToken cancellationToken);

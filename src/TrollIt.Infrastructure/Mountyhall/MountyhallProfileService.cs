@@ -5,8 +5,12 @@ using TrollIt.Infrastructure.Profiles;
 
 namespace TrollIt.Infrastructure.Mountyhall;
 
-internal sealed class MountyhallProfileService(HttpClient httpClient) : ITrollProfileService
+internal sealed class MountyhallProfileService(
+    HttpClient httpClient,
+    ITrollScriptCallCounter scriptCallCounter) : ITrollProfileService
 {
+    private const string ProfileScriptName = "SP_Profil4.php";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -17,7 +21,8 @@ internal sealed class MountyhallProfileService(HttpClient httpClient) : ITrollPr
         string restrictedPassword,
         CancellationToken cancellationToken)
     {
-        var uri = $"SP_Profil4.php?Numero={Uri.EscapeDataString(trollNumber)}" +
+        await scriptCallCounter.IncrementAsync(trollNumber, ProfileScriptName, cancellationToken);
+        var uri = $"{ProfileScriptName}?Numero={Uri.EscapeDataString(trollNumber)}" +
                   $"&Motdepasse={Uri.EscapeDataString(restrictedPassword)}";
         using var response = await httpClient.GetAsync(
             uri,
@@ -60,7 +65,7 @@ internal sealed class MountyhallProfileService(HttpClient httpClient) : ITrollPr
             new TrollSituation(
                 profile.Situation.X,
                 profile.Situation.Y,
-                profile.Situation.Z,
+                profile.Situation.N,
                 profile.Situation.Dla,
                 profile.Situation.ActionPoints,
                 new TrollExhaustion(profile.Situation.Fatigue.Value, profile.Situation.Fatigue.BonusMalus),
@@ -75,7 +80,7 @@ internal sealed class MountyhallProfileService(HttpClient httpClient) : ITrollPr
                 profile.Situation.Underground,
                 profile.Situation.Course,
                 profile.Situation.Levitation,
-                profile.Situation.RetreatDirections),
+                profile.Situation.RetreatDirections ?? string.Empty),
             new TrollCharacteristics(
                 MapCharacteristic(profile.Characteristics.Attack),
                 MapCharacteristic(profile.Characteristics.Dodge),

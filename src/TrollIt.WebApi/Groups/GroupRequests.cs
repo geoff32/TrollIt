@@ -33,10 +33,18 @@ public sealed class SetGroupMemberRoleRequest
 }
 
 public sealed record SharedGroupProfile(
+    Guid UserId,
     int TrollId,
     string Name,
     string Race,
     string ShortRaceName,
     int Level,
+    int ActionPoints,
+    double Dla,
+    TrollPosition Position,
     TrollIt.Infrastructure.Profiles.TrollExhaustion Exhaustion,
-    TrollIt.Infrastructure.Profiles.TrollCharacteristics Characteristics);
+    TrollIt.Infrastructure.Profiles.TrollCharacteristics Characteristics,
+    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollTalent> Spells,
+    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollTalent> Skills);
+
+public sealed record TrollPosition(int X, int Y, int N);

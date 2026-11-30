@@ -1,5 +1,4 @@
 using System.Data;
-using System.Text.Json;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -13,17 +12,22 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
         CancellationToken cancellationToken)
     {
         await using var connection = CreateConnection();
-        var profileJson = await connection.QuerySingleOrDefaultAsync<string>(
-            new CommandDefinition(
+        using var results = await connection.QueryMultipleAsync(new CommandDefinition(
                 "dbo.TrollProfiles_GetByUserId",
                 new { UserId = userId },
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
 
-        return profileJson is null
-            ? null
-            : JsonSerializer.Deserialize<TrollProfile>(profileJson, JsonSerializerOptions.Web)
-              ?? throw new JsonException("The stored troll profile is empty.");
+        var profiles = (await results.ReadAsync<TrollProfileRow>()).AsList();
+        if (profiles.Count == 0)
+        {
+            return null;
+        }
+
+        var characteristics = (await results.ReadAsync<TrollProfileCharacteristicRow>()).AsList();
+        var talents = (await results.ReadAsync<TrollProfileTalentRow>()).AsList();
+        var talentLevels = (await results.ReadAsync<TrollProfileTalentLevelRow>()).AsList();
+        return TrollProfileAssembler.Assemble(profiles[0], characteristics, talents, talentLevels);
     }
 
     private SqlConnection CreateConnection()

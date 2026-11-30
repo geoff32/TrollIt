@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import type {
   SharedGroupProfile,
   TrollGroup,
@@ -300,16 +301,13 @@ export default function GroupSharingPanel() {
                   {(profiles[group.id] ?? []).map((profile) => (
                     <div className="shared-profile" key={profile.trollId}>
                       <div className="shared-profile-title">
-                        <strong>{profile.name}</strong>
-                        <span>{profile.race} · Niv. {profile.level}</span>
+                        <strong><Link className="shared-troll-link" href={`/trolls/${profile.trollId}`}>{profile.name}</Link></strong>
+                        <span className="shared-troll-number">· {profile.trollId}</span>
+                        <span>· {profile.race} · Niv. {profile.level}</span>
                       </div>
-                      <div className="shared-profile-vitals">
-                        <span>PV {profile.characteristics.currentHealth.value}/{profile.characteristics.maximumHealth.value}</span>
-                        <span>Fatigue {profile.exhaustion.value} ({profile.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.exhaustion.bonusMalus} BM)</span>
-                        <span>Attaque {profile.characteristics.attack.value}</span>
-                        <span>Esquive {profile.characteristics.dodge.value}</span>
-                        <span>Dégâts {profile.characteristics.damage.value}</span>
-                      </div>
+                      <Link className="shared-troll-detail-link" href={`/trolls/${profile.trollId}`}>
+                        Voir le détail du profil
+                      </Link>
                     </div>
                   ))}
                 </div>

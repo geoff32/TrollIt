@@ -73,14 +73,23 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
         try
         {
             var profiles = await groups.GetProfilesAsync(groupId, userId, cancellationToken);
-            return Ok(profiles.Select(profile => new SharedGroupProfile(
-                profile.TrollId,
-                profile.Name,
-                profile.Race,
-                profile.ShortRaceName,
-                profile.Level,
-                profile.Situation.Exhaustion,
-                profile.Characteristics)));
+            return Ok(profiles.Select(groupProfile => new SharedGroupProfile(
+                groupProfile.UserId,
+                groupProfile.Profile.TrollId,
+                groupProfile.Profile.Name,
+                groupProfile.Profile.Race,
+                groupProfile.Profile.ShortRaceName,
+                groupProfile.Profile.Level,
+                groupProfile.Profile.Situation.ActionPoints,
+                groupProfile.Profile.Situation.Dla,
+                new TrollPosition(
+                    groupProfile.Profile.Situation.X,
+                    groupProfile.Profile.Situation.Y,
+                    groupProfile.Profile.Situation.N),
+                groupProfile.Profile.Situation.Exhaustion,
+                groupProfile.Profile.Characteristics,
+                groupProfile.Profile.Spells,
+                groupProfile.Profile.Skills)));
         }
         catch (GroupAccessDeniedException)
         {

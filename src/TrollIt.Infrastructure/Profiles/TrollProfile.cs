@@ -14,7 +14,7 @@ public sealed record TrollProfile(
 public sealed record TrollSituation(
     int X,
     int Y,
-    int Z,
+    int N,
     double Dla,
     int ActionPoints,
     TrollExhaustion Exhaustion,

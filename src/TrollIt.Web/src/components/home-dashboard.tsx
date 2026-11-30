@@ -1,58 +1,36 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import type { AuthenticatedUser, TrollCharacteristic, TrollProfile } from "@/lib/current-user";
-import GroupSharingPanel from "@/components/group-sharing-panel";
+import type { AuthenticatedUser, TrollProfile } from "@/lib/current-user";
+import DashboardHeader from "@/components/dashboard-header";
+import TrollDetails from "@/components/troll-details";
 
-const characteristicLabels: [keyof TrollProfile["characteristics"], string][] = [
-  ["attack", "Attaque"],
-  ["dodge", "Esquive"],
-  ["damage", "Dégâts"],
-  ["regeneration", "Régénération"],
-  ["sight", "Vue"],
-  ["magicResistance", "Résistance magique"],
-  ["magicMastery", "Maîtrise magique"],
-  ["armor", "Armure"],
-  ["delay", "Durée du tour"],
-  ["weight", "Poids"],
-  ["concentration", "Concentration"],
-];
-
-function formatCharacteristic(characteristic: TrollCharacteristic) {
-  return `${characteristic.value} · ${characteristic.bonusMalus >= 0 ? "+" : ""}${characteristic.bonusMalus} BM · ${characteristic.magicalBonusMalus >= 0 ? "+" : ""}${characteristic.magicalBonusMalus} BMM`;
+function formatInteger(value: number) {
+  return Math.round(value).toString();
 }
 
 export default function HomeDashboard({ user, profile }: { user: AuthenticatedUser; profile: TrollProfile | null }) {
-  const router = useRouter();
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [error, setError] = useState("");
-
-  async function logout() {
-    setLoggingOut(true);
-    setError("");
-    try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error("La déconnexion a échoué.");
-      router.replace("/connexion");
-      router.refresh();
-    } catch {
-      setError("La déconnexion a échoué. Veuillez réessayer.");
-    } finally {
-      setLoggingOut(false);
-    }
-  }
+  const maximumHealth = profile
+    ? profile.characteristics.maximumHealth.value +
+      profile.characteristics.maximumHealth.bonusMalus +
+      profile.characteristics.maximumHealth.magicalBonusMalus
+    : 0;
+  const healthPercentage = profile && maximumHealth > 0
+    ? Math.max(0, Math.min(100, (profile.characteristics.currentHealth.value / maximumHealth) * 100))
+    : 0;
+  const healthTone = healthPercentage >= 100
+    ? "full"
+    : healthPercentage >= 75
+      ? "high"
+      : healthPercentage >= 50
+        ? "medium"
+        : healthPercentage > 25
+          ? "medium"
+          : "low";
 
   return (
     <main className="dashboard-shell">
-      <header className="topbar">
-        <a className="brand" href="/"><span className="brand-mark">T</span><span>Troll<span className="brand-light">It</span></span></a>
-        <div className="topbar-right">
-          <span className="online-label"><span className="status-dot" /> ESPACE PERSONNEL</span>
-          <span className="avatar">{user.displayName.slice(0, 1).toUpperCase()}</span>
-          <button className="quiet-button" onClick={logout} disabled={loggingOut}>{loggingOut ? "Déconnexion…" : "Quitter"}</button>
-        </div>
-      </header>
+      <DashboardHeader displayName={user.displayName} activePage="home" />
       <section className="dashboard-content">
         <div className="welcome-row">
           <div>
@@ -62,7 +40,6 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
           </div>
           <div className="date-chip"><span>✦</span> VOTRE QUARTIER GÉNÉRAL</div>
         </div>
-        {error && <p className="form-error" role="alert">{error}</p>}
         <div className="dashboard-grid">
           <article className="feature-card">
             <div className="card-kicker"><span className="feature-icon">⌖</span> ESPACE TACTIQUE</div>
@@ -87,27 +64,39 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
                 <h2 id="troll-profile-heading">{profile.name}</h2>
                 <p className="muted">{profile.race} · Niveau {profile.level}</p>
               </div>
-              <span className="profile-coordinate">Position {profile.situation.x}, {profile.situation.y}, {profile.situation.z}</span>
+              <span className="profile-coordinate">Position {profile.situation.x}, {profile.situation.y}, {profile.situation.n}</span>
             </div>
             <div className="vital-stats">
               <div className="vital-stat">
                 <span>POINTS DE VIE</span>
-                <strong>{profile.characteristics.currentHealth.value} <small>/ {profile.characteristics.maximumHealth.value}</small></strong>
+                <strong>
+                  <span className={`health-value health-value--${healthTone}`}>
+                    {formatInteger(profile.characteristics.currentHealth.value)}
+                  </span>{" "}
+                  <small>/ {formatInteger(maximumHealth)}</small>
+                </strong>
+                <div
+                  className={`health-bar health-bar--${healthTone}`}
+                  role="progressbar"
+                  aria-label="Points de vie"
+                  aria-valuemin={0}
+                  aria-valuemax={Math.max(0, maximumHealth)}
+                  aria-valuenow={Math.max(0, Math.min(profile.characteristics.currentHealth.value, maximumHealth))}
+                >
+                  <span style={{ width: `${healthPercentage}%` }} />
+                </div>
               </div>
               <div className="vital-stat">
                 <span>FATIGUE</span>
                 <strong>{profile.situation.exhaustion.value} <small>{profile.situation.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.situation.exhaustion.bonusMalus} BM</small></strong>
               </div>
             </div>
-            <h3 className="characteristics-heading">Caractéristiques</h3>
-            <dl className="characteristics-grid">
-              {characteristicLabels.map(([key, label]) => (
-                <div className="characteristic" key={key}>
-                  <dt>{label}</dt>
-                  <dd>{formatCharacteristic(profile.characteristics[key])}</dd>
-                </div>
-              ))}
-            </dl>
+            <TrollDetails
+              characteristics={profile.characteristics}
+              skills={profile.skills}
+              spells={profile.spells}
+              emptyTalentMessage="Aucun talent enregistré."
+            />
             <p className="profile-updated">Informations issues de votre dernier profil MountyHall récupéré.</p>
           </section>
         ) : (
@@ -116,7 +105,6 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
             <p className="muted">Aucun profil enregistré pour ce compte.</p>
           </section>
         )}
-        <GroupSharingPanel />
         <footer className="dashboard-footer">Un outil communautaire indépendant pour les aventuriers de MountyHall.</footer>
       </section>
     </main>

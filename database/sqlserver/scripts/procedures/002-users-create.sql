@@ -6,17 +6,33 @@ CREATE OR ALTER PROCEDURE dbo.Users_Create
     @PasswordHash NVARCHAR(512),
     @RestrictedPasswordProtected NVARCHAR(MAX),
     @CreatedAt DATETIME2,
-    @ProfileJson NVARCHAR(MAX),
     @ProfileCharacteristicsJson NVARCHAR(MAX),
+    @ProfileSpellsJson NVARCHAR(MAX),
+    @ProfileSkillsJson NVARCHAR(MAX),
+    @ProfileTrollId INT,
     @ProfileName NVARCHAR(32),
     @ProfileRace NVARCHAR(64),
     @ProfileShortRaceName NVARCHAR(32),
     @ProfileLevel INT,
     @ProfileX INT,
     @ProfileY INT,
-    @ProfileZ INT,
+    @ProfileN INT,
+    @ProfileDla FLOAT,
+    @ProfileActionPoints INT,
     @ExhaustionValue INT,
-    @ExhaustionBonusMalus INT
+    @ExhaustionBonusMalus INT,
+    @ProfileDodgeAttempts INT,
+    @ProfileCamouflaged BIT,
+    @ProfileInvisible BIT,
+    @ProfileIntangible BIT,
+    @ProfileCounterAttackCount INT,
+    @ProfileParadeCount INT,
+    @ProfileHits INT,
+    @ProfileGlue BIT,
+    @ProfileUnderground BIT,
+    @ProfileCourse INT,
+    @ProfileLevitation INT,
+    @ProfileRetreatDirections NVARCHAR(128)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -31,10 +47,15 @@ BEGIN
             (@Id, @TrollNumber, @NormalizedTrollNumber, @DisplayName, @PasswordHash, @RestrictedPasswordProtected, @CreatedAt);
 
         INSERT INTO dbo.TrollProfiles
-            (UserId, Name, Race, ShortRaceName, Level, X, Y, Z, ExhaustionValue, ExhaustionBonusMalus, ProfileJson)
+            (UserId, TrollId, Name, Race, ShortRaceName, Level, X, Y, N, Dla, ActionPoints,
+             ExhaustionValue, ExhaustionBonusMalus, DodgeAttempts, Camouflaged, Invisible, Intangible,
+             CounterAttackCount, ParadeCount, Hits, Glue, Underground, Course, Levitation, RetreatDirections)
         VALUES
-            (@Id, @ProfileName, @ProfileRace, @ProfileShortRaceName, @ProfileLevel, @ProfileX, @ProfileY, @ProfileZ,
-             @ExhaustionValue, @ExhaustionBonusMalus, @ProfileJson);
+            (@Id, @ProfileTrollId, @ProfileName, @ProfileRace, @ProfileShortRaceName, @ProfileLevel,
+             @ProfileX, @ProfileY, @ProfileN, @ProfileDla, @ProfileActionPoints, @ExhaustionValue,
+             @ExhaustionBonusMalus, @ProfileDodgeAttempts, @ProfileCamouflaged, @ProfileInvisible,
+             @ProfileIntangible, @ProfileCounterAttackCount, @ProfileParadeCount, @ProfileHits,
+             @ProfileGlue, @ProfileUnderground, @ProfileCourse, @ProfileLevitation, @ProfileRetreatDirections);
 
         INSERT INTO dbo.TrollProfileCharacteristics (UserId, Name, Value, BonusMalus, MagicalBonusMalus)
         SELECT @Id, Name, Value, BonusMalus, MagicalBonusMalus
@@ -46,6 +67,38 @@ BEGIN
             BonusMalus FLOAT '$.bonusMalus',
             MagicalBonusMalus FLOAT '$.magicalBonusMalus'
         );
+
+        INSERT INTO dbo.TrollProfileTalents (UserId, Category, TalentOrdinal, TalentId, Name, Bonus)
+        SELECT @Id, 'spell', TRY_CONVERT(INT, talent.[key]), parsed.TalentId, parsed.Name, parsed.Bonus
+        FROM OPENJSON(@ProfileSpellsJson) AS talent
+        CROSS APPLY OPENJSON(talent.value)
+        WITH
+        (
+            TalentId INT '$.id',
+            Name NVARCHAR(256) '$.name',
+            Bonus INT '$.bonus'
+        ) AS parsed;
+
+        INSERT INTO dbo.TrollProfileTalentLevels (UserId, Category, TalentOrdinal, LevelOrdinal, Level)
+        SELECT @Id, 'spell', TRY_CONVERT(INT, talent.[key]), TRY_CONVERT(INT, level.[key]), TRY_CONVERT(INT, level.value)
+        FROM OPENJSON(@ProfileSpellsJson) AS talent
+        CROSS APPLY OPENJSON(talent.value, '$.levels') AS level;
+
+        INSERT INTO dbo.TrollProfileTalents (UserId, Category, TalentOrdinal, TalentId, Name, Bonus)
+        SELECT @Id, 'skill', TRY_CONVERT(INT, talent.[key]), parsed.TalentId, parsed.Name, parsed.Bonus
+        FROM OPENJSON(@ProfileSkillsJson) AS talent
+        CROSS APPLY OPENJSON(talent.value)
+        WITH
+        (
+            TalentId INT '$.id',
+            Name NVARCHAR(256) '$.name',
+            Bonus INT '$.bonus'
+        ) AS parsed;
+
+        INSERT INTO dbo.TrollProfileTalentLevels (UserId, Category, TalentOrdinal, LevelOrdinal, Level)
+        SELECT @Id, 'skill', TRY_CONVERT(INT, talent.[key]), TRY_CONVERT(INT, level.[key]), TRY_CONVERT(INT, level.value)
+        FROM OPENJSON(@ProfileSkillsJson) AS talent
+        CROSS APPLY OPENJSON(talent.value, '$.levels') AS level;
 
         COMMIT TRANSACTION;
     END TRY
