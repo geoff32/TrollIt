@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { AuthenticatedUser, TrollProfile } from "@/lib/current-user";
+import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import DashboardHeader from "@/components/dashboard-header";
+import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 import TrollDetails from "@/components/troll-details";
 
 function formatInteger(value: number) {
@@ -10,6 +13,7 @@ function formatInteger(value: number) {
 }
 
 export default function HomeDashboard({ user, profile }: { user: AuthenticatedUser; profile: TrollProfile | null }) {
+  const router = useRouter();
   const maximumHealth = profile
     ? profile.characteristics.maximumHealth.value +
       profile.characteristics.maximumHealth.bonusMalus +
@@ -64,7 +68,13 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
                 <h2 id="troll-profile-heading">{profile.name}</h2>
                 <p className="muted">{profile.race} · Niveau {profile.level}</p>
               </div>
-              <span className="profile-coordinate">Position {profile.situation.x}, {profile.situation.y}, {profile.situation.n}</span>
+              <div className="profile-heading-actions">
+                <RefreshTrollProfileButton onRefreshed={() => router.refresh()} />
+                <span className="profile-updated">
+                  Dernière mise à jour : {formatProfileRetrievedAt(profile.retrievedAt)}
+                </span>
+                <span className="profile-coordinate">Position {profile.situation.x}, {profile.situation.y}, {profile.situation.n}</span>
+              </div>
             </div>
             <div className="vital-stats">
               <div className="vital-stat">
@@ -97,7 +107,6 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
               spells={profile.spells}
               emptyTalentMessage="Aucun talent enregistré."
             />
-            <p className="profile-updated">Informations issues de votre dernier profil MountyHall récupéré.</p>
           </section>
         ) : (
           <section className="troll-profile-card">

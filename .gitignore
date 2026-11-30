@@ -65,6 +65,9 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
+# Aspire local persistent data
+/src/TrollIt.AppHost/.aspire/
+
 # Tye
 .tye/
 

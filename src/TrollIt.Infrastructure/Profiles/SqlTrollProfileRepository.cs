@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -7,6 +8,8 @@ namespace TrollIt.Infrastructure.Profiles;
 
 public sealed class SqlTrollProfileRepository(IConfiguration configuration) : ITrollProfileRepository
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     public async Task<TrollProfile?> GetByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken)
@@ -29,6 +32,75 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
         var talentLevels = (await results.ReadAsync<TrollProfileTalentLevelRow>()).AsList();
         return TrollProfileAssembler.Assemble(profiles[0], characteristics, talents, talentLevels);
     }
+
+    public async Task SaveAsync(Guid userId, TrollProfile profile, CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        await connection.ExecuteAsync(new CommandDefinition(
+            "dbo.TrollProfiles_Refresh",
+            new
+            {
+                UserId = userId,
+                ProfileTrollId = profile.TrollId,
+                ProfileName = profile.Name,
+                ProfileRace = profile.Race,
+                ProfileShortRaceName = profile.ShortRaceName,
+                ProfileLevel = profile.Level,
+                ProfileX = profile.Situation.X,
+                ProfileY = profile.Situation.Y,
+                ProfileN = profile.Situation.N,
+                ProfileDla = profile.Situation.Dla,
+                ProfileActionPoints = profile.Situation.ActionPoints,
+                ExhaustionValue = profile.Situation.Exhaustion.Value,
+                ExhaustionBonusMalus = profile.Situation.Exhaustion.BonusMalus,
+                ProfileDodgeAttempts = profile.Situation.DodgeAttempts,
+                ProfileCamouflaged = profile.Situation.Camouflaged,
+                ProfileInvisible = profile.Situation.Invisible,
+                ProfileIntangible = profile.Situation.Intangible,
+                ProfileCounterAttackCount = profile.Situation.CounterAttackCount,
+                ProfileParadeCount = profile.Situation.ParadeCount,
+                ProfileHits = profile.Situation.Hits,
+                ProfileGlue = profile.Situation.Glue,
+                ProfileUnderground = profile.Situation.Underground,
+                ProfileCourse = profile.Situation.Course,
+                ProfileLevitation = profile.Situation.Levitation,
+                ProfileRetreatDirections = profile.Situation.RetreatDirections,
+                ProfileCharacteristicsJson = SerializeCharacteristics(profile.Characteristics),
+                ProfileSpellsJson = JsonSerializer.Serialize(profile.Spells, JsonOptions),
+                ProfileSkillsJson = JsonSerializer.Serialize(profile.Skills, JsonOptions)
+            },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+    }
+
+    private static string SerializeCharacteristics(TrollCharacteristics characteristics)
+    {
+        var rows = new[]
+        {
+            ToRow("Attack", characteristics.Attack),
+            ToRow("Dodge", characteristics.Dodge),
+            ToRow("Damage", characteristics.Damage),
+            ToRow("Regeneration", characteristics.Regeneration),
+            ToRow("MaximumHealth", characteristics.MaximumHealth),
+            ToRow("CurrentHealth", characteristics.CurrentHealth),
+            ToRow("Sight", characteristics.Sight),
+            ToRow("MagicResistance", characteristics.MagicResistance),
+            ToRow("MagicMastery", characteristics.MagicMastery),
+            ToRow("Armor", characteristics.Armor),
+            ToRow("Delay", characteristics.Delay),
+            ToRow("Weight", characteristics.Weight),
+            ToRow("Concentration", characteristics.Concentration)
+        };
+        return JsonSerializer.Serialize(rows, JsonOptions);
+    }
+
+    private static object ToRow(string name, TrollCharacteristic characteristic) => new
+    {
+        Name = name,
+        characteristic.Value,
+        characteristic.BonusMalus,
+        characteristic.MagicalBonusMalus
+    };
 
     private SqlConnection CreateConnection()
     {

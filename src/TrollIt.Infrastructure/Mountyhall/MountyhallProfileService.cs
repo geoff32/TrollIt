@@ -96,7 +96,8 @@ internal sealed class MountyhallProfileService(
                 MapCharacteristic(profile.Characteristics.Weight),
                 MapCharacteristic(profile.Characteristics.Concentration)),
             profile.Spells.Select(MapTalent).ToArray(),
-            profile.Skills.Select(MapTalent).ToArray());
+            profile.Skills.Select(MapTalent).ToArray(),
+            DateTime.UtcNow);
 
     private static TrollCharacteristic MapCharacteristic(MountyhallCharacteristic characteristic) =>
         new(characteristic.Value, characteristic.BonusMalus, characteristic.MagicalBonusMalus);

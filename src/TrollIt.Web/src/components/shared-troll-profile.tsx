@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SharedGroupProfile, TrollGroup } from "@/lib/current-user";
+import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import TrollDetails from "@/components/troll-details";
+import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
@@ -14,11 +16,14 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
   const [profile, setProfile] = useState<SharedGroupProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
 
     async function loadProfile() {
+      setLoading(true);
+      setError("");
       try {
         if (!/^\d+$/.test(trollId) || !Number.isSafeInteger(Number(trollId))) {
           throw new Error("Le numéro de troll demandé est invalide.");
@@ -53,7 +58,7 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
     return () => {
       active = false;
     };
-  }, [trollId]);
+  }, [reloadKey, trollId]);
 
   if (loading) {
     return <p className="muted" role="status">Chargement du profil…</p>;
@@ -90,9 +95,18 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
           <h2 id="shared-troll-profile-heading">{profile.name}</h2>
           <p className="muted">{profile.race} · Niveau {profile.level} · Troll n° {profile.trollId}</p>
         </div>
-        <span className="profile-coordinate">
-          Position {profile.position.x}, {profile.position.y}, {profile.position.n}
-        </span>
+        <div className="profile-heading-actions">
+          <RefreshTrollProfileButton
+            trollId={profile.trollId}
+            onRefreshed={() => setReloadKey((key) => key + 1)}
+          />
+          <span className="profile-updated">
+            Dernière mise à jour : {formatProfileRetrievedAt(profile.retrievedAt)}
+          </span>
+          <span className="profile-coordinate">
+            Position {profile.position.x}, {profile.position.y}, {profile.position.n}
+          </span>
+        </div>
       </div>
 
       <div className="vital-stats shared-troll-vitals">
@@ -145,7 +159,6 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
         emptyTalentMessage="Aucun talent partagé."
       />
 
-      <p className="profile-updated">Informations issues du dernier profil MountyHall partagé par ce membre.</p>
       <nav className="shared-troll-back-links" aria-label="Navigation des profils partagés">
         <Link href="/share">Retour aux partages</Link>
         <Link href="/groups">Voir les groupes</Link>

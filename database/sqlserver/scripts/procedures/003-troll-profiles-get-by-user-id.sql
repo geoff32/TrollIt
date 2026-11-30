@@ -6,7 +6,8 @@ BEGIN
 
     SELECT UserId, TrollId, Name, Race, ShortRaceName, Level, X, Y, N, Dla, ActionPoints,
            ExhaustionValue, ExhaustionBonusMalus, DodgeAttempts, Camouflaged, Invisible, Intangible,
-           CounterAttackCount, ParadeCount, Hits, Glue, Underground, Course, Levitation, RetreatDirections
+           CounterAttackCount, ParadeCount, Hits, Glue, Underground, Course, Levitation, RetreatDirections,
+           RetrievedAt
     FROM dbo.TrollProfiles
     WHERE UserId = @UserId;
 

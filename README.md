@@ -24,7 +24,12 @@ mot de passe habituel du compte MountyHall : ne saisissez pas ce dernier dans
 TrollIt. TrollIt chiffre ce secret avant de le stocker. En production, le
 trousseau de clés ASP.NET Core Data Protection doit être conservé de façon
 persistante et sécurisée pour permettre son déchiffrement après un redémarrage
-ou un déploiement.
+ou un déploiement. L’image de l’API stocke ces clés dans
+`/var/lib/trollit/data-protection-keys`. En production, montez toujours le même
+volume Docker persistant à cet emplacement (par exemple
+`--mount type=volume,source=trollit-data-protection,target=/var/lib/trollit/data-protection-keys`).
+Ne supprimez pas ce volume lors d’un redéploiement et limitez son accès : il
+contient les clés nécessaires au déchiffrement des secrets stockés.
 
 ## Fonctionnalités visées
 

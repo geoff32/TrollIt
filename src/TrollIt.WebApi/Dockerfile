@@ -1,4 +1,8 @@
 ﻿FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
+ENV DataProtection__KeysPath=/var/lib/trollit/data-protection-keys
+RUN mkdir -p /var/lib/trollit/data-protection-keys \
+    && chown -R $APP_UID:$APP_UID /var/lib/trollit
+VOLUME ["/var/lib/trollit/data-protection-keys"]
 USER $APP_UID
 WORKDIR /app
 EXPOSE 8080

@@ -25,6 +25,7 @@ export interface TrollProfile {
   race: string;
   shortRaceName: string;
   level: number;
+  retrievedAt: string;
   spells: TrollTalent[];
   skills: TrollTalent[];
   situation: {
@@ -78,6 +79,7 @@ export interface SharedGroupProfile {
   level: number;
   actionPoints: number;
   dla: number;
+  retrievedAt: string;
   position: { x: number; y: number; n: number };
   exhaustion: { value: number; bonusMalus: number };
   characteristics: TrollProfile["characteristics"];

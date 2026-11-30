@@ -82,6 +82,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
                 groupProfile.Profile.Level,
                 groupProfile.Profile.Situation.ActionPoints,
                 groupProfile.Profile.Situation.Dla,
+                groupProfile.Profile.RetrievedAt,
                 new TrollPosition(
                     groupProfile.Profile.Situation.X,
                     groupProfile.Profile.Situation.Y,

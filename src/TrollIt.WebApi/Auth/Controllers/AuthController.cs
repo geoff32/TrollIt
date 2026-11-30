@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TrollIt.Infrastructure.Auth;
+using TrollIt.Infrastructure.Groups;
+using TrollIt.Infrastructure.Mountyhall;
 using TrollIt.Infrastructure.Profiles;
 
 namespace TrollIt.WebApi.Auth.Controllers;
@@ -14,6 +16,7 @@ namespace TrollIt.WebApi.Auth.Controllers;
 [Route("api/auth")]
 public sealed class AuthController(
     IUserRepository users,
+    ITrollGroupRepository groups,
     ITrollProfileService trollProfiles,
     ITrollProfileRepository trollProfileRepository,
     IPasswordHasher<UserRecord> passwordHasher,
@@ -117,6 +120,70 @@ public sealed class AuthController(
     }
 
     [Authorize]
+    [HttpPost("profile/refresh")]
+    public async Task<IActionResult> RefreshProfile(
+        RefreshProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentTrollNumber = User.FindFirstValue("troll_number");
+        if (!Guid.TryParse(id, out var currentUserId) || currentTrollNumber is null)
+        {
+            return Unauthorized();
+        }
+
+        UserRecord? profileOwner;
+        if (request.TrollId is null ||
+            string.Equals(request.TrollId.Value.ToString(), currentTrollNumber, StringComparison.Ordinal))
+        {
+            profileOwner = await users.FindByTrollNumberAsync(currentTrollNumber, cancellationToken);
+            if (profileOwner is null || profileOwner.Id != currentUserId)
+            {
+                return NotFound();
+            }
+        }
+        else
+        {
+            var sharedProfile = await FindSharedProfileAsync(
+                request.TrollId.Value,
+                currentUserId,
+                cancellationToken);
+            if (sharedProfile is null)
+            {
+                return NotFound(new { message = "Ce troll ne partage pas son profil avec vos groupes." });
+            }
+
+            profileOwner = await users.FindByTrollNumberAsync(
+                request.TrollId.Value.ToString(),
+                cancellationToken);
+            if (profileOwner is null || profileOwner.Id != sharedProfile.UserId)
+            {
+                return NotFound(new { message = "Ce profil n’est plus disponible." });
+            }
+        }
+
+        TrollProfile refreshedProfile;
+        try
+        {
+            var restrictedPassword = restrictedPasswordProtector.Unprotect(profileOwner.RestrictedPasswordProtected);
+            refreshedProfile = await trollProfiles.GetProfileAsync(
+                profileOwner.TrollNumber,
+                restrictedPassword,
+                cancellationToken);
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            return Conflict(new
+            {
+                message = "Le mot de passe restreint MountyHall enregistré n’est plus valide."
+            });
+        }
+
+        await trollProfileRepository.SaveAsync(profileOwner.Id, refreshedProfile, cancellationToken);
+        return Ok(refreshedProfile);
+    }
+
+    [Authorize]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
@@ -140,4 +207,25 @@ public sealed class AuthController(
 
     private static AuthenticatedUser ToAuthenticatedUser(UserRecord user) =>
         new(user.Id, user.TrollNumber, user.DisplayName);
+
+    private async Task<TrollGroupProfile?> FindSharedProfileAsync(
+        int trollId,
+        Guid viewerUserId,
+        CancellationToken cancellationToken)
+    {
+        var memberships = await groups.GetForUserAsync(viewerUserId, cancellationToken);
+        foreach (var group in memberships)
+        {
+            var profiles = await groups.GetProfilesAsync(group.Id, viewerUserId, cancellationToken);
+            var profile = profiles.FirstOrDefault(candidate => candidate.Profile.TrollId == trollId);
+            if (profile is not null)
+            {
+                return profile;
+            }
+        }
+
+        return null;
+    }
 }
+
+public sealed record RefreshProfileRequest(int? TrollId);

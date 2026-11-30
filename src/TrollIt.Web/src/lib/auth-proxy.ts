@@ -7,7 +7,7 @@ const apiBaseUrl = process.env.TROLLIT_API_URL ?? "http://localhost:5093";
 
 export async function proxyAuth(
   request: Request,
-  action: "register" | "login" | "me" | "logout",
+  action: "register" | "login" | "me" | "logout" | "profile/refresh",
 ) {
   const startedAt = performance.now();
   const headers = new Headers();

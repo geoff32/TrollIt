@@ -25,7 +25,8 @@ internal sealed record TrollProfileRow(
     bool Underground,
     int Course,
     int Levitation,
-    string RetreatDirections);
+    string RetreatDirections,
+    DateTime RetrievedAt);
 
 internal sealed record TrollProfileCharacteristicRow(
     Guid UserId,
@@ -132,7 +133,8 @@ internal static class TrollProfileAssembler
                 GetCharacteristic(CharacteristicNames[11]),
                 GetCharacteristic(CharacteristicNames[12])),
             GetTalents("spell"),
-            GetTalents("skill"));
+            GetTalents("skill"),
+            profile.RetrievedAt);
     }
 
     private sealed class StringTupleComparer : IEqualityComparer<(string Category, int TalentOrdinal)>

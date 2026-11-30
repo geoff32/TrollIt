@@ -2,13 +2,19 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var databaseName = "trollit";
 var sql = builder.AddSqlServer("sql")
+    .WithDataVolume()
     .WithDbGate()
     .WithLifetime(ContainerLifetime.Persistent);
 var database = sql.AddDatabase(databaseName)
     .WithCreationScript(CreateDatabaseScript(databaseName));
 
+var dataProtectionKeysPath = Path.Combine(
+    builder.AppHostDirectory,
+    ".aspire",
+    "data-protection-keys");
 var webApi = builder.AddDotnetProject("trollit-webapi", "../TrollIt.WebApi")
     .WithReference(database)
+    .WithEnvironment("DataProtection__KeysPath", dataProtectionKeysPath)
     .WaitFor(database);
 
 #pragma warning disable ASPIRECERTIFICATES001

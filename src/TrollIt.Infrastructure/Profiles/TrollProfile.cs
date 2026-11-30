@@ -9,7 +9,8 @@ public sealed record TrollProfile(
     TrollSituation Situation,
     TrollCharacteristics Characteristics,
     IReadOnlyList<TrollTalent> Spells,
-    IReadOnlyList<TrollTalent> Skills);
+    IReadOnlyList<TrollTalent> Skills,
+    DateTime RetrievedAt);
 
 public sealed record TrollSituation(
     int X,

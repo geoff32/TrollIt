@@ -17,7 +17,7 @@ BEGIN
            profiles.ExhaustionValue, profiles.ExhaustionBonusMalus, profiles.DodgeAttempts,
            profiles.Camouflaged, profiles.Invisible, profiles.Intangible, profiles.CounterAttackCount,
            profiles.ParadeCount, profiles.Hits, profiles.Glue, profiles.Underground, profiles.Course,
-           profiles.Levitation, profiles.RetreatDirections
+           profiles.Levitation, profiles.RetreatDirections, profiles.RetrievedAt
     FROM dbo.TrollGroupMembers AS members
     INNER JOIN dbo.TrollProfiles AS profiles ON profiles.UserId = members.UserId
     WHERE members.GroupId = @GroupId

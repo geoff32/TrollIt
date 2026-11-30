@@ -41,6 +41,7 @@ public sealed record SharedGroupProfile(
     int Level,
     int ActionPoints,
     double Dla,
+    DateTime RetrievedAt,
     TrollPosition Position,
     TrollIt.Infrastructure.Profiles.TrollExhaustion Exhaustion,
     TrollIt.Infrastructure.Profiles.TrollCharacteristics Characteristics,

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { SharedGroupProfile, TrollGroup } from "@/lib/current-user";
+import { formatProfileRetrievedAt } from "@/lib/format-profile";
+import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 
 interface SharedTroll {
   userId: string;
@@ -13,6 +15,7 @@ interface SharedTroll {
   level: number;
   actionPoints: number;
   dla: number;
+  retrievedAt: string;
   turnDurationMinutes: number;
   position?: SharedGroupProfile["position"];
   currentHealth: number;
@@ -49,11 +52,14 @@ export default function SharedTrollsPanel({
   const [filterAvailability, setFilterAvailability] = useState(false);
   const [availabilityHours, setAvailabilityHours] = useState("");
   const [availabilityMinutes, setAvailabilityMinutes] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
 
     async function loadSharedTrolls() {
+      setLoading(true);
+      setError("");
       try {
         const groupsResponse = await fetch("/api/groups", { cache: "no-store" });
         if (!groupsResponse.ok) throw new Error(await responseError(groupsResponse));
@@ -82,6 +88,7 @@ export default function SharedTrollsPanel({
               level: profile.level,
               actionPoints: profile.actionPoints,
               dla: profile.dla,
+              retrievedAt: profile.retrievedAt,
               turnDurationMinutes: profile.characteristics.delay.value +
                 profile.characteristics.delay.bonusMalus +
                 profile.characteristics.delay.magicalBonusMalus +
@@ -120,7 +127,11 @@ export default function SharedTrollsPanel({
     return () => {
       active = false;
     };
-  }, [trollNumber, userId]);
+  }, [reloadKey, trollNumber, userId]);
+
+  function reloadSharedTrolls() {
+    setReloadKey((key) => key + 1);
+  }
 
   const availabilityWindowMinutes =
     (Number(availabilityHours) || 0) * 60 + (Number(availabilityMinutes) || 0);
@@ -325,12 +336,16 @@ export default function SharedTrollsPanel({
                       ? `Position ${troll.position.x}, ${troll.position.y}, ${troll.position.n}`
                       : "Position indisponible"}
                   </p>
+                  <p className="shared-troll-meta">
+                    Actualisé le {formatProfileRetrievedAt(troll.retrievedAt)}
+                  </p>
                   <p>
                     {troll.groups.length === 1 ? "Groupe" : "Groupes"} : {troll.groups.join(", ")}
                   </p>
                   <Link className="shared-troll-detail-link" href={`/trolls/${troll.trollId}`}>
                     Voir le détail du profil
                   </Link>
+                  <RefreshTrollProfileButton trollId={troll.trollId} onRefreshed={reloadSharedTrolls} />
                 </div>
               </article>
             );

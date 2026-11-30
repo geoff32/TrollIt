@@ -21,6 +21,9 @@ Le profil MountyHall récupéré à l'inscription est stocké dans les tables re
 `dbo.TrollProfiles`, `dbo.TrollProfileCharacteristics`, `dbo.TrollProfileTalents` et
 `dbo.TrollProfileTalentLevels`, dans la même transaction que le compte. Les appels aux scripts
 MountyHall sont comptabilisés par troll et par nom de script dans `dbo.TrollScriptCalls`.
+Une actualisation met à jour le profil et ses caractéristiques/talents dans une transaction,
+via `dbo.TrollProfiles_Refresh`. La date de dernière récupération est conservée dans
+`dbo.TrollProfiles.RetrievedAt` et migrée par `schema/008-add-troll-profile-retrieved-at.sql`.
 Le script `schema/007-normalize-troll-profiles.sql` migre les profils JSON historiques vers
 ces tables puis supprime la colonne JSON.
 Les utilisateurs partagent leurs profils au sein de groupes : l'accès aux profils des
