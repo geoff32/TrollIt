@@ -9,6 +9,7 @@ using TrollIt.Infrastructure.Auth;
 using TrollIt.Infrastructure.Groups;
 using TrollIt.Infrastructure.Mountyhall;
 using TrollIt.Infrastructure.Profiles;
+using TrollIt.WebApi.Mountyhall;
 
 namespace TrollIt.WebApi.Auth.Controllers;
 
@@ -18,9 +19,12 @@ public sealed class AuthController(
     IUserRepository users,
     ITrollGroupRepository groups,
     ITrollProfileService trollProfiles,
+    ITrollViewService trollViews,
+    ITrollViewRepository trollViewRepository,
     ITrollProfileRepository trollProfileRepository,
     IPasswordHasher<UserRecord> passwordHasher,
-    IDataProtectionProvider dataProtectionProvider) : ControllerBase
+    IDataProtectionProvider dataProtectionProvider,
+    PublicTrollDirectory publicTrollDirectory) : ControllerBase
 {
     private readonly IDataProtector restrictedPasswordProtector =
         dataProtectionProvider.CreateProtector("TrollIt.MountyHallRestrictedPassword.v1");
@@ -181,6 +185,119 @@ public sealed class AuthController(
 
         await trollProfileRepository.SaveAsync(profileOwner.Id, refreshedProfile, cancellationToken);
         return Ok(refreshedProfile);
+    }
+
+    [Authorize]
+    [HttpGet("view")]
+    public async Task<IActionResult> View(CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(id, out var currentUserId))
+        {
+            return Unauthorized();
+        }
+
+        var view = await trollViewRepository.GetByUserIdAsync(currentUserId, cancellationToken);
+        return new JsonResult(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(view, cancellationToken));
+    }
+
+    [Authorize]
+    [HttpPost("view/refresh")]
+    public async Task<IActionResult> RefreshView(CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentTrollNumber = User.FindFirstValue("troll_number");
+        if (!Guid.TryParse(id, out var currentUserId) || currentTrollNumber is null)
+        {
+            return Unauthorized();
+        }
+
+        var user = await users.FindByTrollNumberAsync(currentTrollNumber, cancellationToken);
+        if (user is null || user.Id != currentUserId)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            var restrictedPassword = restrictedPasswordProtector.Unprotect(user.RestrictedPasswordProtected);
+            var refreshedView = await trollViews.GetViewAsync(
+                user.TrollNumber,
+                restrictedPassword,
+                cancellationToken);
+            await trollViewRepository.SaveAsync(currentUserId, refreshedView, cancellationToken);
+            return Ok(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(refreshedView, cancellationToken));
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            return Conflict(new
+            {
+                message = "Le mot de passe restreint MountyHall enregistré n’est plus valide."
+            });
+        }
+    }
+
+    [Authorize]
+    [HttpGet("view/shared/{trollId:int}")]
+    public async Task<IActionResult> SharedView(int trollId, CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(id, out var viewerUserId))
+        {
+            return Unauthorized();
+        }
+
+        var sharedProfile = await FindSharedProfileAsync(trollId, viewerUserId, cancellationToken);
+        if (sharedProfile is null)
+        {
+            return NotFound(new { message = "Ce troll ne partage pas son profil avec vos groupes." });
+        }
+
+        var view = await trollViewRepository.GetByUserIdAsync(sharedProfile.UserId, cancellationToken);
+        return new JsonResult(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(view, cancellationToken));
+    }
+
+    [Authorize]
+    [HttpPost("view/shared/{trollId:int}/refresh")]
+    public async Task<IActionResult> RefreshSharedView(int trollId, CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(id, out var viewerUserId))
+        {
+            return Unauthorized();
+        }
+
+        var sharedProfile = await FindSharedProfileAsync(trollId, viewerUserId, cancellationToken);
+        if (sharedProfile is null)
+        {
+            return NotFound(new { message = "Ce troll ne partage pas son profil avec vos groupes." });
+        }
+
+        var viewOwner = await users.FindByTrollNumberAsync(
+            trollId.ToString(),
+            cancellationToken);
+        if (viewOwner is null || viewOwner.Id != sharedProfile.UserId)
+        {
+            return NotFound(new { message = "Ce profil n’est plus disponible." });
+        }
+
+        try
+        {
+            var restrictedPassword = restrictedPasswordProtector.Unprotect(viewOwner.RestrictedPasswordProtected);
+            var refreshedView = await trollViews.GetViewAsync(
+                viewOwner.TrollNumber,
+                restrictedPassword,
+                cancellationToken);
+            await trollViewRepository.SaveAsync(viewOwner.Id, refreshedView, cancellationToken);
+            return Ok(await publicTrollDirectory.EnrichWithPublicTrollDetailsAsync(refreshedView, cancellationToken));
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            return Conflict(new
+            {
+                message = "Le mot de passe restreint MountyHall enregistré n’est plus valide."
+            });
+        }
     }
 
     [Authorize]

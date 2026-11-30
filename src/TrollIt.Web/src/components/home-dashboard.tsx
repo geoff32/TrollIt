@@ -7,6 +7,7 @@ import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import DashboardHeader from "@/components/dashboard-header";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 import TrollDetails from "@/components/troll-details";
+import TrollViewMap from "@/components/troll-view-map";
 
 function formatInteger(value: number) {
   return Math.round(value).toString();
@@ -48,7 +49,7 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
           <article className="feature-card">
             <div className="card-kicker"><span className="feature-icon">⌖</span> ESPACE TACTIQUE</div>
             <h2>Votre prochaine décision commence ici.</h2>
-            <p>Votre compte est prêt. Le tableau tactique et les outils d’analyse de MountyHall prendront bientôt leur place dans votre quartier général.</p>
+            <p>Repérez les trolls, monstres, trésors et autres présences autour de vous sur la vue tactique MountyHall.</p>
             <div className="feature-bottom"><span className="status-dot" /> COMPTE ACTIF <span className="feature-arrow">↗</span></div>
           </article>
           <article className="side-card">
@@ -101,6 +102,7 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
                 <strong>{profile.situation.exhaustion.value} <small>{profile.situation.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.situation.exhaustion.bonusMalus} BM</small></strong>
               </div>
             </div>
+            <TrollViewMap />
             <TrollDetails
               characteristics={profile.characteristics}
               skills={profile.skills}

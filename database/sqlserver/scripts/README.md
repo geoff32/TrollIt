@@ -24,6 +24,9 @@ MountyHall sont comptabilisés par troll et par nom de script dans `dbo.TrollScr
 Une actualisation met à jour le profil et ses caractéristiques/talents dans une transaction,
 via `dbo.TrollProfiles_Refresh`. La date de dernière récupération est conservée dans
 `dbo.TrollProfiles.RetrievedAt` et migrée par `schema/008-add-troll-profile-retrieved-at.sql`.
+La vue `SP_Vue2.php` est récupérée uniquement sur demande explicite, puis stockée en JSON par
+utilisateur dans `dbo.TrollViews` via `dbo.TrollViews_Save`. Sa lecture ne provoque aucun appel
+MountyHall ; un compte sans vue enregistrée reçoit une valeur vide jusqu'à sa première actualisation.
 Le script `schema/007-normalize-troll-profiles.sql` migre les profils JSON historiques vers
 ces tables puis supprime la colonne JSON.
 Les utilisateurs partagent leurs profils au sein de groupes : l'accès aux profils des

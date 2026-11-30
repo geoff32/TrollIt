@@ -6,6 +6,7 @@ import type { SharedGroupProfile, TrollGroup } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import TrollDetails from "@/components/troll-details";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
+import TrollViewMap from "@/components/troll-view-map";
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
@@ -157,6 +158,12 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
         spells={profile.spells}
         includeHealthCharacteristics
         emptyTalentMessage="Aucun talent partagé."
+      />
+
+      <TrollViewMap
+        viewUrl={`/api/auth/view/shared/${profile.trollId}`}
+        refreshUrl={`/api/auth/view/shared/${profile.trollId}/refresh`}
+        heading={`Vue de ${profile.name}`}
       />
 
       <nav className="shared-troll-back-links" aria-label="Navigation des profils partagés">

@@ -19,6 +19,25 @@ export interface TrollTalent {
   bonus: number;
 }
 
+export interface TrollViewEntity {
+  id: number;
+  name: string | null;
+  x: number;
+  y: number;
+  n: number;
+  category: "troll" | "monstre" | "tresor" | "lieu" | "champignon";
+  race?: string | null;
+  shortRaceName?: string | null;
+  level?: number | null;
+  guildName?: string | null;
+}
+
+export interface TrollView {
+  entities: TrollViewEntity[];
+  origin: { horizontalSight: number; x: number; y: number; n: number };
+  retrievedAt: string;
+}
+
 export interface TrollProfile {
   trollId: number;
   name: string;
