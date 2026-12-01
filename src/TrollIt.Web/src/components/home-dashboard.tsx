@@ -156,7 +156,7 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
                   <span>FATIGUE</span>
                   <strong>
                     {profile.situation.exhaustion.value}
-                    <small>{profile.situation.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.situation.exhaustion.bonusMalus} BM</small>
+                    <small>{profile.situation.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.situation.exhaustion.bonusMalus}</small>
                   </strong>
                 </div>
               </div>

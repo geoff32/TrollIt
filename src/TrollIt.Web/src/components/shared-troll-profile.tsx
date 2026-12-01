@@ -179,7 +179,7 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
             <span>FATIGUE</span>
             <strong>
               {profile.exhaustion.value}
-              <small>{profile.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.exhaustion.bonusMalus} BM</small>
+              <small>{profile.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.exhaustion.bonusMalus}</small>
             </strong>
           </div>
         </div>

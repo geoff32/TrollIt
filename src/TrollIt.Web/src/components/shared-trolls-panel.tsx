@@ -446,7 +446,7 @@ export default function SharedTrollsPanel({
                     </div>
                     <div>
                       <dt>Fatigue</dt>
-                      <dd>{troll.exhaustion.value} <small>{troll.exhaustion.bonusMalus >= 0 ? "+" : ""}{troll.exhaustion.bonusMalus} BM</small></dd>
+                      <dd>{troll.exhaustion.value} <small>{troll.exhaustion.bonusMalus >= 0 ? "+" : ""}{troll.exhaustion.bonusMalus}</small></dd>
                     </div>
                   </dl>
                   <div className="shared-troll-status-badges">
