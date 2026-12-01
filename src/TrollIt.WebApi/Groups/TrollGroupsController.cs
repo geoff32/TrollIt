@@ -207,6 +207,29 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
         }
     }
 
+    [HttpDelete("{groupId:guid}/leave")]
+    public async Task<IActionResult> Leave(Guid groupId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            await groups.LeaveAsync(groupId, userId, cancellationToken);
+            return NoContent();
+        }
+        catch (GroupAccessDeniedException)
+        {
+            return Forbid();
+        }
+        catch (GroupMemberNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
     [HttpPatch("{groupId:guid}/members/{memberUserId:guid}/role")]
     public async Task<IActionResult> SetMemberRole(
         Guid groupId,

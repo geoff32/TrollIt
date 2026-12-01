@@ -91,7 +91,7 @@ export default async function HelpPage() {
                 <div><dt>Administrateur</dt><dd>Gère les invitations, les membres et les groupes de chasse partagés.</dd></div>
                 <div><dt>Propriétaire</dt><dd>Dispose de tous les droits d&apos;administration, peut renommer ou supprimer le groupe, changer les rôles et transférer la propriété.</dd></div>
               </dl>
-              <p>Les administrateurs peuvent générer une invitation valable 24 heures. Le code est affiché une seule fois à sa création et peut ensuite être révoqué.</p>
+              <p>Les administrateurs peuvent générer une invitation valable 24 heures. Le lien reste visible tant que l’invitation est valide et peut être révoqué à tout moment. En l’ouvrant, un utilisateur connecté rejoint directement le groupe et voit une confirmation ; sinon, il sera redirigé vers la connexion avant de rejoindre le groupe.</p>
               <p>Retirer un membre ou supprimer un groupe met immédiatement fin à son accès aux profils concernés.</p>
             </section>
 

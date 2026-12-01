@@ -151,6 +151,7 @@ export interface TrollGroupFavorite {
 export interface TrollGroupMember {
   userId: string;
   displayName: string;
+  trollNumber: string;
   role: TrollGroup["role"];
 }
 
@@ -158,6 +159,7 @@ export interface TrollGroupInvitation {
   id: string;
   createdAt: string;
   expiresAt: string;
+  inviteCode: string;
 }
 
 export interface SharedGroupProfile {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import type {
   SharedGroupProfile,
   TrollGroupFavorite,
@@ -14,8 +13,6 @@ import type {
 type ProfilesByGroup = Record<string, SharedGroupProfile[]>;
 type MembersByGroup = Record<string, TrollGroupMember[]>;
 type InvitationsByGroup = Record<string, TrollGroupInvitation[]>;
-type IssuedInvitation = { id: string; code: string; expiresAt: string };
-type CreatedInvitationResponse = { id: string; inviteCode: string; expiresAt: string };
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
@@ -33,12 +30,12 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
   const [profiles, setProfiles] = useState<ProfilesByGroup>({});
   const [members, setMembers] = useState<MembersByGroup>({});
   const [invitations, setInvitations] = useState<InvitationsByGroup>({});
-  const [issuedInvitations, setIssuedInvitations] = useState<Record<string, IssuedInvitation>>({});
   const [groupName, setGroupName] = useState("");
   const [sharedHuntingGroupName, setSharedHuntingGroupName] = useState("");
   const [privateHuntingGroupName, setPrivateHuntingGroupName] = useState("");
   const [sharedHuntingGroupId, setSharedHuntingGroupId] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [copiedInvitations, setCopiedInvitations] = useState<Record<string, "code" | "link">>({});
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
 
@@ -93,6 +90,11 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
     });
   }, [loadGroups]);
 
+  useEffect(() => {
+    const code = new URL(window.location.href).searchParams.get("inviteCode");
+    if (code) setInviteCode(code);
+  }, []);
+
   async function runAction(action: () => Promise<void>) {
     setWorking(true);
     setError("");
@@ -141,12 +143,7 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
 
   async function generateInvitation(groupId: string) {
     await runAction(async () => {
-      const response = await request(`/api/groups/${groupId}/invitations`, "POST");
-      const invitation = (await response.json()) as CreatedInvitationResponse;
-      setIssuedInvitations((previous) => ({
-        ...previous,
-        [groupId]: { id: invitation.id, code: invitation.inviteCode, expiresAt: invitation.expiresAt },
-      }));
+      await request(`/api/groups/${groupId}/invitations`, "POST");
       await loadGroups();
     });
   }
@@ -154,20 +151,32 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
   async function revokeInvitation(groupId: string, invitationId: string) {
     await runAction(async () => {
       await request(`/api/groups/${groupId}/invitations/${invitationId}`, "DELETE");
-      setIssuedInvitations((previous) => {
-        if (previous[groupId]?.id !== invitationId) return previous;
-        const remaining = { ...previous };
-        delete remaining[groupId];
-        return remaining;
-      });
       await loadGroups();
     });
+  }
+
+  async function copyInvitationValue(invitationId: string, kind: "code" | "link", value: string) {
+    setError("");
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedInvitations((previous) => ({ ...previous, [invitationId]: kind }));
+    } catch {
+      setError("Impossible de copier dans le presse-papiers. Vérifiez les autorisations de votre navigateur.");
+    }
   }
 
   async function removeMember(groupId: string, member: TrollGroupMember) {
     if (!window.confirm(`Retirer ${member.displayName} de ce groupe ?`)) return;
     await runAction(async () => {
       await request(`/api/groups/${groupId}/members/${member.userId}`, "DELETE");
+      await loadGroups();
+    });
+  }
+
+  async function leaveGroup(group: TrollGroup) {
+    if (!window.confirm(`Quitter le groupe « ${group.name} » ? Vous perdrez l’accès aux profils partagés.`)) return;
+    await runAction(async () => {
+      await request(`/api/groups/${group.id}/leave`, "DELETE");
       await loadGroups();
     });
   }
@@ -302,7 +311,7 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
                 <div className="group-card-heading">
                   <div>
                     <h3>{group.name}</h3>
-                    <p className="group-member-count">{roleLabel(group.role)} · {profiles[group.id]?.length ?? 0} profil(s) partagé(s)</p>
+                    <p className="group-member-count">{roleLabel(group.role)}</p>
                   </div>
                   <div className="group-owner-actions">
                     <button
@@ -325,19 +334,38 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
                 {isAdministrator && (
                   <div className="group-management">
                     <button type="button" disabled={working} onClick={() => void generateInvitation(group.id)}>Générer un lien d’invitation (24 h)</button>
-                    {issuedInvitations[group.id] && (
-                      <p className="invite-notice" role="status">
-                        Code à partager : <code>{issuedInvitations[group.id].code}</code>
-                        <span>Valide jusqu’au {new Date(issuedInvitations[group.id].expiresAt).toLocaleString("fr-FR")}. Il ne sera affiché qu’une fois.</span>
-                      </p>
-                    )}
                     {(invitations[group.id] ?? []).length > 0 && (
                       <div className="active-invitations">
                         <strong>Invitations en cours</strong>
                         {(invitations[group.id] ?? []).map((invitation) => (
                           <div className="group-member-row" key={invitation.id}>
-                            <span>Expire le {new Date(invitation.expiresAt).toLocaleString("fr-FR")}</span>
-                            <button type="button" className="quiet-button" disabled={working} onClick={() => void revokeInvitation(group.id, invitation.id)}>Révoquer</button>
+                            <span className="invitation-code">
+                              <code>{invitation.inviteCode}</code>
+                              <small>Valide jusqu’au {new Date(invitation.expiresAt).toLocaleString("fr-FR")}</small>
+                            </span>
+                            <div className="invitation-actions">
+                              <button
+                                type="button"
+                                className="quiet-button invite-copy-button"
+                                disabled={working}
+                                onClick={() => void copyInvitationValue(invitation.id, "code", invitation.inviteCode)}
+                              >
+                                {copiedInvitations[invitation.id] === "code" ? "Code copié" : "Copier le code"}
+                              </button>
+                              <button
+                                type="button"
+                                className="quiet-button invite-copy-button"
+                                disabled={working}
+                                onClick={() => void copyInvitationValue(
+                                  invitation.id,
+                                  "link",
+                                  `${window.location.origin}/groups/invitation?code=${encodeURIComponent(invitation.inviteCode)}`,
+                                )}
+                              >
+                                {copiedInvitations[invitation.id] === "link" ? "Lien copié" : "Copier le lien"}
+                              </button>
+                              <button type="button" className="quiet-button" disabled={working} onClick={() => void revokeInvitation(group.id, invitation.id)}>Révoquer</button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -348,7 +376,7 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
                   <strong>Membres ({groupMembers.length})</strong>
                   {groupMembers.map((member) => (
                     <div className="group-member-row" key={member.userId}>
-                      <span>{member.displayName} <small>{roleLabel(member.role)}</small></span>
+                      <span>{member.displayName} <small>Troll n° {member.trollNumber} · {roleLabel(member.role)}</small></span>
                       {isOwner && member.role !== "owner" && (
                         <select
                           aria-label={`Rôle de ${member.displayName}`}
@@ -365,8 +393,15 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
                           <option value="administrator">Administrateur</option>
                         </select>
                       )}
-                      {isAdministrator && member.role !== "owner" && (
-                        <button type="button" className="quiet-button" disabled={working} onClick={() => void removeMember(group.id, member)}>Retirer</button>
+                      {member.role !== "owner" && (member.userId === userId || isAdministrator) && (
+                        <button
+                          type="button"
+                          className="quiet-button"
+                          disabled={working}
+                          onClick={() => void (member.userId === userId ? leaveGroup(group) : removeMember(group.id, member))}
+                        >
+                          {member.userId === userId ? "Quitter" : "Retirer"}
+                        </button>
                       )}
                     </div>
                   ))}
@@ -385,20 +420,6 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
                     </div>
                   </form>
                 )}
-                <div className="shared-profiles">
-                  {(profiles[group.id] ?? []).map((profile) => (
-                    <div className="shared-profile" key={profile.trollId}>
-                      <div className="shared-profile-title">
-                        <strong><Link className="shared-troll-link" href={`/trolls/${profile.trollId}`}>{profile.name}</Link></strong>
-                        <span className="shared-troll-number">· {profile.trollId}</span>
-                        <span>· {profile.race} · Niv. {profile.level}</span>
-                      </div>
-                      <Link className="shared-troll-detail-link" href={`/trolls/${profile.trollId}`}>
-                        Voir le détail du profil
-                      </Link>
-                    </div>
-                  ))}
-                </div>
               </article>
             );
           })}

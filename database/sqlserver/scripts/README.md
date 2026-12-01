@@ -52,8 +52,11 @@ ces tables puis supprime la colonne JSON.
 Les utilisateurs partagent leurs profils au sein de groupes : l'accès aux profils des
 membres est limité par l'appartenance au groupe et les profils partagés incluent leur position. Les coordonnées MountyHall X, Y et N
 sont conservées dans `dbo.TrollProfiles`. Les groupes ont un propriétaire, des administrateurs et des membres ;
-les rôles sont contrôlés par les procédures SQL. Les codes d'invitation sont stockés sous
-forme de condensat, créés à la demande et expirent après 24 heures. Le script
+les rôles sont contrôlés par les procédures SQL. Les membres peuvent quitter un groupe ;
+le propriétaire doit transférer la propriété ou supprimer le groupe. Les codes d'invitation sont stockés sous
+forme de condensat pour validation et chiffrés pour permettre aux administrateurs et propriétaires de retrouver
+le lien tant qu'il est valide. Ils expirent après 24 heures ; les invitations existantes sont révoquées lors de
+la première mise à jour du schéma, car leur code ne peut pas être récupéré. Le script
 `schema/006-upgrade-troll-groups.sql` migre les groupes existants vers ce modèle.
 Les groupes d’accès définissent les droits de partage des profils. Les groupes de chasse partagés sont associés à
 un seul groupe d’accès et ne contiennent que ses membres ; seuls ses propriétaires et administrateurs les gèrent.

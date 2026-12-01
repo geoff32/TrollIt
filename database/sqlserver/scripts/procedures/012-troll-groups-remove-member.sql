@@ -9,7 +9,7 @@ BEGIN
 
     BEGIN TRANSACTION;
 
-    IF NOT EXISTS
+    IF @UserId <> @MemberUserId AND NOT EXISTS
     (
         SELECT 1 FROM dbo.TrollGroupMembers WITH (UPDLOCK, HOLDLOCK)
         WHERE GroupId = @GroupId AND UserId = @UserId

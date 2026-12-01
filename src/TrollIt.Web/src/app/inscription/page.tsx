@@ -1,7 +1,15 @@
 import Link from "next/link";
 import AuthForm from "@/components/auth-form";
 
-export default function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnTo?: string }>;
+}) {
+  const { returnTo } = await searchParams;
+  const redirectTo =
+    returnTo?.startsWith("/groups/invitation?code=") ? returnTo : "/";
+
   return (
     <main className="auth-layout">
       <section className="auth-aside">
@@ -21,8 +29,8 @@ export default function RegisterPage() {
           <span className="eyebrow">NOUVEAU DANS LE HALL ?</span>
           <h2>Poser son baluchon</h2>
           <p className="muted">Créez votre accès TrollIt avec votre numéro de troll et vos mots de passe.</p>
-          <AuthForm mode="register" />
-          <p className="auth-switch">Déjà membre ? <Link href="/connexion">Se connecter</Link></p>
+          <AuthForm mode="register" redirectTo={redirectTo} />
+          <p className="auth-switch">Déjà membre ? <Link href={redirectTo === "/" ? "/connexion" : `/connexion?returnTo=${encodeURIComponent(redirectTo)}`}>Se connecter</Link></p>
           <p className="legal-note">TrollIt est un outil communautaire indépendant, non affilié à MountyHall.</p>
         </div>
       </section>

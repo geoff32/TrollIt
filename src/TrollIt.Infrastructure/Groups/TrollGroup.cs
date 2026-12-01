@@ -15,11 +15,11 @@ public sealed record HuntingGroupSharingGroup(Guid Id, string Name);
 
 public sealed record TrollGroupFavorite(string Type, Guid Id);
 
-public sealed record TrollGroupMember(Guid UserId, string DisplayName, string Role);
+public sealed record TrollGroupMember(Guid UserId, string DisplayName, string TrollNumber, string Role);
 
 public sealed record TrollGroupProfile(Guid UserId, Profiles.TrollProfile Profile);
 
-public sealed record TrollGroupInvitation(Guid Id, DateTime CreatedAt, DateTime ExpiresAt);
+public sealed record TrollGroupInvitation(Guid Id, DateTime CreatedAt, DateTime ExpiresAt, string InviteCode);
 
 public sealed record CreatedTrollGroupInvitation(Guid Id, string InviteCode, DateTime ExpiresAt);
 
@@ -78,6 +78,8 @@ public interface ITrollGroupRepository
         Guid memberUserId,
         Guid userId,
         CancellationToken cancellationToken);
+
+    Task LeaveAsync(Guid groupId, Guid userId, CancellationToken cancellationToken);
 
     Task SetMemberRoleAsync(
         Guid groupId,

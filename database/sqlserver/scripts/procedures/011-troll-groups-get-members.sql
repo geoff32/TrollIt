@@ -12,7 +12,7 @@ BEGIN
     )
         THROW 50002, 'The user is not a member of this group.', 1;
 
-    SELECT members.UserId, users.DisplayName, members.Role
+    SELECT members.UserId, users.DisplayName, users.TrollNumber, members.Role
     FROM dbo.TrollGroupMembers AS members
     INNER JOIN dbo.Users AS users ON users.Id = members.UserId
     WHERE members.GroupId = @GroupId

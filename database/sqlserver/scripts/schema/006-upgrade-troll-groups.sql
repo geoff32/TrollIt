@@ -99,11 +99,34 @@ BEGIN
         Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_TrollGroupInvitations PRIMARY KEY,
         GroupId UNIQUEIDENTIFIER NOT NULL,
         InviteCodeHash CHAR(64) NOT NULL,
+        InviteCodeProtected NVARCHAR(512) NULL,
         CreatedAt DATETIME2 NOT NULL,
         ExpiresAt DATETIME2 NOT NULL,
         CONSTRAINT UQ_TrollGroupInvitations_InviteCodeHash UNIQUE (InviteCodeHash),
         CONSTRAINT FK_TrollGroupInvitations_Groups FOREIGN KEY (GroupId)
             REFERENCES dbo.TrollGroups (Id) ON DELETE CASCADE
     );
+END;
+GO
+
+IF COL_LENGTH(N'dbo.TrollGroupInvitations', N'InviteCodeProtected') IS NULL
+BEGIN
+    ALTER TABLE dbo.TrollGroupInvitations ADD InviteCodeProtected NVARCHAR(512) NULL;
+END;
+GO
+
+DELETE FROM dbo.TrollGroupInvitations
+WHERE InviteCodeProtected IS NULL;
+
+IF EXISTS
+(
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.TrollGroupInvitations')
+      AND name = N'InviteCodeProtected'
+      AND is_nullable = 1
+)
+BEGIN
+    ALTER TABLE dbo.TrollGroupInvitations
+        ALTER COLUMN InviteCodeProtected NVARCHAR(512) NOT NULL;
 END;
 GO

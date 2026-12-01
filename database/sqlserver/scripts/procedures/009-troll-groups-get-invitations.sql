@@ -14,7 +14,7 @@ BEGIN
     )
         THROW 50002, 'The user cannot view invitations for this group.', 1;
 
-    SELECT Id, CreatedAt, ExpiresAt
+    SELECT Id, CreatedAt, ExpiresAt, InviteCodeProtected
     FROM dbo.TrollGroupInvitations
     WHERE GroupId = @GroupId AND ExpiresAt > @Now
     ORDER BY CreatedAt DESC;

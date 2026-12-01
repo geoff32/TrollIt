@@ -3,7 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+export default function AuthForm({
+  mode,
+  redirectTo = "/",
+}: {
+  mode: "login" | "register";
+  redirectTo?: string;
+}) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -28,7 +34,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         setError(result?.message ?? "Une erreur est survenue. Veuillez réessayer.");
         return;
       }
-      router.replace("/");
+      router.replace(redirectTo);
       router.refresh();
     } catch (error) {
       setError(

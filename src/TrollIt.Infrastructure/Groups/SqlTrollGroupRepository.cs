@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -9,8 +10,13 @@ using TrollIt.Infrastructure.Profiles;
 
 namespace TrollIt.Infrastructure.Groups;
 
-public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITrollGroupRepository
+public sealed class SqlTrollGroupRepository(
+    IConfiguration configuration,
+    IDataProtectionProvider dataProtectionProvider) : ITrollGroupRepository
 {
+    private readonly IDataProtector invitationProtector =
+        dataProtectionProvider.CreateProtector("TrollIt.GroupInvitations");
+
     public async Task<IReadOnlyList<TrollGroup>> GetForUserAsync(
         Guid userId,
         CancellationToken cancellationToken)
@@ -170,6 +176,7 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
                 GroupId = groupId,
                 UserId = userId,
                 InviteCodeHash = HashInviteCode(inviteCode),
+                InviteCodeProtected = invitationProtector.Protect(inviteCode),
                 CreatedAt = createdAt,
                 ExpiresAt = expiresAt
             },
@@ -185,13 +192,19 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
         await using var connection = CreateConnection();
         try
         {
-            var invitations = await connection.QueryAsync<TrollGroupInvitation>(
+            var invitations = await connection.QueryAsync<ProtectedTrollGroupInvitation>(
                 new CommandDefinition(
                     "dbo.TrollGroups_GetInvitations",
                     new { GroupId = groupId, UserId = userId, Now = DateTime.UtcNow },
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken));
-            return invitations.AsList();
+            return invitations
+                .Select(invitation => new TrollGroupInvitation(
+                    invitation.Id,
+                    invitation.CreatedAt,
+                    invitation.ExpiresAt,
+                    invitationProtector.Unprotect(invitation.InviteCodeProtected)))
+                .ToArray();
         }
         catch (SqlException exception) when (exception.Number == 50002)
         {
@@ -218,6 +231,9 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
             "dbo.TrollGroups_RemoveMember",
             new { GroupId = groupId, MemberUserId = memberUserId, UserId = userId },
             cancellationToken);
+
+    public Task LeaveAsync(Guid groupId, Guid userId, CancellationToken cancellationToken) =>
+        RemoveMemberAsync(groupId, userId, userId, cancellationToken);
 
     public Task SetMemberRoleAsync(
         Guid groupId,
@@ -305,6 +321,12 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
 
     private static string HashInviteCode(string inviteCode) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(inviteCode.Trim())));
+
+    private sealed record ProtectedTrollGroupInvitation(
+        Guid Id,
+        DateTime CreatedAt,
+        DateTime ExpiresAt,
+        string InviteCodeProtected);
 
     private SqlConnection CreateConnection()
     {

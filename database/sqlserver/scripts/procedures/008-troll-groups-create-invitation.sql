@@ -3,6 +3,7 @@ CREATE OR ALTER PROCEDURE dbo.TrollGroups_CreateInvitation
     @GroupId UNIQUEIDENTIFIER,
     @UserId UNIQUEIDENTIFIER,
     @InviteCodeHash CHAR(64),
+    @InviteCodeProtected NVARCHAR(512),
     @CreatedAt DATETIME2,
     @ExpiresAt DATETIME2
 AS
@@ -20,6 +21,7 @@ BEGIN
     )
         THROW 50003, 'The user cannot manage invitations for this group.', 1;
 
-    INSERT INTO dbo.TrollGroupInvitations (Id, GroupId, InviteCodeHash, CreatedAt, ExpiresAt)
-    VALUES (@Id, @GroupId, @InviteCodeHash, @CreatedAt, @ExpiresAt);
+    INSERT INTO dbo.TrollGroupInvitations (
+        Id, GroupId, InviteCodeHash, InviteCodeProtected, CreatedAt, ExpiresAt)
+    VALUES (@Id, @GroupId, @InviteCodeHash, @InviteCodeProtected, @CreatedAt, @ExpiresAt);
 END;
