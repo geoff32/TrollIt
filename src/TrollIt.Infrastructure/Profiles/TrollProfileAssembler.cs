@@ -58,6 +58,21 @@ internal sealed record TrollProfileBonusMalusRow(
     string Effect,
     string Duration);
 
+internal sealed record TrollProfileEquipmentSnapshotRow(Guid UserId, DateTime RetrievedAt);
+
+internal sealed record TrollProfileEquipmentRow(
+    Guid UserId,
+    int EquipmentOrdinal,
+    string Id,
+    int EquipmentPosition,
+    string Type,
+    bool IsIdentified,
+    string Name,
+    string Magic,
+    string Description,
+    string Weight,
+    string Solidity);
+
 internal static class TrollProfileAssembler
 {
     private static readonly string[] CharacteristicNames =
@@ -71,7 +86,9 @@ internal static class TrollProfileAssembler
         IEnumerable<TrollProfileCharacteristicRow> characteristicRows,
         IEnumerable<TrollProfileTalentRow> talentRows,
         IEnumerable<TrollProfileTalentLevelRow> levelRows,
-        IEnumerable<TrollProfileBonusMalusRow> bonusMalusRows)
+        IEnumerable<TrollProfileBonusMalusRow> bonusMalusRows,
+        IEnumerable<TrollProfileEquipmentSnapshotRow> equipmentSnapshotRows,
+        IEnumerable<TrollProfileEquipmentRow> equipmentRows)
     {
         var characteristics = characteristicRows.ToDictionary(row => row.Name, StringComparer.OrdinalIgnoreCase);
         TrollCharacteristic GetCharacteristic(string name)
@@ -101,6 +118,21 @@ internal static class TrollProfileAssembler
                     levels.GetValueOrDefault((row.Category, row.TalentOrdinal)) ?? Array.Empty<int>(),
                     row.Bonus))
                 .ToArray();
+
+        var equipmentSnapshot = equipmentSnapshotRows.FirstOrDefault();
+        var equipmentItems = equipmentRows
+            .OrderBy(row => row.EquipmentOrdinal)
+            .Select(row => new TrollEquipment(
+                row.Id,
+                row.EquipmentPosition,
+                row.Type,
+                row.IsIdentified,
+                row.Name,
+                row.Magic,
+                row.Description,
+                row.Weight,
+                row.Solidity))
+            .ToArray();
 
         return new TrollProfile(
             profile.TrollId,
@@ -147,6 +179,8 @@ internal static class TrollProfileAssembler
                 .OrderBy(row => row.BonusMalusOrdinal)
                 .Select(row => new TrollBonusMalus(row.Name, row.Type, row.Effect, row.Duration))
                 .ToArray(),
+            equipmentItems,
+            equipmentSnapshot?.RetrievedAt,
             profile.RetrievedAt);
     }
 

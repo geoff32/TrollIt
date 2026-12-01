@@ -49,4 +49,19 @@ BEGIN
     INNER JOIN dbo.TrollProfileBonusMaluses AS bonusMaluses ON bonusMaluses.UserId = members.UserId
     WHERE members.GroupId = @GroupId
     ORDER BY bonusMaluses.UserId, bonusMaluses.BonusMalusOrdinal;
+
+    SELECT snapshots.UserId, snapshots.RetrievedAt
+    FROM dbo.TrollGroupMembers AS members
+    INNER JOIN dbo.TrollProfileEquipmentSnapshots AS snapshots ON snapshots.UserId = members.UserId
+    WHERE members.GroupId = @GroupId
+    ORDER BY snapshots.UserId;
+
+    SELECT equipment.UserId, equipment.EquipmentOrdinal, equipment.EquipmentId AS Id,
+           equipment.EquipmentPosition, equipment.EquipmentType AS Type, equipment.IsIdentified,
+           equipment.Name, equipment.Magic, equipment.Description,
+           equipment.Weight, equipment.Solidity
+    FROM dbo.TrollGroupMembers AS members
+    INNER JOIN dbo.TrollProfileEquipment AS equipment ON equipment.UserId = members.UserId
+    WHERE members.GroupId = @GroupId
+    ORDER BY equipment.UserId, equipment.EquipmentOrdinal;
 END;

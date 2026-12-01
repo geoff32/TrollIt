@@ -11,6 +11,8 @@ public sealed record TrollProfile(
     IReadOnlyList<TrollTalent> Spells,
     IReadOnlyList<TrollTalent> Skills,
     IReadOnlyList<TrollBonusMalus> BonusMaluses,
+    IReadOnlyList<TrollEquipment> Equipment,
+    DateTime? EquipmentRetrievedAt,
     DateTime RetrievedAt);
 
 public sealed record TrollSituation(
@@ -55,3 +57,29 @@ public sealed record TrollExhaustion(int Value, int BonusMalus);
 public sealed record TrollTalent(int Id, string Name, IReadOnlyList<int> Levels, int Bonus);
 
 public sealed record TrollBonusMalus(string Name, string Type, string Effect, string Duration);
+
+public sealed record TrollEquipment(
+    string Id,
+    int EquipmentPosition,
+    string Type,
+    bool IsIdentified,
+    string Name,
+    string Magic,
+    string Description,
+    string Weight,
+    string Solidity)
+{
+    public string EquipmentPositionName => EquipmentPosition switch
+    {
+        1 => "Tête",
+        2 => "Cou",
+        4 => "Torse",
+        8 => "Bras gauche",
+        16 => "Bras droit",
+        32 => "Pieds",
+        64 => "Doigts",
+        92 => "Ceinture",
+        _ when EquipmentPosition <= 0 => "Non porté",
+        _ => $"Emplacement {EquipmentPosition}"
+    };
+}

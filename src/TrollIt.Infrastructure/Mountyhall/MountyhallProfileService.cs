@@ -11,6 +11,7 @@ internal sealed class MountyhallProfileService(
 {
     private const string ProfileScriptName = "SP_Profil4.php";
     private const string BonusMalusScriptName = "SP_Bonusmalus.php";
+    private const string EquipmentScriptName = "SP_Equipement.php";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -88,6 +89,38 @@ internal sealed class MountyhallProfileService(
             .ToArray();
     }
 
+    public async Task<IReadOnlyList<TrollEquipment>> GetEquipmentAsync(
+        string trollNumber,
+        string restrictedPassword,
+        CancellationToken cancellationToken)
+    {
+        await scriptCallCounter.IncrementAsync(trollNumber, EquipmentScriptName, cancellationToken);
+        var uri = $"{EquipmentScriptName}?Numero={Uri.EscapeDataString(trollNumber)}" +
+                  $"&Motdepasse={Uri.EscapeDataString(restrictedPassword)}&withSolidite=1";
+        using var response = await httpClient.GetAsync(
+            uri,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            throw new InvalidTrollCredentialsException();
+        }
+
+        response.EnsureSuccessStatusCode();
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (content.TrimStart().StartsWith("Erreur", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidTrollCredentialsException();
+        }
+
+        return content
+            .TrimStart('\uFEFF')
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(ParseEquipment)
+            .ToArray();
+    }
+
     private static TrollBonusMalus ParseBonusMalus(string line)
     {
         var fields = line.Split(';', StringSplitOptions.TrimEntries);
@@ -98,6 +131,44 @@ internal sealed class MountyhallProfileService(
 
         return new TrollBonusMalus(fields[0], fields[1], fields[2], fields[3]);
     }
+
+    private static TrollEquipment ParseEquipment(string line)
+    {
+        var fields = line.Split(';', StringSplitOptions.TrimEntries);
+        if (fields.Length != 9)
+        {
+            throw new FormatException("The equipment script returned a row with an unexpected format.");
+        }
+
+        return new TrollEquipment(
+            fields[0],
+            ParseEquipmentPosition(fields[1]),
+            fields[2],
+            ParseEquipmentBoolean(fields[3]),
+            fields[4],
+            fields[5],
+            fields[6],
+            fields[7],
+            fields[8]);
+    }
+
+    private static int ParseEquipmentPosition(string value)
+    {
+        if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var position))
+        {
+            throw new FormatException("The equipment script returned an invalid equipment position.");
+        }
+
+        return position;
+    }
+
+    private static bool ParseEquipmentBoolean(string value) =>
+        value.ToLowerInvariant() switch
+        {
+            "1" or "oui" or "true" or "o" => true,
+            "0" or "non" or "false" or "n" => false,
+            _ => throw new FormatException("The equipment script returned an invalid boolean field.")
+        };
 
     private static TrollProfile MapProfile(MountyhallProfileResponse profile) =>
         new(
@@ -142,6 +213,8 @@ internal sealed class MountyhallProfileService(
             profile.Spells.Select(MapTalent).ToArray(),
             profile.Skills.Select(MapTalent).ToArray(),
             Array.Empty<TrollBonusMalus>(),
+            Array.Empty<TrollEquipment>(),
+            null,
             DateTime.UtcNow);
 
     private static TrollCharacteristic MapCharacteristic(MountyhallCharacteristic characteristic) =>

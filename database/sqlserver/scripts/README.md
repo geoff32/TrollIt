@@ -22,6 +22,13 @@ Le profil MountyHall récupéré à l'inscription est stocké dans les tables re
 `dbo.TrollProfileTalentLevels`, dans la même transaction que le compte. Les bonus et malus actifs
 sont récupérés indépendamment via `SP_Bonusmalus.php` et conservés dans
 `dbo.TrollProfileBonusMaluses` pour le profil partagé.
+L'équipement est récupéré séparément via `SP_Equipement.php` et stocké sous forme relationnelle
+dans `dbo.TrollProfileEquipment`, avec sa date de récupération dans
+`dbo.TrollProfileEquipmentSnapshots`. Le schéma initial est défini directement dans
+`schema/015-create-troll-profile-equipment.sql` ; aucun script de migration ou de conversion
+des anciennes données d'équipement n'est conservé. Ce script initialise une base neuve et ne
+modifie pas une table d'équipement déjà présente ; une base locale créée avec un ancien schéma
+doit être recréée pour utiliser le schéma actuel.
 Les appels aux scripts
 MountyHall sont comptabilisés par troll et par nom de script dans `dbo.TrollScriptCalls`.
 Chaque appel est également horodaté dans `dbo.TrollScriptCallEvents` pour appliquer et

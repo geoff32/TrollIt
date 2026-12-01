@@ -164,6 +164,12 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
         onBonusMalusesRefreshed={(bonusMaluses) => setProfile((current) =>
           current ? { ...current, bonusMaluses } : current,
         )}
+        equipment={profile.equipment}
+        equipmentRetrievedAt={profile.equipmentRetrievedAt}
+        equipmentTrollId={profile.trollId}
+        onEquipmentRefreshed={(equipment, equipmentRetrievedAt) => setProfile((current) =>
+          current ? { ...current, equipment, equipmentRetrievedAt } : current,
+        )}
         includeHealthCharacteristics
         emptyTalentMessage="Aucun talent partagé."
       />

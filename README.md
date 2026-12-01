@@ -22,6 +22,9 @@ l'équipe de MountyHall.
   publics ; le résultat brut JSON est conservé avec les données structurées.
 - **Actualisation indépendante des bonus/malus** : le script `SP_Bonusmalus.php`
   met à jour uniquement les bonus/malus actifs, sans rafraîchir le profil.
+- **Équipement** : récupération indépendante via `SP_Equipement.php`, avec les objets
+  portés ou transportés, leur magie, leur description, leur poids et leur solidité.
+  Les équipements sont conservés sous forme relationnelle.
 - **Compteurs des scripts publics** : consommation par catégorie sur les
   dernières 24 heures, affichée dans le profil personnel et les profils partagés.
   Chaque utilisateur peut réduire les limites de son troll sous les plafonds
@@ -165,7 +168,8 @@ La base conserve notamment :
 
 - les comptes et mots de passe TrollIt ;
 - les mots de passe restreints chiffrés ;
-- les profils JSON et leurs caractéristiques structurées ;
+- les profils et leurs données structurées ;
+- les équipements et leur date de récupération, dans des tables relationnelles ;
 - les vues tactiques ;
 - les événements d'appels aux scripts publics horodatés et les limites configurées
   par troll ;

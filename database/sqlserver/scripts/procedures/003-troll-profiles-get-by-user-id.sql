@@ -30,4 +30,14 @@ BEGIN
     FROM dbo.TrollProfileBonusMaluses
     WHERE UserId = @UserId
     ORDER BY BonusMalusOrdinal;
+
+    SELECT UserId, RetrievedAt
+    FROM dbo.TrollProfileEquipmentSnapshots
+    WHERE UserId = @UserId;
+
+    SELECT UserId, EquipmentOrdinal, EquipmentId AS Id, EquipmentPosition, EquipmentType AS Type,
+           IsIdentified, Name, Magic, Description, Weight, Solidity
+    FROM dbo.TrollProfileEquipment
+    WHERE UserId = @UserId
+    ORDER BY EquipmentOrdinal;
 END;

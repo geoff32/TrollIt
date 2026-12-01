@@ -31,7 +31,10 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
         var talents = (await results.ReadAsync<TrollProfileTalentRow>()).AsList();
         var talentLevels = (await results.ReadAsync<TrollProfileTalentLevelRow>()).AsList();
         var bonusMaluses = (await results.ReadAsync<TrollProfileBonusMalusRow>()).AsList();
-        return TrollProfileAssembler.Assemble(profiles[0], characteristics, talents, talentLevels, bonusMaluses);
+        var equipmentSnapshots = (await results.ReadAsync<TrollProfileEquipmentSnapshotRow>()).AsList();
+        var equipment = (await results.ReadAsync<TrollProfileEquipmentRow>()).AsList();
+        return TrollProfileAssembler.Assemble(
+            profiles[0], characteristics, talents, talentLevels, bonusMaluses, equipmentSnapshots, equipment);
     }
 
     public async Task SaveAsync(Guid userId, TrollProfile profile, CancellationToken cancellationToken)
@@ -86,6 +89,25 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
             {
                 UserId = userId,
                 BonusMalusesJson = JsonSerializer.Serialize(bonusMaluses, JsonOptions)
+            },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task SaveEquipmentAsync(
+        Guid userId,
+        IReadOnlyList<TrollEquipment> equipment,
+        DateTime retrievedAt,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        await connection.ExecuteAsync(new CommandDefinition(
+            "dbo.TrollProfileEquipment_Refresh",
+            new
+            {
+                UserId = userId,
+                EquipmentPayload = JsonSerializer.Serialize(equipment, JsonOptions),
+                RetrievedAt = retrievedAt
             },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));

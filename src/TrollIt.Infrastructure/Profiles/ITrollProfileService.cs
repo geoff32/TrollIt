@@ -11,4 +11,9 @@ public interface ITrollProfileService
         string trollNumber,
         string restrictedPassword,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TrollEquipment>> GetEquipmentAsync(
+        string trollNumber,
+        string restrictedPassword,
+        CancellationToken cancellationToken);
 }

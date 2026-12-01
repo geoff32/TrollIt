@@ -32,6 +32,8 @@ La page d'accueil affiche :
 - le nom, le numéro, la race, le niveau et la position du troll ;
 - les points de vie, la fatigue et la date de dernière actualisation ;
 - les caractéristiques, bonus et malus actifs, talents, compétences et sorts du profil ;
+- l'équipement du troll, avec les objets portés ou transportés, leur magie, leur
+  description, leur poids et leur solidité ;
 - les appels aux scripts publics MountyHall des dernières 24 heures, répartis
   entre scripts dynamiques, statiques et compteur d'appels ;
 - une vue tactique autour du troll.
@@ -42,6 +44,13 @@ Dans la section « Bonus et malus actifs », utilisez « Actualiser les bonus/ma
 pour récupérer séparément cette liste via `SP_Bonusmalus.php`. Cette action ne
 rafraîchit pas les autres données du profil et le bouton d'actualisation du profil
 ne modifie pas les bonus/malus enregistrés.
+
+Dans la section « Équipement », le bouton « Actualiser l’équipement » récupère
+uniquement les objets via `SP_Equipement.php` : cette action ne rafraîchit ni le
+profil ni les bonus/malus. La date de récupération de l'équipement est affichée
+séparément. Les objets portés sont mis en évidence et présentés par emplacement ;
+les autres objets sont regroupés par type dans des sections repliées par défaut.
+Chaque fiche affiche la magie, la description, le poids (en minutes) et la solidité.
 
 Depuis `Profil`, consultez ces compteurs pour votre troll et définissez, si vous le
 souhaitez, des limites inférieures aux maxima MountyHall par période glissante de
@@ -121,8 +130,9 @@ date de mise à jour.
 
 Cliquez sur le nom du troll pour consulter son profil partagé. Ce détail
 présente les caractéristiques, bonus et malus actifs, talents, compétences,
-sorts et la vue tactique correspondante. Le bouton « Actualiser les bonus/malus »
-dans cette section récupère uniquement les bonus/malus du troll partagé.
+sorts, équipements et la vue tactique correspondante. Le bouton « Actualiser les
+bonus/malus » dans cette section récupère uniquement les bonus/malus du troll partagé.
+Le bouton « Actualiser l’équipement » actualise séparément son équipement.
 
 L'action « Actualiser le profil » met à jour séparément les autres informations du
 troll concerné. Ces actualisations sont soumises aux limites d'appels des scripts

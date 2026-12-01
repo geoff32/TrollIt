@@ -91,7 +91,9 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
                 groupProfile.Profile.Characteristics,
                 groupProfile.Profile.Spells,
                 groupProfile.Profile.Skills,
-                groupProfile.Profile.BonusMaluses)));
+                groupProfile.Profile.BonusMaluses,
+                groupProfile.Profile.Equipment,
+                groupProfile.Profile.EquipmentRetrievedAt)));
         }
         catch (GroupAccessDeniedException)
         {

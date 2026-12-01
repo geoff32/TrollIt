@@ -123,6 +123,8 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
             var talents = (await results.ReadAsync<TrollProfileTalentRow>()).AsList();
             var talentLevels = (await results.ReadAsync<TrollProfileTalentLevelRow>()).AsList();
             var bonusMaluses = (await results.ReadAsync<TrollProfileBonusMalusRow>()).AsList();
+            var equipmentSnapshots = (await results.ReadAsync<TrollProfileEquipmentSnapshotRow>()).AsList();
+            var equipment = (await results.ReadAsync<TrollProfileEquipmentRow>()).AsList();
             return profiles.Select(profile =>
                 new TrollGroupProfile(
                     profile.UserId,
@@ -131,7 +133,9 @@ public sealed class SqlTrollGroupRepository(IConfiguration configuration) : ITro
                         characteristics.Where(row => row.UserId == profile.UserId),
                         talents.Where(row => row.UserId == profile.UserId),
                         talentLevels.Where(row => row.UserId == profile.UserId),
-                        bonusMaluses.Where(row => row.UserId == profile.UserId))))
+                        bonusMaluses.Where(row => row.UserId == profile.UserId),
+                        equipmentSnapshots.Where(row => row.UserId == profile.UserId),
+                        equipment.Where(row => row.UserId == profile.UserId))))
                 .ToArray();
         }
         catch (SqlException exception) when (exception.Number == 50002)

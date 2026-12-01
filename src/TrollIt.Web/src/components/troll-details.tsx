@@ -1,5 +1,7 @@
-import type { TrollBonusMalus, TrollCharacteristic, TrollProfile, TrollTalent } from "@/lib/current-user";
+import type { TrollBonusMalus, TrollCharacteristic, TrollEquipment, TrollProfile, TrollTalent } from "@/lib/current-user";
 import RefreshBonusMalusesButton from "@/components/refresh-bonus-maluses-button";
+import RefreshEquipmentButton from "@/components/refresh-equipment-button";
+import { formatProfileRetrievedAt } from "@/lib/format-profile";
 
 const characteristicLabels: [keyof TrollProfile["characteristics"], string][] = [
   ["attack", "Attaque"],
@@ -144,6 +146,78 @@ function BonusMalusList({ bonusMaluses }: { bonusMaluses: TrollBonusMalus[] }) {
   );
 }
 
+function EquipmentList({ equipment }: { equipment: TrollEquipment[] }) {
+  if (!equipment.length) {
+    return <p className="talent-empty">Aucun équipement enregistré.</p>;
+  }
+
+  const carriedEquipment = equipment
+    .filter((item) => item.equipmentPosition > 0)
+    .sort((left, right) => left.equipmentPosition - right.equipmentPosition);
+  const otherEquipmentByType = Map.groupBy(
+    equipment.filter((item) => item.equipmentPosition <= 0),
+    (item) => item.type || "Autre",
+  );
+  const renderItem = (item: TrollEquipment, index: number, equipped: boolean) => {
+    return (
+      <article
+        className={`talent-card equipment-card${equipped ? " equipment-card--equipped" : ""}`}
+        key={`${item.id}-${index}`}
+      >
+        <div className="equipment-card-heading">
+          <strong>{item.name || "Équipement sans nom"}</strong>
+          {item.magic && <strong className="equipment-magic">{item.magic}</strong>}
+        </div>
+        <dl>
+          <div>
+            <dt>Emplacement</dt>
+            <dd>{item.equipmentPositionName}</dd>
+          </div>
+          <div>
+            <dt>Identification</dt>
+            <dd>{item.isIdentified ? "Identifié" : "Non identifié"}</dd>
+          </div>
+          <div>
+            <dt>Poids (min)</dt>
+            <dd>{item.weight ? `${item.weight} min` : "—"}</dd>
+          </div>
+          <div>
+            <dt>Solidité</dt>
+            <dd>{item.solidity || "—"}</dd>
+          </div>
+          {item.description && (
+            <div className="equipment-description">
+              <dt>Description</dt>
+              <dd>{item.description}</dd>
+            </div>
+          )}
+        </dl>
+      </article>
+    );
+  };
+
+  return (
+    <section className="equipment-list" aria-label="Équipements du troll">
+      {carriedEquipment.length > 0 && (
+        <div className="equipment-section">
+          <h4 className="equipment-section-heading">Équipement porté</h4>
+          <div className="talent-grid">
+            {carriedEquipment.map((item, index) => renderItem(item, index, true))}
+          </div>
+        </div>
+      )}
+      {[...otherEquipmentByType.entries()].map(([type, items]) => (
+        <details className="equipment-type" key={type}>
+          <summary>{type} <span>{items.length}</span></summary>
+          <div className="talent-grid">
+            {items.map((item, index) => renderItem(item, index, false))}
+          </div>
+        </details>
+      ))}
+    </section>
+  );
+}
+
 export default function TrollDetails({
   characteristics,
   skills,
@@ -151,6 +225,10 @@ export default function TrollDetails({
   bonusMaluses,
   bonusMalusTrollId,
   onBonusMalusesRefreshed,
+  equipment,
+  equipmentRetrievedAt,
+  equipmentTrollId,
+  onEquipmentRefreshed,
   includeHealthCharacteristics = false,
   emptyTalentMessage = "Aucun talent.",
 }: {
@@ -160,6 +238,10 @@ export default function TrollDetails({
   bonusMaluses: TrollBonusMalus[] | undefined;
   bonusMalusTrollId?: number;
   onBonusMalusesRefreshed?: (bonusMaluses: TrollBonusMalus[]) => void | Promise<void>;
+  equipment: TrollEquipment[] | undefined;
+  equipmentRetrievedAt?: string | null;
+  equipmentTrollId?: number;
+  onEquipmentRefreshed?: (equipment: TrollEquipment[], retrievedAt: string) => void | Promise<void>;
   includeHealthCharacteristics?: boolean;
   emptyTalentMessage?: string;
 }) {
@@ -195,6 +277,16 @@ export default function TrollDetails({
 
       <h3 className="characteristics-heading">Sortilèges</h3>
       <TalentGrid talents={spells ?? []} emptyMessage={emptyTalentMessage} />
+
+      <div className="bonus-maluses-heading">
+        <h3 className="characteristics-heading">Équipement</h3>
+        <RefreshEquipmentButton
+          trollId={equipmentTrollId}
+          onRefreshed={onEquipmentRefreshed}
+        />
+      </div>
+      <p className="muted">Dernière mise à jour : {formatProfileRetrievedAt(equipmentRetrievedAt ?? undefined)}</p>
+      <EquipmentList equipment={equipment ?? []} />
     </>
   );
 }

@@ -8,4 +8,9 @@ public interface ITrollProfileRepository
         Guid userId,
         IReadOnlyList<TrollBonusMalus> bonusMaluses,
         CancellationToken cancellationToken);
+    Task SaveEquipmentAsync(
+        Guid userId,
+        IReadOnlyList<TrollEquipment> equipment,
+        DateTime retrievedAt,
+        CancellationToken cancellationToken);
 }
