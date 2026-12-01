@@ -56,6 +56,10 @@ export default async function HelpPage() {
               <p>La durée du tour tient compte des bonus/malus physiques et magiques, du poids et du malus de blessure. Celui-ci représente 250 minutes multipliées par la proportion de PV manquants. Cette durée permet d&apos;estimer la prochaine DLA.</p>
               <p>Le bouton d&apos;actualisation du profil récupère les données depuis les scripts publics MountyHall. L&apos;ancien profil reste disponible si la récupération échoue.</p>
 
+              <h3>État et actions programmées</h3>
+              <p>Dans l&apos;en-tête du profil, les pictogrammes indiquent les états actifs : camouflage, invisibilité, intangibilité, glue, position à terre, course et lévitation. Survolez ou sélectionnez un pictogramme pour afficher sa signification.</p>
+              <p>Une autre icône indique les actions programmées : contre-attaques, parades et directions de retraite. Ces informations proviennent de la dernière récupération du profil.</p>
+
               <h3>Bonus et malus</h3>
               <p>Dans la section <strong>Bonus et malus actifs</strong>, <strong>Actualiser les bonus/malus</strong> récupère uniquement cette liste via <code>SP_Bonusmalus.php</code>. Cette action ne rafraîchit pas les autres données du profil.</p>
 
@@ -65,6 +69,7 @@ export default async function HelpPage() {
               <h3>Appels aux scripts</h3>
               <p>Depuis <strong>Profil</strong>, vous pouvez consulter la consommation des dernières 24 heures et définir des limites inférieures aux maxima MountyHall : 24 appels dynamiques, 10 statiques et 4 appels au compteur <code>SP_Appels</code>.</p>
               <p>La consommation est indiquée sous la forme « appels effectués / limite appliquée ». Chaque limite peut être réduite jusqu&apos;à zéro, mais pas relevée au-dessus du maximum officiel. Lorsqu&apos;une limite est atteinte, les nouveaux appels de la catégorie sont refusés jusqu&apos;à ce que des appels sortent de la fenêtre des dernières 24 heures.</p>
+              <p>La section des compteurs reste visible directement dans le profil personnel et les profils partagés autorisés ; elle n&apos;est plus masquée dans une section repliable.</p>
               <p>Les compteurs antérieurs à l&apos;activation du suivi horodaté ne permettent pas de reconstituer une fenêtre glissante : ils débutent à la mise en service de cette fonction. Consultez aussi la <a href="https://sp.mountyhall.com/" target="_blank" rel="noreferrer">documentation des scripts publics MountyHall</a>.</p>
             </section>
 
@@ -92,7 +97,10 @@ export default async function HelpPage() {
                 <div><dt>Administrateur</dt><dd>Gère les invitations, les membres et les groupes de chasse partagés.</dd></div>
                 <div><dt>Propriétaire</dt><dd>Dispose de tous les droits d&apos;administration, peut renommer ou supprimer le groupe, changer les rôles et transférer la propriété.</dd></div>
               </dl>
-              <p>Les administrateurs peuvent générer une invitation valable 24 heures. Le lien reste visible tant que l’invitation est valide et peut être révoqué à tout moment. En l’ouvrant, un utilisateur connecté rejoint directement le groupe et voit une confirmation ; sinon, il sera redirigé vers la connexion avant de rejoindre le groupe.</p>
+              <p>Seuls les administrateurs et le propriétaire peuvent générer, consulter ou révoquer les invitations d&apos;un groupe. Depuis <strong>Groupes</strong>, ils peuvent copier le code ou le lien, ou révoquer une invitation à tout moment.</p>
+              <p>Chaque invitation est valable 24 heures et reste utilisable par plusieurs personnes jusqu&apos;à son expiration ou sa révocation. Elle n&apos;est pas consommée après la première utilisation. Une personne déjà membre du groupe peut l&apos;utiliser à nouveau sans être ajoutée une seconde fois.</p>
+              <p>Vous pouvez saisir directement un code d&apos;invitation dans le champ <strong>Rejoindre un groupe</strong>. Vous pouvez aussi ouvrir un lien d&apos;invitation : si vous n&apos;êtes pas connecté, vous êtes redirigé vers la connexion puis revenu automatiquement sur l&apos;invitation ; une fois connecté, votre accès est activé automatiquement et une confirmation s&apos;affiche.</p>
+              <p>Après avoir rejoint le groupe, vous pouvez consulter les profils partagés concernés. Un code ou un lien expiré, révoqué ou incorrect indique que l&apos;invitation est invalide.</p>
               <p>Retirer un membre ou supprimer un groupe met immédiatement fin à son accès aux profils concernés.</p>
             </section>
 
@@ -101,6 +109,7 @@ export default async function HelpPage() {
               <h2>Profils partagés<span className="welcome-mark">.</span></h2>
               <p>Depuis <strong>Partages</strong>, filtrez les trolls par groupe d&apos;accès ou de chasse, numéro, race ou disponibilité estimée selon les points d&apos;action et la DLA.</p>
               <p>Chaque résultat indique le troll, sa race, son niveau, ses points de vie, sa position lorsqu&apos;elle est disponible, sa DLA, sa prochaine DLA estimée et sa date de mise à jour.</p>
+              <p>Le détail du profil affiche les états actifs et les actions programmées à côté des informations de santé, ainsi que les compteurs des scripts publics.</p>
               <p>Le détail partagé présente les caractéristiques, les bonus et malus actifs, les talents, les compétences, les sorts, les équipements et la vue tactique. Les boutons d&apos;actualisation des bonus/malus et de l&apos;équipement ciblent uniquement ces données. L&apos;actualisation du profil met séparément à jour les autres informations.</p>
               <p>Les compteurs d&apos;un troll partagé sont consultables si son propriétaire partage son profil avec l&apos;un de vos groupes. Seul le propriétaire du compte peut modifier ses limites.</p>
             </section>
@@ -108,12 +117,14 @@ export default async function HelpPage() {
             <section id="chasse">
               <span className="eyebrow">ORGANISATION · FILTRES RAPIDES</span>
               <h2>Groupes de chasse<span className="welcome-mark">.</span></h2>
-              <p>Les groupes de chasse filtrent rapidement une liste de trolls ; ils n&apos;accordent aucun nouvel accès aux profils.</p>
+              <p>Les groupes de chasse servent de filtres personnels ou partagés dans la page <strong>Partages</strong>. Ils sélectionnent une liste de trolls à afficher ensemble ; ils n&apos;accordent aucun nouvel accès aux profils et ne modifient pas les droits des groupes d&apos;accès.</p>
               <h3>Groupe partagé</h3>
-              <p>Un administrateur ou un propriétaire peut créer un groupe associé à un groupe d&apos;accès. Ses membres disponibles sont les trolls membres de ce groupe qui partagent leur profil.</p>
+              <p>Un administrateur ou un propriétaire peut créer un groupe associé à exactement un groupe d&apos;accès. Tous les membres de ce groupe d&apos;accès peuvent voir le groupe de chasse, mais seuls ses propriétaires et administrateurs peuvent le modifier ou le supprimer.</p>
+              <p>Les trolls disponibles sont les membres du groupe d&apos;accès sélectionné qui partagent actuellement leur profil. Lorsqu&apos;un membre quitte le groupe d&apos;accès ou cesse de partager son profil, il cesse d&apos;être disponible dans ce groupe de chasse.</p>
               <h3>Groupe privé</h3>
-              <p>Chaque utilisateur peut créer ses propres groupes à partir des profils déjà partagés avec lui. Ils ne sont visibles que par leur créateur.</p>
-              <p>Dans chaque groupe, vous pouvez modifier le nom, sélectionner les trolls inclus, définir le groupe comme favori ou le supprimer. Chaque utilisateur ne peut choisir qu&apos;un seul favori parmi les groupes d&apos;accès, les groupes de chasse partagés et les groupes de chasse privés.</p>
+              <p>Chaque utilisateur peut créer ses propres groupes à partir des profils déjà partagés avec lui. Ils ne sont visibles que par leur créateur et ne peuvent pas inclure son propre profil.</p>
+              <p>Pour les deux types de groupes, utilisez <strong>Modifier</strong> pour changer le nom ou la sélection de trolls, puis <strong>Enregistrer</strong>. Vous pouvez aussi définir un groupe comme favori ou le supprimer si vous avez les droits nécessaires.</p>
+              <p>Un utilisateur ne peut choisir qu&apos;un seul favori parmi l&apos;ensemble des groupes d&apos;accès, des groupes de chasse partagés et des groupes de chasse privés. Le favori sert de raccourci et ne donne pas davantage d&apos;accès aux profils.</p>
             </section>
 
             <section id="diplomatie">
@@ -130,7 +141,7 @@ export default async function HelpPage() {
               <ul>
                 <li>Ne communiquez ni votre mot de passe principal MountyHall ni votre mot de passe TrollIt.</li>
                 <li>Ne partagez les codes d&apos;invitation qu&apos;avec les utilisateurs autorisés.</li>
-                <li>Les positions ne sont pas exposées aux membres des groupes de partage.</li>
+                <li>La position d&apos;un troll partagé est visible uniquement par les membres des groupes auxquels son propriétaire a rendu le profil accessible.</li>
                 <li>Les relations diplomatiques personnalisées restent privées.</li>
                 <li>Les données visibles dépendent des profils récupérés, des groupes auxquels vous appartenez et des autorisations accordées par MountyHall.</li>
               </ul>

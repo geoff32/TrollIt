@@ -22,6 +22,9 @@ Le profil MountyHall récupéré à l'inscription est stocké dans les tables re
 `dbo.TrollProfileTalentLevels`, dans la même transaction que le compte. Les bonus et malus actifs
 sont récupérés indépendamment via `SP_Bonusmalus.php` et conservés dans
 `dbo.TrollProfileBonusMaluses` pour le profil partagé.
+Les données de situation du troll — position, DLA, fatigue, camouflage, invisibilité,
+intangibilité, actions programmées, glue, position à terre, course, lévitation et retraites —
+sont stockées dans les colonnes relationnelles de `dbo.TrollProfiles`.
 L'équipement est récupéré séparément via `SP_Equipement.php` et stocké sous forme relationnelle
 dans `dbo.TrollProfileEquipment`, avec sa date de récupération dans
 `dbo.TrollProfileEquipmentSnapshots`. Le schéma initial est défini directement dans
@@ -55,12 +58,16 @@ sont conservées dans `dbo.TrollProfiles`. Les groupes ont un propriétaire, des
 les rôles sont contrôlés par les procédures SQL. Les membres peuvent quitter un groupe ;
 le propriétaire doit transférer la propriété ou supprimer le groupe. Les codes d'invitation sont stockés sous
 forme de condensat pour validation et chiffrés pour permettre aux administrateurs et propriétaires de retrouver
-le lien tant qu'il est valide. Ils expirent après 24 heures ; les invitations existantes sont révoquées lors de
-la première mise à jour du schéma, car leur code ne peut pas être récupéré. Le script
-`schema/006-upgrade-troll-groups.sql` migre les groupes existants vers ce modèle.
+le lien tant qu'il est valide. Ils expirent après 24 heures. Chaque code reste
+valide pour plusieurs adhésions jusqu'à expiration ou révocation ; une nouvelle
+adhésion est ignorée si l'utilisateur appartient déjà au groupe. Seuls les
+administrateurs et propriétaires peuvent créer, lister ou révoquer une invitation.
 Les groupes d’accès définissent les droits de partage des profils. Les groupes de chasse partagés sont associés à
-un seul groupe d’accès et ne contiennent que ses membres ; seuls ses propriétaires et administrateurs les gèrent.
-Les groupes de chasse privés sont propres à leur créateur et contiennent les trolls dont il voit déjà le profil.
+un seul groupe d’accès. Ils contiennent uniquement les membres de ce groupe qui partagent actuellement leur
+profil ; tous les membres du groupe d’accès peuvent les voir, mais seuls ses propriétaires et administrateurs
+peuvent les modifier ou les supprimer. Les groupes de chasse privés sont propres à leur créateur, sont invisibles
+aux autres utilisateurs et contiennent les trolls dont le créateur voit déjà le profil, sans inclure son propre troll.
+Les groupes de chasse sont des filtres enregistrés sur les profils partagés et ne créent pas de nouvelles relations d’accès.
 Un favori unique par utilisateur peut désigner un groupe d’accès, un groupe de chasse partagé ou un groupe de chasse privé.
 La diplomatie personnalisée est stockée par utilisateur dans `dbo.TrollDiplomacy` et remplace
 atomiquement ses relations via `dbo.TrollDiplomacy_ReplaceForUser`. La diplomatie publique des

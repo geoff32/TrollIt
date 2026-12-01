@@ -19,6 +19,9 @@ l'équipe de MountyHall.
 - **Profil MountyHall** : caractéristiques, points de vie, fatigue, compétences,
   sorts, bonus/malus actifs, équipement, position, DLA et date de dernière
   récupération.
+- **État du troll** : affichage des situations actives (camouflage, invisibilité,
+  intangibilité, glue, position à terre, course ou lévitation) et des actions
+  programmées (contre-attaques, parades et retraites).
 - **Actualisation du profil** : récupération à la demande depuis les scripts
   publics ; les données sont conservées dans les tables relationnelles.
 - **Actualisation indépendante des bonus/malus** : le script `SP_Bonusmalus.php`
@@ -35,9 +38,16 @@ l'équipe de MountyHall.
   autour du troll, avec filtres, recherche et affichage des relations
   diplomatiques.
 - **Partage entre membres** : groupes avec code d'invitation, rôles membre,
-  administrateur et propriétaire, invitations, favoris et profils partagés.
+  administrateur et propriétaire, invitations de 24 heures, favoris et profils
+  partagés. Les administrateurs et propriétaires peuvent créer, consulter,
+  partager ou révoquer les invitations ; elles restent utilisables par plusieurs
+  personnes jusqu'à expiration ou révocation.
 - **Groupes de chasse** : groupes privés ou associés à un groupe de partage,
-  avec gestion des trolls inclus.
+  avec gestion des trolls inclus. Les groupes partagés sont liés à un groupe
+  d'accès et visibles par ses membres ; leur gestion est réservée aux
+  administrateurs et propriétaires. Les groupes privés sont visibles et
+  modifiables uniquement par leur créateur. Ils servent de filtres dans les
+  profils partagés et n'accordent aucun accès supplémentaire.
 - **Diplomatie** : lecture de la diplomatie publique des guildes et ajout de
   relations privées allié/ennemi pour des trolls ou des guildes. Une relation
   personnalisée prévaut sur celle de la guilde pour sa cible.
@@ -185,7 +195,8 @@ La base conserve notamment :
 - N'utilisez jamais votre mot de passe principal MountyHall dans TrollIt.
 - Utilisez uniquement le mot de passe restreint configuré pour autoriser les
   scripts publics.
-- Les positions ne sont pas exposées aux membres des groupes de partage.
+- Les positions des trolls partagés sont visibles uniquement dans les groupes
+  auxquels leur propriétaire les a rendus accessibles.
 - Les relations diplomatiques personnalisées sont privées.
 - Les données accessibles dépendent des scripts publics configurés et des
   autorisations accordées par MountyHall.
