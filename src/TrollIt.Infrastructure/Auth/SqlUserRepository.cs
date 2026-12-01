@@ -81,6 +81,26 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
         }
     }
 
+    public async Task<bool> UpdatePasswordAsync(
+        Guid userId,
+        string passwordHash,
+        string restrictedPasswordProtected,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        return await connection.QuerySingleAsync<bool>(
+            new CommandDefinition(
+                "dbo.Users_UpdatePassword",
+                new
+                {
+                    UserId = userId,
+                    PasswordHash = passwordHash,
+                    RestrictedPasswordProtected = restrictedPasswordProtected
+                },
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken));
+    }
+
     private SqlConnection CreateConnection()
     {
         var connectionString = configuration.GetConnectionString("trollit")

@@ -45,6 +45,7 @@ export default async function HelpPage() {
               <h2>Créer un compte et se connecter<span className="welcome-mark">.</span></h2>
               <p>Depuis l&apos;inscription, renseignez le numéro de votre troll, son mot de passe restreint MountyHall et un mot de passe TrollIt d&apos;au moins 12 caractères.</p>
               <p>Utilisez un mot de passe restreint dédié aux scripts publics, jamais votre mot de passe principal MountyHall. TrollIt vérifie les informations à l&apos;inscription avec le profil public du troll.</p>
+              <p>En cas d&apos;oubli du mot de passe TrollIt, utilisez le lien <strong>Mot de passe oublié ?</strong> sur la page de connexion. Le numéro de troll et son mot de passe restreint MountyHall permettent de choisir un nouveau mot de passe TrollIt. Après vérification auprès de MountyHall, le mot de passe restreint fourni remplace également celui enregistré dans TrollIt.</p>
               <p>La connexion utilise le numéro du troll et le mot de passe TrollIt. Cliquez sur <strong>Quitter</strong> dans la barre supérieure pour fermer la session.</p>
             </section>
 

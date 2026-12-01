@@ -45,6 +45,7 @@ button, input { font: inherit; }
 .primary-button:disabled { cursor: wait; opacity: .7; }
 .primary-button span { font-size: 19px; }
 .form-error { margin: -7px 0 0; color: #f0a29b; font-size: 12px; }
+.form-success { margin: -7px 0 0; color: #a7d18f; font-size: 12px; }
 .auth-switch { margin-top: 25px; color: #969d90; text-align: center; font-size: 12px; }
 .auth-switch a { color: var(--accent); font-weight: 600; }
 .legal-note { margin-top: 50px; color: #666d62; text-align: center; font-size: 10px; }

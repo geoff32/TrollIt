@@ -10,4 +10,9 @@ public interface IUserRepository
         string normalizedTrollNumber,
         TrollProfile profile,
         CancellationToken cancellationToken);
+    Task<bool> UpdatePasswordAsync(
+        Guid userId,
+        string passwordHash,
+        string restrictedPasswordProtected,
+        CancellationToken cancellationToken);
 }

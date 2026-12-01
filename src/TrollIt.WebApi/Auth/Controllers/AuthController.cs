@@ -38,6 +38,11 @@ public sealed class AuthController(
         RegisterRequest request,
         CancellationToken cancellationToken)
     {
+        if (!string.Equals(request.Password, request.PasswordConfirmation, StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Les mots de passe ne correspondent pas." });
+        }
+
         var trollNumber = request.TrollNumber.Trim();
         TrollProfile profile;
         try
@@ -99,6 +104,62 @@ public sealed class AuthController(
 
         await SignInAsync(user);
         return Ok(ToAuthenticatedUser(user));
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(
+        ResetPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!string.Equals(request.NewPassword, request.PasswordConfirmation, StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Les mots de passe ne correspondent pas." });
+        }
+
+        var trollNumber = request.TrollNumber.Trim();
+        try
+        {
+            await trollProfiles.GetProfileAsync(
+                trollNumber,
+                request.RestrictedPassword,
+                cancellationToken);
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            return Unauthorized(new
+            {
+                message = "Vérifiez le numéro de troll, le mot de passe restreint MountyHall et l’existence du compte TrollIt."
+            });
+        }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
+        }
+
+        var user = await users.FindByTrollNumberAsync(trollNumber, cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized(new
+            {
+                message = "Vérifiez le numéro de troll, le mot de passe restreint MountyHall et l’existence du compte TrollIt."
+            });
+        }
+
+        var passwordHash = passwordHasher.HashPassword(user, request.NewPassword);
+        var restrictedPasswordProtected = restrictedPasswordProtector.Protect(request.RestrictedPassword);
+        if (!await users.UpdatePasswordAsync(
+                user.Id,
+                passwordHash,
+                restrictedPasswordProtected,
+                cancellationToken))
+        {
+            return Unauthorized(new
+            {
+                message = "Vérifiez le numéro de troll, le mot de passe restreint MountyHall et l’existence du compte TrollIt."
+            });
+        }
+
+        return Ok(new { message = "Le mot de passe TrollIt a été réinitialisé." });
     }
 
     [Authorize]

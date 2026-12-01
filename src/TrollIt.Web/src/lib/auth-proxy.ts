@@ -10,6 +10,7 @@ export async function proxyAuth(
   action:
     | "register"
     | "login"
+    | "reset-password"
     | "me"
     | "logout"
     | "diplomacy"

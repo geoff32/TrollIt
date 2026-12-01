@@ -30,6 +30,7 @@ export default async function LoginPage({
           <h2>Reprendre la piste</h2>
           <p className="muted">Connectez-vous avec votre numéro de troll et votre mot de passe TrollIt.</p>
           <AuthForm mode="login" redirectTo={redirectTo} />
+          <p className="auth-switch"><Link href="/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
           <p className="auth-switch">Pas encore de compte ? <Link href={redirectTo === "/" ? "/inscription" : `/inscription?returnTo=${encodeURIComponent(redirectTo)}`}>Créer mon compte</Link></p>
           <p className="legal-note">TrollIt est un outil communautaire indépendant, non affilié à MountyHall.</p>
         </div>

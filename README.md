@@ -43,6 +43,9 @@ l'équipe de MountyHall.
   personnalisée prévaut sur celle de la guilde pour sa cible.
 - **Gestion de session** : authentification par cookie sécurisé, avec expiration
   glissante.
+- **Mot de passe oublié** : réinitialisation du mot de passe TrollIt après
+  vérification du numéro de troll et de son mot de passe restreint MountyHall,
+  qui est également mis à jour dans TrollIt après validation.
 
 ## Architecture
 
