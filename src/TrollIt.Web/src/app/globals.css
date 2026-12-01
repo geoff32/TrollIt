@@ -290,7 +290,7 @@ button, input { font: inherit; }
 .hunting-group-card h3 { margin: 0 0 4px; font: 700 14px "Manrope", sans-serif; }
 .hunting-group-trolls { margin: 10px 0 0; color: #a5aa9d; font-size: 11px; }
 .hunting-group-editor { margin-top: 14px; padding-top: 12px; border-top: 1px solid #2b3128; }
-.shared-troll-search-toggle-row { display: flex; justify-content: flex-end; margin-top: 16px; }
+.shared-troll-search-toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
 .shared-troll-search-toggle { display: inline-flex; align-items: center; gap: 9px; padding: 8px 11px; border: 1px solid #30372b; border-radius: 5px; background: #1d231a; color: #c4cbb9; font-size: 11px; font-weight: 600; cursor: pointer; }
 .shared-troll-search-toggle:hover, .shared-troll-search-toggle:focus-visible { border-color: #536a3f; color: var(--accent); }
 .shared-troll-search-toggle:focus-visible { outline: 2px solid #9dbb68; outline-offset: 2px; }
@@ -322,12 +322,20 @@ button, input { font: inherit; }
 .shared-troll-back-links { display: flex; gap: 18px; margin-top: 16px; font-size: 11px; }
 .shared-troll-back-links a { color: var(--accent); text-decoration: none; }
 .shared-troll-back-links a:hover, .shared-troll-back-links a:focus-visible { text-decoration: underline; }
-.shared-troll-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 22px; }
-.shared-troll-card { min-width: 0; padding: 17px; border: 1px solid #2b3128; border-radius: 6px; background: #131611; }
+.shared-troll-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 18px; }
+.shared-troll-list--list { grid-template-columns: minmax(0, 1fr); }
+.shared-troll-card { min-width: 0; padding: 10px; border: 1px solid #2b3128; border-radius: 6px; background: #131611; }
 .shared-troll-details { flex: 1; min-width: 0; }
-.shared-troll-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; }
-.shared-troll-card h3 { min-width: 0; margin: 0; font: 600 15px "Manrope", sans-serif; }
-.action-points-badge { flex: 0 0 auto; padding: 5px 8px; border: 1px solid #536a3f; border-radius: 999px; background: #1d2817; color: var(--accent); font-size: 12px; font-weight: 700; }
+.shared-troll-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; width: 100%; }
+.shared-troll-card h3 { min-width: 0; margin: 0; font: 600 14px "Manrope", sans-serif; }
+.action-points-badge { flex: 0 0 auto; padding: 5px 8px; border: 1px solid #42483d; border-radius: 999px; background: #20231d; color: #a5aa9d; font-size: 12px; font-weight: 700; }
+.action-points-badge--available { border-color: #536a3f; background: #1d2817; color: var(--accent); }
+.shared-troll-action { display: grid; justify-items: end; gap: 2px; min-width: 0; align-self: center; }
+.shared-troll-action-primary { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-width: 0; }
+.shared-troll-action-primary .action-points-badge { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.shared-troll-dla-block { display: grid; align-content: center; gap: 2px; }
+.shared-troll-dla { color: #c4cbb9; font-size: 10px; white-space: nowrap; }
+.shared-troll-card .shared-troll-estimated-dla { margin: 0; color: #899184; font-size: 9px; white-space: nowrap; }
 .shared-troll-tag { position: relative; flex: 0 0 auto; padding: 4px 8px; border: 1px solid #3a4433; border-radius: 999px; background: #1d231a; color: #c4cbb9; font-size: 12px; line-height: 1.2; cursor: help; }
 .shared-troll-tag::after { position: absolute; z-index: 3; top: calc(100% + 7px); left: 0; width: max-content; max-width: 220px; padding: 6px 8px; transform: translateY(-2px); border: 1px solid #45523a; border-radius: 4px; background: #242d1f; color: #e9ebdf; content: attr(data-tooltip); font-size: 10px; line-height: 1.3; opacity: 0; pointer-events: none; transition: opacity .12s ease, transform .12s ease; visibility: hidden; }
 .shared-troll-tag:hover::after, .shared-troll-tag:focus-visible::after { transform: translateY(0); opacity: 1; visibility: visible; }
@@ -342,7 +350,70 @@ button, input { font: inherit; }
 .shared-troll-card p { margin: 4px 0 0; color: #9da494; font-size: 12px; overflow-wrap: anywhere; }
 .shared-troll-card .shared-troll-meta { color: #d6dacd; font-size: 12px; }
 .shared-troll-card .shared-troll-estimated-dla { color: #899184; font-size: 11px; }
-.shared-troll-health { display: grid; gap: 6px; margin-top: 11px; color: #d6dacd; font-size: 12px; }
+.shared-troll-health { display: grid; gap: 4px; margin-top: 8px; color: #d6dacd; font-size: 11px; }
+.shared-troll-health .health-bar-tooltip { display: grid; gap: 4px; }
+.shared-troll-health-value { color: #c4cbb9; font-size: 10px; text-align: right; }
+.shared-troll-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; margin: 9px 0 0; }
+.shared-troll-stats > div { min-width: 0; }
+.shared-troll-stats dt { color: #899184; font-size: 9px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.shared-troll-stats dd { margin: 1px 0 0; color: #d6dacd; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+.shared-troll-stats dd small { color: #899184; font-size: 9px; }
+.shared-troll-stats dd .shared-troll-stats-estimated-dla { display: block; margin-top: 2px; }
+.shared-troll-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; }
+.shared-troll-card-footer p { min-width: 0; margin: 0; }
+.shared-troll-card-footer .shared-troll-updated { text-align: right; }
+.shared-troll-groups { color: #899184 !important; font-size: 10px !important; }
+.shared-troll-groups-info { position: relative; display: inline-grid; flex: 0 0 auto; place-items: center; width: 22px; height: 22px; padding: 3px; border: 1px solid #3a4433; border-radius: 50%; background: #1d231a; color: #aeb8a4; cursor: help; }
+.shared-troll-groups-info svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+.shared-troll-groups-info::after { position: absolute; z-index: 4; right: 0; bottom: calc(100% + 6px); width: max-content; max-width: min(280px, 75vw); padding: 6px 8px; border: 1px solid #45523a; border-radius: 4px; background: #242d1f; color: #e9ebdf; content: attr(data-tooltip); font-size: 10px; line-height: 1.4; opacity: 0; pointer-events: none; visibility: hidden; }
+.shared-troll-groups-info:hover::after, .shared-troll-groups-info:focus-visible::after { opacity: 1; visibility: visible; }
+.shared-troll-groups-info:focus-visible { outline: 2px solid #9dbb68; outline-offset: 2px; }
+.shared-troll-card .profile-refresh { margin-top: 7px; }
+.shared-troll-card .profile-refresh-button { padding: 5px 8px; font-size: 10px; }
+.shared-troll-list--list .shared-troll-details { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.2fr) minmax(90px, .7fr) minmax(0, 1.8fr) 30px auto; grid-template-areas: "identity action health stats footer refresh"; align-items: center; gap: 10px; }
+.shared-troll-list--list .shared-troll-identity { display: flex; flex-direction: column; justify-content: center; grid-area: identity; min-width: 0; }
+.shared-troll-list--list .shared-troll-details > * { min-width: 0; }
+.shared-troll-list--list .shared-troll-heading { display: flex; align-items: center; gap: 8px; }
+.shared-troll-list--list .shared-troll-heading > .shared-troll-tag { flex: 0 0 auto; }
+.shared-troll-list--list .shared-troll-heading h3 { flex: 1 1 auto; }
+.shared-troll-list--list .shared-troll-action { grid-area: action; justify-self: center; align-self: center; }
+.shared-troll-list--list .shared-troll-action-primary { justify-content: center; }
+.shared-troll-list--list .shared-troll-heading h3 { overflow-wrap: anywhere; }
+.shared-troll-card .shared-troll-list-updated { margin: 3px 0 0; color: #899184; font-size: 10px; }
+.shared-troll-list--list .shared-troll-estimated-dla { font-size: 10px; }
+.shared-troll-list--list .shared-troll-health { grid-area: health; min-width: 0; margin-top: 0; }
+.shared-troll-list--list .shared-troll-stats { grid-area: stats; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+.shared-troll-list--list .shared-troll-card-footer { grid-area: footer; display: grid; align-content: center; margin-top: 0; }
+.shared-troll-list--list .profile-refresh { grid-area: refresh; margin-top: 0; }
+.shared-troll-list--list .shared-troll-card { container-type: inline-size; }
+.shared-troll-expand { display: none; }
+@container (max-width: 1000px) {
+  .shared-troll-list--list .shared-troll-details { grid-template-columns: minmax(0, 1fr) minmax(210px, auto); grid-template-areas: "identity action" "health health" "stats stats" "footer refresh"; }
+}
+@container (max-width: 850px) {
+  .shared-troll-list--list .shared-troll-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 600px) {
+  .shared-troll-list--list .shared-troll-details { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "action" "health" "stats" "footer" "refresh"; }
+  .shared-troll-list--list .shared-troll-action { justify-self: start; }
+  .shared-troll-list--list .shared-troll-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shared-troll-list--list .shared-troll-card-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@container (max-width: 440px) {
+  .shared-troll-list--list .shared-troll-details { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "identity action" "health stats"; }
+  .shared-troll-list--list .shared-troll-health { display: grid; grid-area: health; align-self: center; }
+  .shared-troll-list--list .shared-troll-card:not(.shared-troll-card--list-expanded) .shared-troll-card-footer,
+  .shared-troll-list--list .shared-troll-card:not(.shared-troll-card--list-expanded) .shared-troll-details > .profile-refresh,
+  .shared-troll-list--list .shared-troll-card:not(.shared-troll-card--list-expanded) .shared-troll-list-updated,
+  .shared-troll-list--list .shared-troll-card:not(.shared-troll-card--list-expanded) .shared-troll-dla-block { display: none; }
+  .shared-troll-list--list .shared-troll-card:not(.shared-troll-card--list-expanded) .shared-troll-expand { display: inline-flex; width: fit-content; margin-top: 3px; padding: 2px 6px; border: 1px solid #3a4433; border-radius: 4px; background: #1d231a; color: #aeb8a4; font-size: 9px; cursor: pointer; }
+  .shared-troll-list--list .shared-troll-card--list-expanded .shared-troll-details { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "action" "health" "stats" "footer" "refresh"; }
+  .shared-troll-list--list .shared-troll-card--list-expanded .shared-troll-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shared-troll-list--list .shared-troll-card--list-expanded .shared-troll-action { justify-self: start; }
+  .shared-troll-list--list .shared-troll-card--list-expanded .shared-troll-expand { display: inline-flex; width: fit-content; margin-top: 3px; padding: 2px 6px; border: 1px solid #3a4433; border-radius: 4px; background: #1d231a; color: #aeb8a4; font-size: 9px; cursor: pointer; }
+  .shared-troll-list--list .shared-troll-stats { grid-area: stats; grid-template-columns: 1fr; margin-top: 5px; }
+  .shared-troll-list--list .shared-troll-card:not(.shared-troll-card--list-expanded) .shared-troll-stats > div:not(:first-child) { display: none; }
+}
 .dashboard-footer { margin-top: 28px; color: #656d61; text-align: center; font-size: 10px; }
 .help-page-content { max-width: 1120px; }
 .help-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; align-items: start; }
@@ -481,6 +552,7 @@ button, input { font: inherit; }
 .troll-map-caption { margin: 9px 0 0; color: #899184; font-size: 10px; }
 
 @media (max-width: 760px) {
+  .shared-troll-search-toggle-row { flex-wrap: wrap; }
   .help-layout { grid-template-columns: 1fr; }
   .help-nav { position: static; }
   .help-nav nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }

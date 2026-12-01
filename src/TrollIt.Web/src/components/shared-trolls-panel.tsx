@@ -25,6 +25,8 @@ interface SharedTroll {
   position?: SharedGroupProfile["position"];
   currentHealth: number;
   maximumHealth: number;
+  concentration: number;
+  exhaustion: { value: number; bonusMalus: number };
   groups: string[];
   groupIds: string[];
 }
@@ -40,6 +42,15 @@ function normalizeDurationInput(value: string, maximum: number) {
   return Number.isFinite(duration)
     ? String(Math.min(maximum, Math.max(0, Math.floor(duration))))
     : "";
+}
+
+function formatDlaDate(date: Date) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 
 export default function SharedTrollsPanel({
@@ -61,6 +72,7 @@ export default function SharedTrollsPanel({
   const [filterAvailability, setFilterAvailability] = useState(false);
   const [availabilityHours, setAvailabilityHours] = useState("");
   const [availabilityMinutes, setAvailabilityMinutes] = useState("");
+  const [expandedListTrolls, setExpandedListTrolls] = useState<Set<string>>(() => new Set());
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -119,6 +131,10 @@ export default function SharedTrollsPanel({
               maximumHealth: profile.characteristics.maximumHealth.value +
                 profile.characteristics.maximumHealth.bonusMalus +
                 profile.characteristics.maximumHealth.magicalBonusMalus,
+              concentration: profile.characteristics.concentration.value +
+                profile.characteristics.concentration.bonusMalus +
+                profile.characteristics.concentration.magicalBonusMalus,
+              exhaustion: profile.exhaustion,
               groups: [],
               groupIds: [],
             };
@@ -314,7 +330,7 @@ export default function SharedTrollsPanel({
           {filteredTrolls.length === 0 ? (
             <p className="muted">Aucun troll ne correspond à ces critères.</p>
           ) : (
-        <div className="shared-troll-list">
+        <div className="shared-troll-list shared-troll-list--list">
           {filteredTrolls.map((troll) => {
             const healthPercentage = troll.maximumHealth > 0
               ? Math.max(0, Math.min(100, (troll.currentHealth / troll.maximumHealth) * 100))
@@ -330,11 +346,19 @@ export default function SharedTrollsPanel({
               Number.isFinite(troll.turnDurationMinutes) && troll.turnDurationMinutes > 0
               ? new Date((troll.dla + troll.turnDurationMinutes * 60) * 1000)
               : null;
+            const hasPassedDla = Number.isFinite(troll.dla) && troll.dla > 0 &&
+              troll.dla * 1000 <= Date.now();
+            const actionAvailable = troll.actionPoints > 0 || hasPassedDla;
+            const listDetailsExpanded = expandedListTrolls.has(troll.userId);
 
             return (
-              <article className="shared-troll-card" key={troll.userId}>
+              <article
+                className={`shared-troll-card${listDetailsExpanded ? " shared-troll-card--list-expanded" : ""}`}
+                key={troll.userId}
+              >
                 <div className="shared-troll-details">
-                  <div className="shared-troll-heading">
+                  <div className="shared-troll-identity">
+                    <div className="shared-troll-heading">
                     <span
                       className="shared-troll-tag"
                       data-race={troll.shortRaceName}
@@ -348,9 +372,43 @@ export default function SharedTrollsPanel({
                       <Link className="shared-troll-link" href={`/trolls/${troll.trollId}`}>{troll.name}</Link>
                       <small className="shared-troll-number">· {troll.trollId}</small>
                     </h3>
-                    <span className="action-points-badge" aria-label={`${troll.actionPoints} PA restants`}>
-                      {troll.actionPoints} PA
-                    </span>
+                    </div>
+                    <p className="shared-troll-list-updated">
+                      Mis à jour : {formatProfileRetrievedAt(troll.retrievedAt)}
+                    </p>
+                    <button
+                        type="button"
+                        className="shared-troll-expand"
+                        aria-expanded={listDetailsExpanded}
+                        onClick={() => setExpandedListTrolls((current) => {
+                          const next = new Set(current);
+                          if (next.has(troll.userId)) next.delete(troll.userId);
+                          else next.add(troll.userId);
+                          return next;
+                        })}
+                      >
+                        {listDetailsExpanded ? "Réduire" : "Plus d’infos"}
+                    </button>
+                  </div>
+                  <div className="shared-troll-action">
+                      <div className="shared-troll-action-primary">
+                        <span
+                          className={`action-points-badge${actionAvailable ? " action-points-badge--available" : ""}`}
+                          aria-label={`${troll.actionPoints} PA restants`}
+                        >
+                          {troll.actionPoints} PA
+                        </span>
+                        <span className="shared-troll-dla-block">
+                          <span className="shared-troll-dla">
+                            Fin DLA {Number.isFinite(troll.dla) && troll.dla > 0
+                              ? formatDlaDate(new Date(troll.dla * 1000))
+                              : "indisponible"}
+                          </span>
+                          <span className="shared-troll-estimated-dla">
+                            Estimée {estimatedNextDla ? formatDlaDate(estimatedNextDla) : "indisponible"}
+                          </span>
+                        </span>
+                      </div>
                   </div>
                   <div className="shared-troll-health">
                     <div
@@ -359,6 +417,9 @@ export default function SharedTrollsPanel({
                       aria-label={`${Math.round(troll.currentHealth)} points de vie sur ${Math.round(troll.maximumHealth)} pour ${troll.name}`}
                       tabIndex={0}
                     >
+                      <span className="shared-troll-health-value">
+                        {Math.round(troll.currentHealth)} / {Math.round(troll.maximumHealth)} PV
+                      </span>
                       <div
                         className={`health-bar health-bar--${healthTone}`}
                         role="progressbar"
@@ -371,40 +432,33 @@ export default function SharedTrollsPanel({
                       </div>
                     </div>
                   </div>
-                  {Number.isFinite(troll.dla) && troll.dla > 0 && (
-                    <p className="shared-troll-meta">
-                      DLA : {new Intl.DateTimeFormat("fr-FR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }).format(new Date(troll.dla * 1000))}
-                    </p>
-                  )}
-                  {estimatedNextDla && (
-                    <p className="shared-troll-estimated-dla">
-                      DLA suivante estimée : {new Intl.DateTimeFormat("fr-FR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }).format(estimatedNextDla)}
-                    </p>
-                  )}
-                  <p className="shared-troll-meta">
-                    {troll.position
-                      ? `Position ${troll.position.x}, ${troll.position.y}, ${troll.position.n}`
-                      : "Position indisponible"}
-                  </p>
-                  <p className="shared-troll-meta">
-                    Actualisé le {formatProfileRetrievedAt(troll.retrievedAt)}
-                  </p>
-                  <p>
-                    {troll.groups.length === 1 ? "Groupe" : "Groupes"} : {troll.groups.join(", ")}
-                  </p>
-                  <Link className="shared-troll-detail-link" href={`/trolls/${troll.trollId}`}>
-                    Voir le détail du profil
-                  </Link>
+                  <dl className="shared-troll-stats">
+                    <div>
+                      <dt>Position</dt>
+                      <dd>{troll.position ? `${troll.position.x}, ${troll.position.y}, ${troll.position.n}` : "Indisponible"}</dd>
+                    </div>
+                    <div>
+                      <dt>Concentration</dt>
+                      <dd>{Math.round(Math.max(0, Math.min(100, troll.concentration)))} %</dd>
+                    </div>
+                    <div>
+                      <dt>Fatigue</dt>
+                      <dd>{troll.exhaustion.value} <small>{troll.exhaustion.bonusMalus >= 0 ? "+" : ""}{troll.exhaustion.bonusMalus} BM</small></dd>
+                    </div>
+                  </dl>
+                  <div className="shared-troll-card-footer">
+                    <button
+                      type="button"
+                      className="shared-troll-groups-info"
+                      data-tooltip={`Groupes : ${troll.groups.join(", ")}`}
+                      aria-label={`Groupes auxquels appartient ${troll.name} : ${troll.groups.join(", ")}`}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 16 16">
+                        <circle cx="8" cy="8" r="6.25" />
+                        <path d="M8 7v4M8 4.75h.01" />
+                      </svg>
+                    </button>
+                  </div>
                   <RefreshTrollProfileButton trollId={troll.trollId} onRefreshed={reloadSharedTrolls} />
                 </div>
               </article>
