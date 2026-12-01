@@ -87,11 +87,11 @@ export default function ScriptCallUsagePanel({
   }
 
   return (
-    <details className="script-call-usage profile-section profile-section-details">
-      <summary className="profile-section-summary">
-        <span className="eyebrow">COMPTEURS · SCRIPTS</span>
-        <span className="muted profile-section-description">Appels effectués au cours des dernières 24 heures glissantes.</span>
-      </summary>
+    <section className="script-call-usage profile-section profile-section-details">
+      <div className="script-call-usage-heading">
+        <h3>COMPTEURS · SCRIPTS</h3>
+        <p className="muted">Appels effectués au cours des dernières 24 heures glissantes.</p>
+      </div>
       {loading ? <p className="muted" role="status">Chargement des compteurs…</p> : null}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
@@ -137,6 +137,6 @@ export default function ScriptCallUsagePanel({
           {message ? <p className="profile-refresh-message" role="status">{message}</p> : null}
         </form>
       ) : null}
-    </details>
+    </section>
   );
 }
