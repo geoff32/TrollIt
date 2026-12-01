@@ -1,0 +1,145 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import type { TrollScriptCallUsage } from "@/lib/current-user";
+
+type LimitField = keyof TrollScriptCallUsage["limits"];
+
+const categories = [
+  { key: "dynamic", label: "Scripts dynamiques", limitField: "dynamicLimit", defaultLimit: 24 },
+  { key: "static", label: "Scripts statiques", limitField: "staticLimit", defaultLimit: 10 },
+  { key: "counters", label: "Compteurs d’appels", limitField: "counterLimit", defaultLimit: 4 },
+] as const;
+
+async function responseError(response: Response) {
+  const result = await response.json().catch(() => null);
+  return result?.message ?? "Une erreur est survenue. Veuillez réessayer.";
+}
+
+export default function ScriptCallUsagePanel({
+  editable = false,
+  trollId,
+}: {
+  editable?: boolean;
+  trollId?: number;
+}) {
+  const [usage, setUsage] = useState<TrollScriptCallUsage | null>(null);
+  const [limits, setLimits] = useState<TrollScriptCallUsage["limits"]>({
+    dynamicLimit: 24,
+    staticLimit: 10,
+    counterLimit: 4,
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const url = trollId === undefined
+      ? "/api/auth/script-calls"
+      : `/api/auth/script-calls/${trollId}`;
+    void fetch(url, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(await responseError(response));
+        return (await response.json()) as TrollScriptCallUsage;
+      })
+      .then((result) => {
+        if (!active) return;
+        setUsage(result);
+        setLimits(result.limits);
+      })
+      .catch((loadError: unknown) => {
+        if (active) {
+          setError(loadError instanceof Error ? loadError.message : "Impossible de charger les compteurs.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [trollId]);
+
+  async function saveLimits(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/auth/script-calls", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(limits),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      const result = (await response.json()) as TrollScriptCallUsage;
+      setUsage(result);
+      setLimits(result.limits);
+      setMessage("Les limites de votre profil ont été enregistrées.");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Impossible d’enregistrer les limites.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="script-call-usage" aria-labelledby="script-call-usage-heading">
+      <div className="script-call-usage-heading">
+        <div>
+          <h3 id="script-call-usage-heading">Scripts publics MountyHall</h3>
+          <p>Appels effectués au cours des dernières 24 heures glissantes.</p>
+        </div>
+      </div>
+
+      {loading ? <p className="muted" role="status">Chargement des compteurs…</p> : null}
+      {error ? <p className="form-error" role="alert">{error}</p> : null}
+
+      {usage ? (
+        <div className="script-call-usage-grid">
+          {categories.map(({ key, label }) => (
+            <article className="script-call-usage-card" key={key}>
+              <span>{label}</span>
+              <strong>{usage[key].callsLast24Hours} <small>/ {usage[key].limit}</small></strong>
+            </article>
+          ))}
+        </div>
+      ) : null}
+
+      {editable ? (
+        <form className="script-call-limits-form" onSubmit={saveLimits}>
+          <p className="muted">
+            Les limites par défaut suivent la documentation MountyHall : 24 appels dynamiques,
+            10 statiques et 4 compteurs par 24 heures. Vous pouvez les réduire.
+          </p>
+          <div className="script-call-limit-fields">
+            {categories.map(({ key, label, limitField, defaultLimit }) => (
+              <label key={key}>
+                {label} (maximum {defaultLimit})
+                <input
+                  type="number"
+                  min={0}
+                  max={defaultLimit}
+                  step={1}
+                  required
+                  value={limits[limitField]}
+                  onChange={(event) => {
+                    const value = Number(event.currentTarget.value);
+                    setLimits((current) => ({ ...current, [limitField]: value }));
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+          <button className="profile-refresh-button" type="submit" disabled={saving || loading || !usage}>
+            {saving ? "Enregistrement…" : "Enregistrer les limites"}
+          </button>
+          {message ? <p className="profile-refresh-message" role="status">{message}</p> : null}
+        </form>
+      ) : null}
+    </section>
+  );
+}

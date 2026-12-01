@@ -21,6 +21,12 @@ Le profil MountyHall récupéré à l'inscription est stocké dans les tables re
 `dbo.TrollProfiles`, `dbo.TrollProfileCharacteristics`, `dbo.TrollProfileTalents` et
 `dbo.TrollProfileTalentLevels`, dans la même transaction que le compte. Les appels aux scripts
 MountyHall sont comptabilisés par troll et par nom de script dans `dbo.TrollScriptCalls`.
+Chaque appel est également horodaté dans `dbo.TrollScriptCallEvents` pour appliquer et
+afficher les limites officielles glissantes sur 24 heures : 24 appels dynamiques, 10 statiques
+et 4 appels à `SP_Appels` par troll. Les plafonds personnalisés sont conservés dans
+`dbo.TrollScriptCallLimits` et ne peuvent pas dépasser ces valeurs. Les compteurs historiques
+de `TrollScriptCalls` n'ayant pas d'horodatage, le suivi des fenêtres de 24 heures commence à
+la création de `TrollScriptCallEvents`.
 Une actualisation met à jour le profil et ses caractéristiques/talents dans une transaction,
 via `dbo.TrollProfiles_Refresh`. La date de dernière récupération est conservée dans
 `dbo.TrollProfiles.RetrievedAt` et migrée par `schema/008-add-troll-profile-retrieved-at.sql`.

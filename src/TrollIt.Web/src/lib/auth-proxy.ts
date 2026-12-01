@@ -14,6 +14,8 @@ export async function proxyAuth(
     | "logout"
     | "diplomacy"
     | "profile/refresh"
+    | "script-calls"
+    | `script-calls/${string}`
     | "guilds"
     | "view"
     | "view/refresh"

@@ -20,6 +20,11 @@ l'équipe de MountyHall.
   sorts, position et date de dernière récupération.
 - **Actualisation du profil** : récupération à la demande depuis les scripts
   publics ; le résultat brut JSON est conservé avec les données structurées.
+- **Compteurs des scripts publics** : consommation par catégorie sur les
+  dernières 24 heures, affichée dans le profil personnel et les profils partagés.
+  Chaque utilisateur peut réduire les limites de son troll sous les plafonds
+  MountyHall (24 dynamiques, 10 statiques et 4 appels à `SP_Appels`) ; les appels
+  sont refusés lorsque la limite de la catégorie est atteinte.
 - **Vue tactique** : carte des trolls, monstres, trésors, lieux et champignons
   autour du troll, avec filtres, recherche et affichage des relations
   diplomatiques.
@@ -160,6 +165,8 @@ La base conserve notamment :
 - les mots de passe restreints chiffrés ;
 - les profils JSON et leurs caractéristiques structurées ;
 - les vues tactiques ;
+- les événements d'appels aux scripts publics horodatés et les limites configurées
+  par troll ;
 - les groupes, invitations, membres, favoris et groupes de chasse ;
 - les relations diplomatiques personnelles.
 

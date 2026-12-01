@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -24,6 +25,7 @@ public sealed class AuthController(
     ITrollViewRepository trollViewRepository,
     ITrollDiplomacyRepository trollDiplomacyRepository,
     ITrollProfileRepository trollProfileRepository,
+    ITrollScriptCallCounter scriptCallCounter,
     IPasswordHasher<UserRecord> passwordHasher,
     IDataProtectionProvider dataProtectionProvider,
     PublicTrollDirectory publicTrollDirectory) : ControllerBase
@@ -51,6 +53,10 @@ public sealed class AuthController(
             {
                 message = "Numéro de troll ou mot de passe restreint MountyHall incorrect."
             });
+        }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
         }
 
         var user = new UserRecord(
@@ -126,6 +132,63 @@ public sealed class AuthController(
     }
 
     [Authorize]
+    [HttpGet("script-calls")]
+    public async Task<IActionResult> ScriptCalls(CancellationToken cancellationToken)
+    {
+        var trollNumber = User.FindFirstValue("troll_number");
+        return trollNumber is null
+            ? Unauthorized()
+            : Ok(await scriptCallCounter.GetUsageAsync(trollNumber, cancellationToken));
+    }
+
+    [Authorize]
+    [HttpGet("script-calls/{trollId:int}")]
+    public async Task<IActionResult> SharedScriptCalls(int trollId, CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(id, out var viewerUserId))
+        {
+            return Unauthorized();
+        }
+
+        var sharedProfile = await FindSharedProfileAsync(trollId, viewerUserId, cancellationToken);
+        if (sharedProfile is null)
+        {
+            return NotFound(new { message = "Ce troll ne partage pas son profil avec vos groupes." });
+        }
+
+        var profileOwner = await users.FindByTrollNumberAsync(
+            trollId.ToString(CultureInfo.InvariantCulture),
+            cancellationToken);
+        if (profileOwner is null || profileOwner.Id != sharedProfile.UserId)
+        {
+            return NotFound(new { message = "Ce profil n’est plus disponible." });
+        }
+
+        return Ok(await scriptCallCounter.GetUsageAsync(profileOwner.TrollNumber, cancellationToken));
+    }
+
+    [Authorize]
+    [HttpPut("script-calls")]
+    public async Task<IActionResult> UpdateScriptCallLimits(
+        UpdateTrollScriptCallLimitsRequest request,
+        CancellationToken cancellationToken)
+    {
+        var trollNumber = User.FindFirstValue("troll_number");
+        if (trollNumber is null)
+        {
+            return Unauthorized();
+        }
+
+        var limits = new TrollScriptCallLimits(
+            request.DynamicLimit,
+            request.StaticLimit,
+            request.CounterLimit);
+        await scriptCallCounter.SetLimitsAsync(trollNumber, limits, cancellationToken);
+        return Ok(await scriptCallCounter.GetUsageAsync(trollNumber, cancellationToken));
+    }
+
+    [Authorize]
     [HttpPost("profile/refresh")]
     public async Task<IActionResult> RefreshProfile(
         RefreshProfileRequest request,
@@ -183,6 +246,10 @@ public sealed class AuthController(
             {
                 message = "Le mot de passe restreint MountyHall enregistré n’est plus valide."
             });
+        }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
         }
 
         await trollProfileRepository.SaveAsync(profileOwner.Id, refreshedProfile, cancellationToken);
@@ -253,6 +320,10 @@ public sealed class AuthController(
             {
                 message = "Le mot de passe restreint MountyHall enregistré n’est plus valide."
             });
+        }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
         }
     }
 
@@ -327,6 +398,10 @@ public sealed class AuthController(
                 message = "Le mot de passe restreint MountyHall enregistré n’est plus valide."
             });
         }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
+        }
     }
 
     [Authorize]
@@ -354,6 +429,21 @@ public sealed class AuthController(
     private static AuthenticatedUser ToAuthenticatedUser(UserRecord user) =>
         new(user.Id, user.TrollNumber, user.DisplayName);
 
+    private IActionResult TooManyRequests(TrollScriptCallLimitExceededException exception)
+    {
+        var category = exception.Category switch
+        {
+            TrollScriptCallCategory.Dynamic => "dynamiques",
+            TrollScriptCallCategory.Static => "statiques",
+            TrollScriptCallCategory.Counters => "compteurs d’appels",
+            _ => throw new ArgumentOutOfRangeException(nameof(exception))
+        };
+        return StatusCode(StatusCodes.Status429TooManyRequests, new
+        {
+            message = $"La limite d’appels aux scripts publics MountyHall pour la catégorie {category} est atteinte. Réessayez lorsque des appels auront quitté la fenêtre des dernières 24 heures."
+        });
+    }
+
     private static int? ParseTrollId(string? trollNumber) =>
         int.TryParse(trollNumber, NumberStyles.Integer, CultureInfo.InvariantCulture, out var trollId)
             ? trollId
@@ -380,3 +470,8 @@ public sealed class AuthController(
 }
 
 public sealed record RefreshProfileRequest(int? TrollId);
+
+public sealed record UpdateTrollScriptCallLimitsRequest(
+    [param: Range(0, 24)] int DynamicLimit,
+    [param: Range(0, 10)] int StaticLimit,
+    [param: Range(0, 4)] int CounterLimit);

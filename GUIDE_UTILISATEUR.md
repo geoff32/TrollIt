@@ -32,10 +32,31 @@ La page d'accueil affiche :
 - le nom, le numéro, la race, le niveau et la position du troll ;
 - les points de vie, la fatigue et la date de dernière actualisation ;
 - les caractéristiques, talents, compétences et sorts du profil ;
+- les appels aux scripts publics MountyHall des dernières 24 heures, répartis
+  entre scripts dynamiques, statiques et compteur d'appels ;
 - une vue tactique autour du troll.
 
 Le bouton d'actualisation du profil récupère les données depuis les scripts
 publics MountyHall. L'ancien profil reste disponible si la récupération échoue.
+
+Depuis `Profil`, consultez ces compteurs pour votre troll et définissez, si vous le
+souhaitez, des limites inférieures aux maxima MountyHall par période glissante de
+24 heures : 24 appels dynamiques, 10 statiques et 4 appels au compteur `SP_Appels`.
+La page indique la consommation sous la forme « appels effectués / limite appliquée ».
+Vous pouvez réduire chaque limite jusqu'à zéro, mais pas la relever au-dessus du
+maximum officiel. Les limites s'appliquent aux appels de tous les scripts de la
+même catégorie, cumulés pour ce troll. Lorsqu'une limite est atteinte, les nouveaux
+appels de cette catégorie sont refusés jusqu'à ce que des appels sortent de la
+fenêtre des dernières 24 heures.
+
+Le détail d'un troll partagé affiche également ses compteurs. Vous pouvez les
+consulter si le troll partage son profil avec l'un de vos groupes ; seul le
+propriétaire du compte peut modifier les limites.
+
+Les limites par défaut suivent la [documentation des scripts publics MountyHall](https://sp.mountyhall.com/).
+Les compteurs antérieurs à l'activation du suivi horodaté ne permettent pas de
+reconstituer une fenêtre glissante : les appels affichés sont comptabilisés depuis
+la mise en service de cette fonction.
 
 ## Vue tactique
 

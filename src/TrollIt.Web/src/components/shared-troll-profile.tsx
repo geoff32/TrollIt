@@ -6,6 +6,7 @@ import type { SharedGroupProfile, TrollGroup } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import TrollDetails from "@/components/troll-details";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
+import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
 import TrollViewMap from "@/components/troll-view-map";
 
 async function responseError(response: Response) {
@@ -109,6 +110,8 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
           </span>
         </div>
       </div>
+
+      <ScriptCallUsagePanel trollId={profile.trollId} />
 
       <div className="vital-stats shared-troll-vitals">
         <div className="vital-stat">

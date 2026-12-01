@@ -93,6 +93,13 @@ export interface TrollProfile {
   };
 }
 
+export interface TrollScriptCallUsage {
+  dynamic: { callsLast24Hours: number; limit: number };
+  static: { callsLast24Hours: number; limit: number };
+  counters: { callsLast24Hours: number; limit: number };
+  limits: { dynamicLimit: number; staticLimit: number; counterLimit: number };
+}
+
 export interface TrollGroup {
   id: string;
   name: string;

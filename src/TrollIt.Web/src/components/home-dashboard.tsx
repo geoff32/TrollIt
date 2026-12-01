@@ -8,6 +8,7 @@ import DashboardHeader from "@/components/dashboard-header";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 import TrollDetails from "@/components/troll-details";
 import TrollViewMap from "@/components/troll-view-map";
+import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
 
 function formatInteger(value: number) {
   return Math.round(value).toString();
@@ -109,6 +110,7 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
               spells={profile.spells}
               emptyTalentMessage="Aucun talent enregistré."
             />
+            <ScriptCallUsagePanel />
           </section>
         ) : (
           <section className="troll-profile-card">
