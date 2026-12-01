@@ -40,6 +40,8 @@ la création de `TrollScriptCallEvents`.
 Une actualisation met à jour le profil et ses caractéristiques/talents, sans modifier les bonus/malus,
 dans une transaction via `dbo.TrollProfiles_Refresh`. La date de dernière récupération est conservée dans
 `dbo.TrollProfiles.RetrievedAt` et migrée par `schema/008-add-troll-profile-retrieved-at.sql`.
+Le malus de blessure utilisé pour estimer la durée du tour n'est pas stocké comme une donnée
+séparée : il est calculé à partir des PV maximums et actuels conservés dans les caractéristiques.
 L’actualisation dédiée des bonus/malus appelle uniquement `SP_Bonusmalus.php` et remplace
 leurs lignes via `dbo.TrollProfileBonusMaluses_Refresh`.
 La vue `SP_Vue2.php` est récupérée uniquement sur demande explicite, puis stockée en JSON par

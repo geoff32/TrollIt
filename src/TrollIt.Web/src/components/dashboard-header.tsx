@@ -9,7 +9,7 @@ export default function DashboardHeader({
   activePage,
 }: {
   displayName: string;
-  activePage: "home" | "groups" | "sharing" | "diplomacy" | "profile";
+  activePage: "home" | "groups" | "sharing" | "diplomacy" | "profile" | "help";
 }) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -42,6 +42,7 @@ export default function DashboardHeader({
         <Link href="/diplomacy" aria-current={activePage === "diplomacy" ? "page" : undefined}>Diplomatie</Link>
         <Link href="/share" aria-current={activePage === "sharing" ? "page" : undefined}>Partages</Link>
         <Link href="/profil" aria-current={activePage === "profile" ? "page" : undefined}>Profil</Link>
+        <Link href="/aide" aria-current={activePage === "help" ? "page" : undefined}>Aide</Link>
       </nav>
       <div className="topbar-right">
         <span className="online-label"><span className="status-dot" /> ESPACE PERSONNEL</span>
