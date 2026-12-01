@@ -100,6 +100,18 @@ export interface TrollProfile {
     dla: number;
     actionPoints: number;
     exhaustion: { value: number; bonusMalus: number };
+    dodgeAttempts: number;
+    camouflaged: boolean;
+    invisible: boolean;
+    intangible: boolean;
+    counterAttackCount: number;
+    paradeCount: number;
+    hits: number;
+    glue: boolean;
+    underground: boolean;
+    course: number;
+    levitation: number;
+    retreatDirections: string;
   };
   characteristics: {
     attack: TrollCharacteristic;
@@ -171,6 +183,7 @@ export interface SharedGroupProfile {
   level: number;
   actionPoints: number;
   dla: number;
+  situation?: TrollProfile["situation"];
   retrievedAt: string;
   position: { x: number; y: number; n: number };
   exhaustion: { value: number; bonusMalus: number };

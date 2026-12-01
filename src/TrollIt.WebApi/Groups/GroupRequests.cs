@@ -49,6 +49,7 @@ public sealed record SharedGroupProfile(
     IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollTalent> Skills,
     IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollBonusMalus> BonusMaluses,
     IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollEquipment> Equipment,
-    DateTime? EquipmentRetrievedAt);
+    DateTime? EquipmentRetrievedAt,
+    TrollIt.Infrastructure.Profiles.TrollSituation Situation);
 
 public sealed record TrollPosition(int X, int Y, int N);

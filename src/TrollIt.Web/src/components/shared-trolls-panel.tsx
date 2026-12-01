@@ -10,6 +10,7 @@ import type {
 } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
+import TrollSituationConditions from "@/components/troll-situation-conditions";
 
 interface SharedTroll {
   userId: string;
@@ -20,6 +21,7 @@ interface SharedTroll {
   level: number;
   actionPoints: number;
   dla: number;
+  situation: SharedGroupProfile["situation"];
   retrievedAt: string;
   turnDurationMinutes: number;
   position?: SharedGroupProfile["position"];
@@ -117,6 +119,7 @@ export default function SharedTrollsPanel({
               level: profile.level,
               actionPoints: profile.actionPoints,
               dla: profile.dla,
+              situation: profile.situation,
               retrievedAt: profile.retrievedAt,
               turnDurationMinutes: profile.characteristics.delay.value +
                 profile.characteristics.delay.bonusMalus +
@@ -446,6 +449,9 @@ export default function SharedTrollsPanel({
                       <dd>{troll.exhaustion.value} <small>{troll.exhaustion.bonusMalus >= 0 ? "+" : ""}{troll.exhaustion.bonusMalus} BM</small></dd>
                     </div>
                   </dl>
+                  <div className="shared-troll-status-badges">
+                    <TrollSituationConditions situation={troll.situation} />
+                  </div>
                   <div className="shared-troll-card-footer">
                     <button
                       type="button"
@@ -459,7 +465,9 @@ export default function SharedTrollsPanel({
                       </svg>
                     </button>
                   </div>
-                  <RefreshTrollProfileButton trollId={troll.trollId} onRefreshed={reloadSharedTrolls} />
+                  <div className="shared-troll-profile-actions">
+                    <RefreshTrollProfileButton trollId={troll.trollId} onRefreshed={reloadSharedTrolls} />
+                  </div>
                 </div>
               </article>
             );

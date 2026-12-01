@@ -9,6 +9,7 @@ import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button
 import TrollDetails from "@/components/troll-details";
 import TrollViewMap from "@/components/troll-view-map";
 import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
+import TrollSituationConditions from "@/components/troll-situation-conditions";
 import { formatDla, getTurnDurationMinutes } from "@/lib/troll-timing";
 
 function formatInteger(value: number) {
@@ -99,7 +100,10 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
                 <span className="eyebrow">PROFIL · SITUATION</span>
                 <span className="muted profile-section-description">Santé, fatigue, concentration, points d’action et fin de DLA.</span>
                 <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
-                  <RefreshTrollProfileButton onRefreshed={() => router.refresh()} />
+                  <div className="profile-situation-actions">
+                    <TrollSituationConditions situation={profile.situation} />
+                    <RefreshTrollProfileButton onRefreshed={() => router.refresh()} />
+                  </div>
                   <span className="profile-updated">
                     Dernière mise à jour : {formatProfileRetrievedAt(profile.retrievedAt)}
                   </span>

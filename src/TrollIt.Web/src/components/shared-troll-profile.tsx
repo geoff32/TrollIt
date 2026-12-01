@@ -8,6 +8,7 @@ import TrollDetails from "@/components/troll-details";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
 import TrollViewMap from "@/components/troll-view-map";
+import TrollSituationConditions from "@/components/troll-situation-conditions";
 import { formatDla, getTurnDurationMinutes } from "@/lib/troll-timing";
 
 async function responseError(response: Response) {
@@ -121,10 +122,13 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
           <span className="eyebrow">PROFIL · SITUATION</span>
           <span className="muted profile-section-description">Santé, fatigue, concentration, points d’action et fin de DLA.</span>
           <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
-            <RefreshTrollProfileButton
-              trollId={profile.trollId}
-              onRefreshed={() => setReloadKey((key) => key + 1)}
-            />
+            <div className="profile-situation-actions">
+              <TrollSituationConditions situation={profile.situation} />
+              <RefreshTrollProfileButton
+                trollId={profile.trollId}
+                onRefreshed={() => setReloadKey((key) => key + 1)}
+              />
+            </div>
             <span className="profile-updated">
               Dernière mise à jour : {formatProfileRetrievedAt(profile.retrievedAt)}
             </span>
