@@ -9,6 +9,7 @@ import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button
 import TrollDetails from "@/components/troll-details";
 import TrollViewMap from "@/components/troll-view-map";
 import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
+import { formatDla, getTurnDurationMinutes } from "@/lib/troll-timing";
 
 function formatInteger(value: number) {
   return Math.round(value).toString();
@@ -16,13 +17,18 @@ function formatInteger(value: number) {
 
 export default function HomeDashboard({ user, profile }: { user: AuthenticatedUser; profile: TrollProfile | null }) {
   const router = useRouter();
+  const currentHealth = profile
+    ? profile.characteristics.currentHealth.value +
+      profile.characteristics.currentHealth.bonusMalus +
+      profile.characteristics.currentHealth.magicalBonusMalus
+    : 0;
   const maximumHealth = profile
     ? profile.characteristics.maximumHealth.value +
       profile.characteristics.maximumHealth.bonusMalus +
       profile.characteristics.maximumHealth.magicalBonusMalus
     : 0;
   const healthPercentage = profile && maximumHealth > 0
-    ? Math.max(0, Math.min(100, (profile.characteristics.currentHealth.value / maximumHealth) * 100))
+    ? Math.max(0, Math.min(100, (currentHealth / maximumHealth) * 100))
     : 0;
   const healthTone = healthPercentage >= 100
     ? "full"
@@ -33,6 +39,19 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
         : healthPercentage > 25
           ? "medium"
           : "low";
+  const concentration = profile
+    ? Math.max(0, Math.min(100,
+          profile.characteristics.concentration.value +
+          profile.characteristics.concentration.bonusMalus +
+          profile.characteristics.concentration.magicalBonusMalus))
+    : 0;
+  const actionPoints = profile?.situation.actionPoints ?? 0;
+  const dla = profile?.situation.dla ?? 0;
+  const actionAvailable = actionPoints > 0 || (Number.isFinite(dla) && dla > 0 && dla * 1000 <= Date.now());
+  const turnDurationMinutes = profile ? getTurnDurationMinutes(profile.characteristics) : 0;
+  const estimatedNextDla = dla + turnDurationMinutes * 60;
+  const hasEstimatedNextDla = Number.isFinite(dla) && dla > 0 &&
+    Number.isFinite(turnDurationMinutes) && Number.isFinite(estimatedNextDla);
 
   return (
     <main className="dashboard-shell">
@@ -71,38 +90,86 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
                 <p className="muted">{profile.race} · Niveau {profile.level}</p>
               </div>
               <div className="profile-heading-actions">
-                <RefreshTrollProfileButton onRefreshed={() => router.refresh()} />
-                <span className="profile-updated">
-                  Dernière mise à jour : {formatProfileRetrievedAt(profile.retrievedAt)}
-                </span>
                 <span className="profile-coordinate">Position {profile.situation.x}, {profile.situation.y}, {profile.situation.n}</span>
               </div>
             </div>
-            <div className="vital-stats">
-              <div className="vital-stat">
-                <span>POINTS DE VIE</span>
-                <strong>
-                  <span className={`health-value health-value--${healthTone}`}>
-                    {formatInteger(profile.characteristics.currentHealth.value)}
-                  </span>{" "}
-                  <small>/ {formatInteger(maximumHealth)}</small>
-                </strong>
-                <div
-                  className={`health-bar health-bar--${healthTone}`}
-                  role="progressbar"
-                  aria-label="Points de vie"
-                  aria-valuemin={0}
-                  aria-valuemax={Math.max(0, maximumHealth)}
-                  aria-valuenow={Math.max(0, Math.min(profile.characteristics.currentHealth.value, maximumHealth))}
-                >
-                  <span style={{ width: `${healthPercentage}%` }} />
+            <ScriptCallUsagePanel />
+            <details className="profile-section profile-section-details" open>
+              <summary className="profile-section-summary">
+                <span className="eyebrow">PROFIL · SITUATION</span>
+                <span className="muted profile-section-description">Santé, fatigue, concentration, points d’action et fin de DLA.</span>
+                <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+                  <RefreshTrollProfileButton onRefreshed={() => router.refresh()} />
+                  <span className="profile-updated">
+                    Dernière mise à jour : {formatProfileRetrievedAt(profile.retrievedAt)}
+                  </span>
+                </div>
+              </summary>
+              <div className="vital-stats">
+                <div className="vital-stat">
+                  <span>POINTS DE VIE</span>
+                  <strong>
+                    <span className={`health-value health-value--${healthTone}`}>
+                      {formatInteger(profile.characteristics.currentHealth.value)}
+                    </span>{" "}
+                    <small>/ {formatInteger(maximumHealth)}</small>
+                  </strong>
+                  <div
+                    className={`health-bar health-bar--${healthTone}`}
+                    role="progressbar"
+                    aria-label="Points de vie"
+                    aria-valuemin={0}
+                    aria-valuemax={Math.max(0, maximumHealth)}
+                    aria-valuenow={Math.max(0, Math.min(profile.characteristics.currentHealth.value, maximumHealth))}
+                  >
+                    <span style={{ width: `${healthPercentage}%` }} />
+                  </div>
+                </div>
+                <div className={`vital-stat${actionAvailable ? " vital-stat--action-available" : ""}`}>
+                  <span>POINTS D’ACTION · FIN DE DLA</span>
+                  <div className="vital-stat-action-row">
+                    <strong>{formatInteger(actionPoints)} <small>PA</small></strong>
+                    <strong className="vital-stat-dla">
+                      <small>Fin de DLA </small>
+                      {Number.isFinite(dla) && dla > 0
+                        ? formatDla(dla)
+                        : "Indisponible"}
+                      <br />
+                      <small>
+                        Prochaine DLA estimée : {hasEstimatedNextDla
+                          ? formatDla(estimatedNextDla)
+                          : "Indisponible"}
+                      </small>
+                    </strong>
+                  </div>
+                  {actionAvailable && <span className="vital-stat-status">PA DISPONIBLES</span>}
+                </div>
+                <div className="vital-stat">
+                  <span>CONCENTRATION</span>
+                  <strong>{formatInteger(concentration)}<small> %</small></strong>
+                </div>
+                <div className="vital-stat">
+                  <span>FATIGUE</span>
+                  <strong>
+                    {profile.situation.exhaustion.value}
+                    <small>{profile.situation.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.situation.exhaustion.bonusMalus} BM</small>
+                  </strong>
                 </div>
               </div>
-              <div className="vital-stat">
-                <span>FATIGUE</span>
-                <strong>{profile.situation.exhaustion.value} <small>{profile.situation.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.situation.exhaustion.bonusMalus} BM</small></strong>
-              </div>
-            </div>
+              <TrollDetails
+                characteristics={profile.characteristics}
+                skills={[]}
+                spells={[]}
+                bonusMaluses={[]}
+                equipment={[]}
+                includeHealthCharacteristics
+                includeCharacteristics
+                wrapCharacteristics={false}
+                includeTalents={false}
+                includeEquipment={false}
+                includeBonusMaluses={false}
+              />
+            </details>
             <TrollViewMap />
             <TrollDetails
               characteristics={profile.characteristics}
@@ -113,9 +180,11 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
               equipment={profile.equipment}
               equipmentRetrievedAt={profile.equipmentRetrievedAt}
               onEquipmentRefreshed={() => router.refresh()}
+              profileRetrievedAt={profile.retrievedAt}
+              includeCharacteristics={false}
+              includeTalents={false}
               emptyTalentMessage="Aucun talent enregistré."
             />
-            <ScriptCallUsagePanel />
           </section>
         ) : (
           <section className="troll-profile-card">

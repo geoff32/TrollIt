@@ -97,6 +97,8 @@ export interface TrollProfile {
     x: number;
     y: number;
     n: number;
+    dla: number;
+    actionPoints: number;
     exhaustion: { value: number; bonusMalus: number };
   };
   characteristics: {
@@ -113,6 +115,7 @@ export interface TrollProfile {
     delay: TrollCharacteristic;
     weight: TrollCharacteristic;
     concentration: TrollCharacteristic;
+    injuryPenaltyMinutes: number;
   };
 }
 

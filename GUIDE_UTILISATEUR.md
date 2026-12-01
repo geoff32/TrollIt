@@ -30,7 +30,9 @@ connecté, utilisez `Quitter` dans la barre supérieure pour fermer la session.
 La page d'accueil affiche :
 
 - le nom, le numéro, la race, le niveau et la position du troll ;
-- les points de vie, la fatigue et la date de dernière actualisation ;
+- les points de vie, la fatigue et la date de dernière actualisation ; la durée
+  du tour tient compte des bonus/malus physiques et magiques, du poids et du
+  malus de blessure (250 minutes multipliées par la proportion de PV manquants) ;
 - les caractéristiques, bonus et malus actifs, talents, compétences et sorts du profil ;
 - l'équipement du troll, avec les objets portés ou transportés, leur magie, leur
   description, leur poids et leur solidité ;

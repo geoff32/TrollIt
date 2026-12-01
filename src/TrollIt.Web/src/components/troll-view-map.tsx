@@ -703,33 +703,28 @@ export default function TrollViewMap({
   }
 
   return (
-    <section className="troll-view-section" aria-labelledby="troll-view-heading">
-      <div className="troll-view-heading">
-        <div>
-          <span className="eyebrow">REPÉRAGE · VUE 2D</span>
-          <h3 id="troll-view-heading">{heading}</h3>
-          <p className="muted">Les présences sont placées selon leurs coordonnées X et Y ; survolez une case pour afficher les détails et le niveau N.</p>
+    <details className="troll-view-section profile-section-details">
+      <summary className="profile-section-summary">
+        <span className="eyebrow">REPÉRAGE · VUE 2D</span>
+        <span className="muted profile-section-description">Les présences sont placées selon leurs coordonnées X et Y ; survolez une case pour afficher les détails et le niveau N.</span>
+        <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+          <div className="profile-refresh">
+            <button
+              type="button"
+              className="profile-refresh-button"
+              onClick={() => void refreshView()}
+              disabled={loading || refreshing}
+            >
+              {refreshing ? "Actualisation…" : "↻ Actualiser la vue"}
+            </button>
+          </div>
+          {view?.retrievedAt && (
+            <span className="profile-updated">
+              Dernière mise à jour : {formatProfileRetrievedAt(view.retrievedAt)}
+            </span>
+          )}
         </div>
-        <div className="troll-view-actions">
-          <button
-            type="button"
-            className="profile-refresh-button"
-            onClick={recenterMap}
-            disabled={loading || !view}
-          >
-            ◎ Recentrer
-          </button>
-          <button
-            type="button"
-            className="profile-refresh-button"
-            onClick={() => void refreshView()}
-            disabled={loading || refreshing}
-          >
-            {refreshing ? "Actualisation…" : "↻ Actualiser la vue"}
-          </button>
-        </div>
-      </div>
-
+      </summary>
       <div className="troll-view-legend" aria-label="Catégories affichées">
         {Object.entries(categoryDetails).map(([category, details]) => (
           <span key={category}><span aria-hidden="true">{details.icon}</span> {details.label}</span>
@@ -1249,6 +1244,14 @@ export default function TrollViewMap({
                 })}
               </div>
               <aside className="troll-map-center" aria-live="polite" aria-label="Centre de la vue actuellement affichée">
+                <button
+                  type="button"
+                  className="profile-refresh-button"
+                  onClick={recenterMap}
+                  disabled={loading || !view}
+                >
+                  ◎ Recentrer
+                </button>
                 <strong>Centre de la vue</strong>
                 <span>X {Math.round((chart.xMin + chart.xMax) / 2)}</span>
                 <span>Y {Math.round((chart.yMin + chart.yMax) / 2)}</span>
@@ -1361,6 +1364,6 @@ export default function TrollViewMap({
         </div>,
         document.body,
       )}
-    </section>
+    </details>
   );
 }

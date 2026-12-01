@@ -48,7 +48,25 @@ public sealed record TrollCharacteristics(
     TrollCharacteristic Armor,
     TrollCharacteristic Delay,
     TrollCharacteristic Weight,
-    TrollCharacteristic Concentration);
+    TrollCharacteristic Concentration)
+{
+    public double InjuryPenaltyMinutes
+    {
+        get
+        {
+            var maximumHealthTotal =
+                MaximumHealth.Value + MaximumHealth.BonusMalus + MaximumHealth.MagicalBonusMalus;
+            if (!double.IsFinite(maximumHealthTotal) || maximumHealthTotal <= 0)
+            {
+                return 0;
+            }
+
+            var currentHealthTotal =
+                CurrentHealth.Value + CurrentHealth.BonusMalus + CurrentHealth.MagicalBonusMalus;
+            return Math.Max(0, maximumHealthTotal - currentHealthTotal) * 250 / maximumHealthTotal;
+        }
+    }
+}
 
 public sealed record TrollCharacteristic(double Value, double BonusMalus, double MagicalBonusMalus);
 

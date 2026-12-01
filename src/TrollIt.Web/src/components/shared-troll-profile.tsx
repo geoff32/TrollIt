@@ -8,6 +8,7 @@ import TrollDetails from "@/components/troll-details";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
 import TrollViewMap from "@/components/troll-view-map";
+import { formatDla, getTurnDurationMinutes } from "@/lib/troll-timing";
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
@@ -88,6 +89,16 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
       : healthPercentage >= 50
         ? "medium"
         : "low";
+  const actionAvailable = profile.actionPoints > 0 ||
+    (Number.isFinite(profile.dla) && profile.dla > 0 && profile.dla * 1000 <= Date.now());
+  const turnDurationMinutes = getTurnDurationMinutes(profile.characteristics);
+  const estimatedNextDla = profile.dla + turnDurationMinutes * 60;
+  const hasEstimatedNextDla = Number.isFinite(profile.dla) && profile.dla > 0 &&
+    Number.isFinite(turnDurationMinutes) && Number.isFinite(estimatedNextDla);
+  const concentration = Math.max(0, Math.min(100,
+    profile.characteristics.concentration.value +
+    profile.characteristics.concentration.bonusMalus +
+    profile.characteristics.concentration.magicalBonusMalus));
 
   return (
     <section className="troll-profile-card" aria-labelledby="shared-troll-profile-heading">
@@ -98,13 +109,6 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
           <p className="muted">{profile.race} · Niveau {profile.level} · Troll n° {profile.trollId}</p>
         </div>
         <div className="profile-heading-actions">
-          <RefreshTrollProfileButton
-            trollId={profile.trollId}
-            onRefreshed={() => setReloadKey((key) => key + 1)}
-          />
-          <span className="profile-updated">
-            Dernière mise à jour : {formatProfileRetrievedAt(profile.retrievedAt)}
-          </span>
           <span className="profile-coordinate">
             Position {profile.position.x}, {profile.position.y}, {profile.position.n}
           </span>
@@ -112,48 +116,89 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
       </div>
 
       <ScriptCallUsagePanel trollId={profile.trollId} />
-
-      <div className="vital-stats shared-troll-vitals">
-        <div className="vital-stat">
-          <span>POINTS DE VIE</span>
-          <strong>
-            <span className={`health-value health-value--${healthTone}`}>{Math.round(currentHealthTotal)}</span>
-            <small> / {Math.round(maximumHealthTotal)}</small>
-          </strong>
-          <div
-            className={`health-bar health-bar--${healthTone}`}
-            role="progressbar"
-            aria-label="Points de vie"
-            aria-valuemin={0}
-            aria-valuemax={Math.max(0, maximumHealthTotal)}
-            aria-valuenow={Math.max(0, Math.min(currentHealthTotal, maximumHealthTotal))}
-          >
-            <span style={{ width: `${healthPercentage}%` }} />
+      <details className="profile-section profile-section-details" open>
+        <summary className="profile-section-summary">
+          <span className="eyebrow">PROFIL · SITUATION</span>
+          <span className="muted profile-section-description">Santé, fatigue, concentration, points d’action et fin de DLA.</span>
+          <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+            <RefreshTrollProfileButton
+              trollId={profile.trollId}
+              onRefreshed={() => setReloadKey((key) => key + 1)}
+            />
+            <span className="profile-updated">
+              Dernière mise à jour : {formatProfileRetrievedAt(profile.retrievedAt)}
+            </span>
+          </div>
+        </summary>
+        <div className="vital-stats shared-troll-vitals">
+          <div className="vital-stat">
+            <span>POINTS DE VIE</span>
+            <strong>
+              <span className={`health-value health-value--${healthTone}`}>{Math.round(currentHealthTotal)}</span>
+              <small> / {Math.round(maximumHealthTotal)}</small>
+            </strong>
+            <div
+              className={`health-bar health-bar--${healthTone}`}
+              role="progressbar"
+              aria-label="Points de vie"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(0, maximumHealthTotal)}
+              aria-valuenow={Math.max(0, Math.min(currentHealthTotal, maximumHealthTotal))}
+            >
+              <span style={{ width: `${healthPercentage}%` }} />
+            </div>
+          </div>
+          <div className={`vital-stat${actionAvailable ? " vital-stat--action-available" : ""}`}>
+            <span>POINTS D’ACTION · FIN DE DLA</span>
+            <div className="vital-stat-action-row">
+              <strong>{profile.actionPoints} <small>PA</small></strong>
+              <strong className="vital-stat-dla">
+                <small>Fin de DLA </small>
+                {Number.isFinite(profile.dla) && profile.dla > 0
+                  ? formatDla(profile.dla)
+                  : "Indisponible"}
+                <br />
+                <small>
+                  Prochaine DLA estimée : {hasEstimatedNextDla
+                    ? formatDla(estimatedNextDla)
+                    : "Indisponible"}
+                </small>
+              </strong>
+            </div>
+            {actionAvailable && <span className="vital-stat-status">PA DISPONIBLES</span>}
+          </div>
+          <div className="vital-stat">
+            <span>CONCENTRATION</span>
+            <strong>{Math.round(concentration)}<small> %</small></strong>
+          </div>
+          <div className="vital-stat">
+            <span>FATIGUE</span>
+            <strong>
+              {profile.exhaustion.value}
+              <small>{profile.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.exhaustion.bonusMalus} BM</small>
+            </strong>
           </div>
         </div>
-        <div className="vital-stat">
-          <span>FATIGUE</span>
-          <strong>{profile.exhaustion.value} <small>{profile.exhaustion.bonusMalus >= 0 ? "+" : ""}{profile.exhaustion.bonusMalus} BM</small></strong>
-        </div>
-        <div className="vital-stat">
-          <span>POINTS D’ACTION</span>
-          <strong>{profile.actionPoints} <small>PA</small></strong>
-        </div>
-        <div className="vital-stat">
-          <span>DLA</span>
-          <strong>
-            {Number.isFinite(profile.dla) && profile.dla > 0
-              ? new Intl.DateTimeFormat("fr-FR", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              }).format(new Date(profile.dla * 1000))
-              : "Indisponible"}
-          </strong>
-        </div>
-      </div>
+        <TrollDetails
+          characteristics={profile.characteristics}
+          skills={[]}
+          spells={[]}
+          bonusMaluses={[]}
+          equipment={[]}
+          includeHealthCharacteristics
+          includeCharacteristics
+          wrapCharacteristics={false}
+          includeTalents={false}
+          includeEquipment={false}
+          includeBonusMaluses={false}
+        />
+      </details>
+
+      <TrollViewMap
+        viewUrl={`/api/auth/view/shared/${profile.trollId}`}
+        refreshUrl={`/api/auth/view/shared/${profile.trollId}/refresh`}
+        heading={`Vue de ${profile.name}`}
+      />
 
       <TrollDetails
         characteristics={profile.characteristics}
@@ -166,18 +211,14 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
         )}
         equipment={profile.equipment}
         equipmentRetrievedAt={profile.equipmentRetrievedAt}
+        profileRetrievedAt={profile.retrievedAt}
         equipmentTrollId={profile.trollId}
         onEquipmentRefreshed={(equipment, equipmentRetrievedAt) => setProfile((current) =>
           current ? { ...current, equipment, equipmentRetrievedAt } : current,
         )}
-        includeHealthCharacteristics
+        includeCharacteristics={false}
+        includeTalents={false}
         emptyTalentMessage="Aucun talent partagé."
-      />
-
-      <TrollViewMap
-        viewUrl={`/api/auth/view/shared/${profile.trollId}`}
-        refreshUrl={`/api/auth/view/shared/${profile.trollId}/refresh`}
-        heading={`Vue de ${profile.name}`}
       />
 
       <nav className="shared-troll-back-links" aria-label="Navigation des profils partagés">

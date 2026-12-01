@@ -45,7 +45,7 @@ export default function RefreshBonusMalusesButton({
   return (
     <div className="profile-refresh">
       <button type="button" className="profile-refresh-button" onClick={refreshBonusMaluses} disabled={working}>
-        {working ? "Actualisation…" : "Actualiser les bonus/malus"}
+        {working ? "↻ Actualisation…" : "↻ Actualiser les bonus/malus"}
       </button>
       {message && <span className="profile-refresh-message" role="status">{message}</span>}
       {error && <span className="profile-refresh-error" role="alert">{error}</span>}

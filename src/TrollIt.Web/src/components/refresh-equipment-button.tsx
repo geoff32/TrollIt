@@ -48,7 +48,7 @@ export default function RefreshEquipmentButton({
   return (
     <div className="profile-refresh">
       <button type="button" className="profile-refresh-button" onClick={refreshEquipment} disabled={working}>
-        {working ? "Actualisation…" : "Actualiser l’équipement"}
+        {working ? "↻ Actualisation…" : "↻ Actualiser l’équipement"}
       </button>
       {message && <span className="profile-refresh-message" role="status">{message}</span>}
       {error && <span className="profile-refresh-error" role="alert">{error}</span>}

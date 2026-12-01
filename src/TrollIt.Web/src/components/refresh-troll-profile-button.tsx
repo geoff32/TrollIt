@@ -41,7 +41,7 @@ export default function RefreshTrollProfileButton({
   return (
     <div className="profile-refresh">
       <button type="button" className="profile-refresh-button" onClick={refreshProfile} disabled={working}>
-        {working ? "Actualisation…" : "Actualiser le profil"}
+        {working ? "↻ Actualisation…" : "↻ Actualiser le profil"}
       </button>
       {message && <span className="profile-refresh-message" role="status">{message}</span>}
       {error && <span className="profile-refresh-error" role="alert">{error}</span>}

@@ -3,20 +3,19 @@ import RefreshBonusMalusesButton from "@/components/refresh-bonus-maluses-button
 import RefreshEquipmentButton from "@/components/refresh-equipment-button";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
 
-const characteristicLabels: [keyof TrollProfile["characteristics"], string][] = [
+type TrollCharacteristicKey = Exclude<keyof TrollProfile["characteristics"], "injuryPenaltyMinutes">;
+
+const characteristicLabels: [TrollCharacteristicKey, string][] = [
+  ["delay", "Durée du tour"],
   ["attack", "Attaque"],
   ["dodge", "Esquive"],
   ["damage", "Dégâts"],
+  ["maximumHealth", "Points de vie"],
   ["regeneration", "Régénération"],
-  ["maximumHealth", "Points de vie maximum"],
-  ["currentHealth", "Points de vie actuels"],
+  ["armor", "Armure"],
   ["sight", "Vue"],
   ["magicResistance", "Résistance magique"],
   ["magicMastery", "Maîtrise magique"],
-  ["armor", "Armure"],
-  ["delay", "Durée du tour"],
-  ["weight", "Poids"],
-  ["concentration", "Concentration"],
 ];
 
 function formatDuration(minutes: number) {
@@ -60,9 +59,9 @@ function formatDurationBonus(value: number, label: string) {
 }
 
 function formatCharacteristic(
-  key: keyof TrollProfile["characteristics"],
+  key: TrollCharacteristicKey,
   characteristic: TrollCharacteristic,
-  weight: TrollCharacteristic,
+  characteristics: TrollProfile["characteristics"],
 ) {
   if (key === "attack" || key === "dodge") {
     return <><strong>{formatInteger(characteristic.value)}D6</strong> {formatBonuses(characteristic)}</>;
@@ -70,15 +69,43 @@ function formatCharacteristic(
   if (key === "damage" || key === "regeneration" || key === "armor") {
     return <><strong>{formatInteger(characteristic.value)}D3</strong> {formatBonuses(characteristic)}</>;
   }
-  if (key === "delay") {
-    const totalWeight = weight.value + weight.bonusMalus + weight.magicalBonusMalus;
+  if (key === "magicMastery" || key === "magicResistance") {
+    const total = characteristic.value + characteristic.bonusMalus + characteristic.magicalBonusMalus;
     return (
       <>
-        <strong>{formatDuration(characteristic.value)}</strong>
+        <strong>{formatInteger(total)}</strong>
+        <small className="characteristic-bonuses">{formatInteger(characteristic.value)}</small>
+        {" "}{formatBonuses(characteristic)}
+      </>
+    );
+  }
+  if (key === "delay") {
+    const weight = characteristics.weight;
+    const totalWeight = weight.value + weight.bonusMalus + weight.magicalBonusMalus;
+    const rawDuration = characteristic.value;
+    const injuryPenalty = characteristics.injuryPenaltyMinutes;
+    const adjustedDuration = Math.max(
+      rawDuration,
+      rawDuration + characteristic.bonusMalus + characteristic.magicalBonusMalus + totalWeight + injuryPenalty,
+    );
+    const weightLabel = "Poids";
+    return (
+      <>
+        <strong>{formatDuration(adjustedDuration)}</strong>
         <small className="characteristic-bonuses">
-          {formatDurationBonus(characteristic.bonusMalus, "Bonus/malus physique")}
+          {formatDuration(rawDuration)}
+          {" · "}{formatDurationBonus(characteristic.bonusMalus, "Bonus/malus physique")}
           {" · "}{formatDurationBonus(characteristic.magicalBonusMalus, "Bonus/malus magique")}
-          {" · "}Poids {formatDuration(totalWeight)}
+          {" · "}{formatDurationBonus(injuryPenalty, "Blessure")}
+          {" · "}
+          <span
+            className="bonus-value"
+            data-tooltip={weightLabel}
+            aria-label={`${weightLabel} ${formatDuration(totalWeight)}`}
+            tabIndex={0}
+          >
+            {formatDuration(totalWeight)}
+          </span>
         </small>
       </>
     );
@@ -160,39 +187,46 @@ function EquipmentList({ equipment }: { equipment: TrollEquipment[] }) {
   );
   const renderItem = (item: TrollEquipment, index: number, equipped: boolean) => {
     return (
-      <article
+      <details
         className={`talent-card equipment-card${equipped ? " equipment-card--equipped" : ""}`}
+        data-tooltip={item.description || undefined}
         key={`${item.id}-${index}`}
       >
-        <div className="equipment-card-heading">
-          <strong>{item.name || "Équipement sans nom"}</strong>
-          {item.magic && <strong className="equipment-magic">{item.magic}</strong>}
-        </div>
-        <dl>
-          <div>
-            <dt>Emplacement</dt>
-            <dd>{item.equipmentPositionName}</dd>
-          </div>
-          <div>
-            <dt>Identification</dt>
-            <dd>{item.isIdentified ? "Identifié" : "Non identifié"}</dd>
-          </div>
-          <div>
-            <dt>Poids (min)</dt>
-            <dd>{item.weight ? `${item.weight} min` : "—"}</dd>
-          </div>
-          <div>
-            <dt>Solidité</dt>
-            <dd>{item.solidity || "—"}</dd>
-          </div>
-          {item.description && (
-            <div className="equipment-description">
-              <dt>Description</dt>
-              <dd>{item.description}</dd>
+        <summary className="equipment-card-summary">
+          <span className="equipment-card-name">{item.isIdentified ? item.name || "Équipement sans nom" : "Non identifié"}</span>
+          {item.magic && <span className="equipment-magic">{item.magic}</span>}
+        </summary>
+        <div className="equipment-card-details">
+          <dl>
+            <div>
+              <dt>ID</dt>
+              <dd>{item.id}</dd>
             </div>
-          )}
-        </dl>
-      </article>
+            <div>
+              <dt>Emplacement</dt>
+              <dd>{item.equipmentPositionName}</dd>
+            </div>
+            <div>
+              <dt>Identification</dt>
+              <dd>{item.isIdentified ? "Identifié" : "Non identifié"}</dd>
+            </div>
+            <div>
+              <dt>Poids (min)</dt>
+              <dd>{item.weight ? `${item.weight} min` : "—"}</dd>
+            </div>
+            <div>
+              <dt>Solidité</dt>
+              <dd>{item.solidity || "—"}</dd>
+            </div>
+            {item.description && (
+              <div className="equipment-description">
+                <dt>Description</dt>
+                <dd>{item.description}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </details>
     );
   };
 
@@ -230,6 +264,12 @@ export default function TrollDetails({
   equipmentTrollId,
   onEquipmentRefreshed,
   includeHealthCharacteristics = false,
+  includeCharacteristics = true,
+  includeTalents = true,
+  wrapCharacteristics = true,
+  includeEquipment = true,
+  includeBonusMaluses = true,
+  profileRetrievedAt,
   emptyTalentMessage = "Aucun talent.",
 }: {
   characteristics: TrollProfile["characteristics"];
@@ -243,50 +283,111 @@ export default function TrollDetails({
   equipmentTrollId?: number;
   onEquipmentRefreshed?: (equipment: TrollEquipment[], retrievedAt: string) => void | Promise<void>;
   includeHealthCharacteristics?: boolean;
+  includeCharacteristics?: boolean;
+  includeTalents?: boolean;
+  wrapCharacteristics?: boolean;
+  includeEquipment?: boolean;
+  includeBonusMaluses?: boolean;
+  profileRetrievedAt?: string | null;
   emptyTalentMessage?: string;
 }) {
-  const visibleCharacteristics = includeHealthCharacteristics
-    ? characteristicLabels
-    : characteristicLabels.filter(([key]) =>
-      key !== "maximumHealth" && key !== "currentHealth" && key !== "weight",
-    );
+  const visibleCharacteristics = characteristicLabels.filter(([key]) =>
+    includeHealthCharacteristics || key !== "maximumHealth",
+  );
 
   return (
     <>
-      <h3 className="characteristics-heading">Caractéristiques</h3>
-      <dl className="characteristics-grid">
-        {visibleCharacteristics.map(([key, label]) => (
-          <div className="characteristic" key={key}>
-            <dt>{label}</dt>
-            <dd>{formatCharacteristic(key, characteristics[key], characteristics.weight)}</dd>
-          </div>
-        ))}
-      </dl>
+      {includeCharacteristics && (
+        wrapCharacteristics ? (
+          <details className="profile-section profile-section-details">
+            <summary className="profile-section-summary">
+              <span className="eyebrow">PROFIL · CARACTÉRISTIQUE</span>
+              <span className="muted profile-section-description">Valeurs de combat, défense, régénération, vue et autres attributs.</span>
+              {profileRetrievedAt && (
+                <div className="profile-section-meta">
+                  <span className="profile-updated">Dernière mise à jour : {formatProfileRetrievedAt(profileRetrievedAt)}</span>
+                </div>
+              )}
+            </summary>
+            <dl className="characteristics-grid">
+              {visibleCharacteristics.map(([key, label]) => (
+                <div className="characteristic" key={key}>
+                  <dt>{label}</dt>
+                  <dd>{formatCharacteristic(key, characteristics[key], characteristics)}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        ) : (
+          <dl className={`characteristics-grid${wrapCharacteristics ? "" : " characteristics-grid--separated"}`}>
+            {visibleCharacteristics.map(([key, label]) => (
+              <div className="characteristic" key={key}>
+                <dt>{label}</dt>
+                <dd>{formatCharacteristic(key, characteristics[key], characteristics)}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      )}
 
-      <div className="bonus-maluses-heading">
-        <h3 className="characteristics-heading">Bonus et malus actifs</h3>
-        <RefreshBonusMalusesButton
-          trollId={bonusMalusTrollId}
-          onRefreshed={onBonusMalusesRefreshed}
-        />
-      </div>
-      <BonusMalusList bonusMaluses={bonusMaluses ?? []} />
+      {includeTalents && (
+        <details className="profile-section profile-section-details">
+          <summary className="profile-section-summary">
+            <span className="eyebrow">PROFIL · TALENTS</span>
+            <span className="muted profile-section-description">Maîtrises actuelles des compétences et sortilèges du troll.</span>
+            {profileRetrievedAt && (
+              <div className="profile-section-meta">
+                <span className="profile-updated">Dernière mise à jour : {formatProfileRetrievedAt(profileRetrievedAt)}</span>
+              </div>
+            )}
+          </summary>
+          <h3 className="characteristics-heading">Compétences</h3>
+          <TalentGrid talents={skills ?? []} emptyMessage={emptyTalentMessage} />
 
-      <h3 className="characteristics-heading">Compétences</h3>
-      <TalentGrid talents={skills ?? []} emptyMessage={emptyTalentMessage} />
+          <h3 className="characteristics-heading">Sortilèges</h3>
+          <TalentGrid talents={spells ?? []} emptyMessage={emptyTalentMessage} />
+        </details>
+      )}
 
-      <h3 className="characteristics-heading">Sortilèges</h3>
-      <TalentGrid talents={spells ?? []} emptyMessage={emptyTalentMessage} />
+      {includeEquipment && (
+        <details className="profile-section profile-section-details">
+          <summary className="profile-section-summary">
+            <span className="eyebrow">PROFIL · INVENTAIRE</span>
+            <span className="muted profile-section-description">Objets portés, inventaire et informations d’équipement.</span>
+            <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+              <RefreshEquipmentButton
+                trollId={equipmentTrollId}
+                onRefreshed={onEquipmentRefreshed}
+              />
+              <span className="profile-updated">
+                Dernière mise à jour : {formatProfileRetrievedAt(equipmentRetrievedAt ?? undefined)}
+              </span>
+            </div>
+          </summary>
+          <EquipmentList equipment={equipment ?? []} />
+        </details>
+      )}
 
-      <div className="bonus-maluses-heading">
-        <h3 className="characteristics-heading">Équipement</h3>
-        <RefreshEquipmentButton
-          trollId={equipmentTrollId}
-          onRefreshed={onEquipmentRefreshed}
-        />
-      </div>
-      <p className="muted">Dernière mise à jour : {formatProfileRetrievedAt(equipmentRetrievedAt ?? undefined)}</p>
-      <EquipmentList equipment={equipment ?? []} />
+      {includeBonusMaluses && (
+        <details className="profile-section profile-section-details">
+          <summary className="profile-section-summary">
+            <span className="eyebrow">PROFIL · EFFETS</span>
+            <span className="muted profile-section-description">Effets temporaires actuellement appliqués au troll.</span>
+            <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+              <RefreshBonusMalusesButton
+                trollId={bonusMalusTrollId}
+                onRefreshed={onBonusMalusesRefreshed}
+              />
+              {profileRetrievedAt && (
+                <span className="profile-updated">
+                  Dernière mise à jour : {formatProfileRetrievedAt(profileRetrievedAt)}
+                </span>
+              )}
+            </div>
+          </summary>
+          <BonusMalusList bonusMaluses={bonusMaluses ?? []} />
+        </details>
+      )}
     </>
   );
 }

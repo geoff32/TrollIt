@@ -87,14 +87,11 @@ export default function ScriptCallUsagePanel({
   }
 
   return (
-    <section className="script-call-usage" aria-labelledby="script-call-usage-heading">
-      <div className="script-call-usage-heading">
-        <div>
-          <h3 id="script-call-usage-heading">Scripts publics MountyHall</h3>
-          <p>Appels effectués au cours des dernières 24 heures glissantes.</p>
-        </div>
-      </div>
-
+    <details className="script-call-usage profile-section profile-section-details">
+      <summary className="profile-section-summary">
+        <span className="eyebrow">COMPTEURS · SCRIPTS</span>
+        <span className="muted profile-section-description">Appels effectués au cours des dernières 24 heures glissantes.</span>
+      </summary>
       {loading ? <p className="muted" role="status">Chargement des compteurs…</p> : null}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
@@ -140,6 +137,6 @@ export default function ScriptCallUsagePanel({
           {message ? <p className="profile-refresh-message" role="status">{message}</p> : null}
         </form>
       ) : null}
-    </section>
+    </details>
   );
 }
