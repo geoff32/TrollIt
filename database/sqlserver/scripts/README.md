@@ -19,7 +19,10 @@ de base de données SQL Server. Les scripts sont séparés en lots avec `GO`. Le
 sont réservés aux données de référence ou de développement et ne sont pas appliqués automatiquement.
 Le profil MountyHall récupéré à l'inscription est stocké dans les tables relationnelles
 `dbo.TrollProfiles`, `dbo.TrollProfileCharacteristics`, `dbo.TrollProfileTalents` et
-`dbo.TrollProfileTalentLevels`, dans la même transaction que le compte. Les appels aux scripts
+`dbo.TrollProfileTalentLevels`, dans la même transaction que le compte. Les bonus et malus actifs
+sont récupérés indépendamment via `SP_Bonusmalus.php` et conservés dans
+`dbo.TrollProfileBonusMaluses` pour le profil partagé.
+Les appels aux scripts
 MountyHall sont comptabilisés par troll et par nom de script dans `dbo.TrollScriptCalls`.
 Chaque appel est également horodaté dans `dbo.TrollScriptCallEvents` pour appliquer et
 afficher les limites officielles glissantes sur 24 heures : 24 appels dynamiques, 10 statiques
@@ -27,9 +30,11 @@ et 4 appels à `SP_Appels` par troll. Les plafonds personnalisés sont conservé
 `dbo.TrollScriptCallLimits` et ne peuvent pas dépasser ces valeurs. Les compteurs historiques
 de `TrollScriptCalls` n'ayant pas d'horodatage, le suivi des fenêtres de 24 heures commence à
 la création de `TrollScriptCallEvents`.
-Une actualisation met à jour le profil et ses caractéristiques/talents dans une transaction,
-via `dbo.TrollProfiles_Refresh`. La date de dernière récupération est conservée dans
+Une actualisation met à jour le profil et ses caractéristiques/talents, sans modifier les bonus/malus,
+dans une transaction via `dbo.TrollProfiles_Refresh`. La date de dernière récupération est conservée dans
 `dbo.TrollProfiles.RetrievedAt` et migrée par `schema/008-add-troll-profile-retrieved-at.sql`.
+L’actualisation dédiée des bonus/malus appelle uniquement `SP_Bonusmalus.php` et remplace
+leurs lignes via `dbo.TrollProfileBonusMaluses_Refresh`.
 La vue `SP_Vue2.php` est récupérée uniquement sur demande explicite, puis stockée en JSON par
 utilisateur dans `dbo.TrollViews` via `dbo.TrollViews_Save`. Sa lecture ne provoque aucun appel
 MountyHall ; un compte sans vue enregistrée reçoit une valeur vide jusqu'à sa première actualisation.

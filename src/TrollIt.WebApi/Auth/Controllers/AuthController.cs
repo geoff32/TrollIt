@@ -257,6 +257,74 @@ public sealed class AuthController(
     }
 
     [Authorize]
+    [HttpPost("profile/bonus-maluses/refresh")]
+    public async Task<IActionResult> RefreshBonusMaluses(
+        RefreshProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentTrollNumber = User.FindFirstValue("troll_number");
+        if (!Guid.TryParse(id, out var currentUserId) || currentTrollNumber is null)
+        {
+            return Unauthorized();
+        }
+
+        UserRecord? profileOwner;
+        if (request.TrollId is null ||
+            string.Equals(request.TrollId.Value.ToString(), currentTrollNumber, StringComparison.Ordinal))
+        {
+            profileOwner = await users.FindByTrollNumberAsync(currentTrollNumber, cancellationToken);
+            if (profileOwner is null || profileOwner.Id != currentUserId)
+            {
+                return NotFound();
+            }
+        }
+        else
+        {
+            var sharedProfile = await FindSharedProfileAsync(
+                request.TrollId.Value,
+                currentUserId,
+                cancellationToken);
+            if (sharedProfile is null)
+            {
+                return NotFound(new { message = "Ce troll ne partage pas son profil avec vos groupes." });
+            }
+
+            profileOwner = await users.FindByTrollNumberAsync(
+                request.TrollId.Value.ToString(),
+                cancellationToken);
+            if (profileOwner is null || profileOwner.Id != sharedProfile.UserId)
+            {
+                return NotFound(new { message = "Ce profil n’est plus disponible." });
+            }
+        }
+
+        IReadOnlyList<TrollBonusMalus> bonusMaluses;
+        try
+        {
+            var restrictedPassword = restrictedPasswordProtector.Unprotect(profileOwner.RestrictedPasswordProtected);
+            bonusMaluses = await trollProfiles.GetBonusMalusesAsync(
+                profileOwner.TrollNumber,
+                restrictedPassword,
+                cancellationToken);
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            return Conflict(new
+            {
+                message = "Le mot de passe restreint MountyHall enregistré n’est plus valide."
+            });
+        }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
+        }
+
+        await trollProfileRepository.SaveBonusMalusesAsync(profileOwner.Id, bonusMaluses, cancellationToken);
+        return Ok(bonusMaluses);
+    }
+
+    [Authorize]
     [HttpGet("view")]
     public async Task<IActionResult> View(CancellationToken cancellationToken)
     {

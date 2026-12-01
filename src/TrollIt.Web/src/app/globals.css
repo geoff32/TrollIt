@@ -116,6 +116,8 @@ button, input { font: inherit; }
 .troll-profile-card { margin-top: 20px; padding: 27px 29px; border: 1px solid #2d3529; border-radius: 8px; background: #171b16; }
 .profile-heading { display: flex; align-items: start; justify-content: space-between; gap: 20px; }
 .profile-heading-actions { display: grid; justify-items: end; gap: 10px; }
+.bonus-maluses-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bonus-maluses-heading .characteristics-heading { margin: 25px 0 12px; }
 .profile-refresh { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .profile-refresh-button { border: 1px solid #53634b; border-radius: 7px; padding: 8px 11px; background: #222b20; color: #d7e5c8; cursor: pointer; font: inherit; font-size: 11px; }
 .profile-refresh-button:hover, .profile-refresh-button:focus-visible { border-color: var(--accent); color: #fff; }

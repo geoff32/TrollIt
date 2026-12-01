@@ -19,6 +19,13 @@ export interface TrollTalent {
   bonus: number;
 }
 
+export interface TrollBonusMalus {
+  name: string;
+  type: string;
+  effect: string;
+  duration: string;
+}
+
 export interface TrollViewEntity {
   id: number;
   name: string | null;
@@ -70,6 +77,7 @@ export interface TrollProfile {
   retrievedAt: string;
   spells: TrollTalent[];
   skills: TrollTalent[];
+  bonusMaluses: TrollBonusMalus[];
   situation: {
     x: number;
     y: number;
@@ -149,6 +157,7 @@ export interface SharedGroupProfile {
   characteristics: TrollProfile["characteristics"];
   spells: TrollTalent[];
   skills: TrollTalent[];
+  bonusMaluses: TrollBonusMalus[];
 }
 
 export async function getCurrentUser(): Promise<AuthenticatedUser | null> {

@@ -46,6 +46,7 @@ public sealed record SharedGroupProfile(
     TrollIt.Infrastructure.Profiles.TrollExhaustion Exhaustion,
     TrollIt.Infrastructure.Profiles.TrollCharacteristics Characteristics,
     IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollTalent> Spells,
-    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollTalent> Skills);
+    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollTalent> Skills,
+    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollBonusMalus> BonusMaluses);
 
 public sealed record TrollPosition(int X, int Y, int N);

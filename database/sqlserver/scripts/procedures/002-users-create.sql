@@ -9,6 +9,7 @@ CREATE OR ALTER PROCEDURE dbo.Users_Create
     @ProfileCharacteristicsJson NVARCHAR(MAX),
     @ProfileSpellsJson NVARCHAR(MAX),
     @ProfileSkillsJson NVARCHAR(MAX),
+    @ProfileBonusMalusesJson NVARCHAR(MAX),
     @ProfileTrollId INT,
     @ProfileName NVARCHAR(32),
     @ProfileRace NVARCHAR(64),
@@ -99,6 +100,19 @@ BEGIN
         SELECT @Id, 'skill', TRY_CONVERT(INT, talent.[key]), TRY_CONVERT(INT, level.[key]), TRY_CONVERT(INT, level.value)
         FROM OPENJSON(@ProfileSkillsJson) AS talent
         CROSS APPLY OPENJSON(talent.value, '$.levels') AS level;
+
+        INSERT INTO dbo.TrollProfileBonusMaluses
+            (UserId, BonusMalusOrdinal, Name, BonusMalusType, Effect, Duration)
+        SELECT @Id, TRY_CONVERT(INT, bonusMalus.[key]), parsed.Name, parsed.Type, parsed.Effect, parsed.Duration
+        FROM OPENJSON(@ProfileBonusMalusesJson) AS bonusMalus
+        CROSS APPLY OPENJSON(bonusMalus.value)
+        WITH
+        (
+            Name NVARCHAR(256) '$.name',
+            Type NVARCHAR(64) '$.type',
+            Effect NVARCHAR(MAX) '$.effect',
+            Duration NVARCHAR(64) '$.duration'
+        ) AS parsed;
 
         COMMIT TRANSACTION;
     END TRY

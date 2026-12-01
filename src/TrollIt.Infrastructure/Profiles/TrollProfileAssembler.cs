@@ -50,6 +50,14 @@ internal sealed record TrollProfileTalentLevelRow(
     int LevelOrdinal,
     int Level);
 
+internal sealed record TrollProfileBonusMalusRow(
+    Guid UserId,
+    int BonusMalusOrdinal,
+    string Name,
+    string Type,
+    string Effect,
+    string Duration);
+
 internal static class TrollProfileAssembler
 {
     private static readonly string[] CharacteristicNames =
@@ -62,7 +70,8 @@ internal static class TrollProfileAssembler
         TrollProfileRow profile,
         IEnumerable<TrollProfileCharacteristicRow> characteristicRows,
         IEnumerable<TrollProfileTalentRow> talentRows,
-        IEnumerable<TrollProfileTalentLevelRow> levelRows)
+        IEnumerable<TrollProfileTalentLevelRow> levelRows,
+        IEnumerable<TrollProfileBonusMalusRow> bonusMalusRows)
     {
         var characteristics = characteristicRows.ToDictionary(row => row.Name, StringComparer.OrdinalIgnoreCase);
         TrollCharacteristic GetCharacteristic(string name)
@@ -134,6 +143,10 @@ internal static class TrollProfileAssembler
                 GetCharacteristic(CharacteristicNames[12])),
             GetTalents("spell"),
             GetTalents("skill"),
+            bonusMalusRows
+                .OrderBy(row => row.BonusMalusOrdinal)
+                .Select(row => new TrollBonusMalus(row.Name, row.Type, row.Effect, row.Duration))
+                .ToArray(),
             profile.RetrievedAt);
     }
 

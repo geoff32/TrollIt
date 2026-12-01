@@ -6,4 +6,9 @@ public interface ITrollProfileService
         string trollNumber,
         string restrictedPassword,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TrollBonusMalus>> GetBonusMalusesAsync(
+        string trollNumber,
+        string restrictedPassword,
+        CancellationToken cancellationToken);
 }

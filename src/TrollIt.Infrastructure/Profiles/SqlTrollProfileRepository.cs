@@ -30,7 +30,8 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
         var characteristics = (await results.ReadAsync<TrollProfileCharacteristicRow>()).AsList();
         var talents = (await results.ReadAsync<TrollProfileTalentRow>()).AsList();
         var talentLevels = (await results.ReadAsync<TrollProfileTalentLevelRow>()).AsList();
-        return TrollProfileAssembler.Assemble(profiles[0], characteristics, talents, talentLevels);
+        var bonusMaluses = (await results.ReadAsync<TrollProfileBonusMalusRow>()).AsList();
+        return TrollProfileAssembler.Assemble(profiles[0], characteristics, talents, talentLevels, bonusMaluses);
     }
 
     public async Task SaveAsync(Guid userId, TrollProfile profile, CancellationToken cancellationToken)
@@ -68,6 +69,23 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
                 ProfileCharacteristicsJson = SerializeCharacteristics(profile.Characteristics),
                 ProfileSpellsJson = JsonSerializer.Serialize(profile.Spells, JsonOptions),
                 ProfileSkillsJson = JsonSerializer.Serialize(profile.Skills, JsonOptions)
+            },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task SaveBonusMalusesAsync(
+        Guid userId,
+        IReadOnlyList<TrollBonusMalus> bonusMaluses,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        await connection.ExecuteAsync(new CommandDefinition(
+            "dbo.TrollProfileBonusMaluses_Refresh",
+            new
+            {
+                UserId = userId,
+                BonusMalusesJson = JsonSerializer.Serialize(bonusMaluses, JsonOptions)
             },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));

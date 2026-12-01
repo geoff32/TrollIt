@@ -10,6 +10,7 @@ internal sealed class MountyhallProfileService(
     ITrollScriptCallCounter scriptCallCounter) : ITrollProfileService
 {
     private const string ProfileScriptName = "SP_Profil4.php";
+    private const string BonusMalusScriptName = "SP_Bonusmalus.php";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -55,6 +56,49 @@ internal sealed class MountyhallProfileService(
         return MapProfile(mountyhallProfile);
     }
 
+    public async Task<IReadOnlyList<TrollBonusMalus>> GetBonusMalusesAsync(
+        string trollNumber,
+        string restrictedPassword,
+        CancellationToken cancellationToken)
+    {
+        await scriptCallCounter.IncrementAsync(trollNumber, BonusMalusScriptName, cancellationToken);
+        var uri = $"{BonusMalusScriptName}?Numero={Uri.EscapeDataString(trollNumber)}" +
+                  $"&Motdepasse={Uri.EscapeDataString(restrictedPassword)}";
+        using var response = await httpClient.GetAsync(
+            uri,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            throw new InvalidTrollCredentialsException();
+        }
+
+        response.EnsureSuccessStatusCode();
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (content.TrimStart().StartsWith("Erreur", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidTrollCredentialsException();
+        }
+
+        return content
+            .TrimStart('\uFEFF')
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(ParseBonusMalus)
+            .ToArray();
+    }
+
+    private static TrollBonusMalus ParseBonusMalus(string line)
+    {
+        var fields = line.Split(';', StringSplitOptions.TrimEntries);
+        if (fields.Length != 4)
+        {
+            throw new JsonException("The bonus/malus script returned a row with an unexpected format.");
+        }
+
+        return new TrollBonusMalus(fields[0], fields[1], fields[2], fields[3]);
+    }
+
     private static TrollProfile MapProfile(MountyhallProfileResponse profile) =>
         new(
             profile.Troll.Id,
@@ -97,6 +141,7 @@ internal sealed class MountyhallProfileService(
                 MapCharacteristic(profile.Characteristics.Concentration)),
             profile.Spells.Select(MapTalent).ToArray(),
             profile.Skills.Select(MapTalent).ToArray(),
+            Array.Empty<TrollBonusMalus>(),
             DateTime.UtcNow);
 
     private static TrollCharacteristic MapCharacteristic(MountyhallCharacteristic characteristic) =>

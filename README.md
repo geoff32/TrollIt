@@ -1,4 +1,4 @@
-# TrollIt
+tu a# TrollIt
 
 TrollIt est une application communautaire indépendante pour les joueurs de
 [MountyHall](https://www.mountyhall.com/).
@@ -17,9 +17,11 @@ l'équipe de MountyHall.
 - **Compte lié à un troll** : création avec le numéro du troll, son mot de
   passe restreint MountyHall et un mot de passe TrollIt distinct.
 - **Profil MountyHall** : caractéristiques, points de vie, fatigue, compétences,
-  sorts, position et date de dernière récupération.
+  sorts, bonus/malus actifs, position et date de dernière récupération.
 - **Actualisation du profil** : récupération à la demande depuis les scripts
   publics ; le résultat brut JSON est conservé avec les données structurées.
+- **Actualisation indépendante des bonus/malus** : le script `SP_Bonusmalus.php`
+  met à jour uniquement les bonus/malus actifs, sans rafraîchir le profil.
 - **Compteurs des scripts publics** : consommation par catégorie sur les
   dernières 24 heures, affichée dans le profil personnel et les profils partagés.
   Chaque utilisateur peut réduire les limites de son troll sous les plafonds

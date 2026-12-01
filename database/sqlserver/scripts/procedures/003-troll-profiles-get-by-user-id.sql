@@ -25,4 +25,9 @@ BEGIN
     FROM dbo.TrollProfileTalentLevels
     WHERE UserId = @UserId
     ORDER BY Category, TalentOrdinal, LevelOrdinal;
+
+    SELECT UserId, BonusMalusOrdinal, Name, BonusMalusType AS Type, Effect, Duration
+    FROM dbo.TrollProfileBonusMaluses
+    WHERE UserId = @UserId
+    ORDER BY BonusMalusOrdinal;
 END;

@@ -46,6 +46,7 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                         ProfileCharacteristicsJson = SerializeCharacteristics(profile.Characteristics),
                         ProfileSpellsJson = SerializeTalents(profile.Spells),
                         ProfileSkillsJson = SerializeTalents(profile.Skills),
+                        ProfileBonusMalusesJson = SerializeBonusMaluses(profile.BonusMaluses),
                         ProfileTrollId = profile.TrollId,
                         ProfileName = profile.Name,
                         ProfileRace = profile.Race,
@@ -110,6 +111,9 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
 
     private static string SerializeTalents(IReadOnlyList<TrollTalent> talents) =>
         JsonSerializer.Serialize(talents, JsonSerializerOptions.Web);
+
+    private static string SerializeBonusMaluses(IReadOnlyList<TrollBonusMalus> bonusMaluses) =>
+        JsonSerializer.Serialize(bonusMaluses, JsonSerializerOptions.Web);
 
     private static object ToRow(string name, TrollCharacteristic characteristic) => new
     {

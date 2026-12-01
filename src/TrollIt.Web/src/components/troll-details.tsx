@@ -1,4 +1,5 @@
-import type { TrollCharacteristic, TrollProfile, TrollTalent } from "@/lib/current-user";
+import type { TrollBonusMalus, TrollCharacteristic, TrollProfile, TrollTalent } from "@/lib/current-user";
+import RefreshBonusMalusesButton from "@/components/refresh-bonus-maluses-button";
 
 const characteristicLabels: [keyof TrollProfile["characteristics"], string][] = [
   ["attack", "Attaque"],
@@ -113,16 +114,52 @@ function TalentGrid({ talents, emptyMessage }: { talents: TrollTalent[]; emptyMe
   );
 }
 
+function BonusMalusList({ bonusMaluses }: { bonusMaluses: TrollBonusMalus[] }) {
+  if (!bonusMaluses.length) {
+    return <p className="talent-empty">Aucun bonus ou malus actif.</p>;
+  }
+
+  return (
+    <div className="talent-grid">
+      {bonusMaluses.map((bonusMalus, index) => (
+        <article className="talent-card" key={`${bonusMalus.name}-${index}`}>
+          <strong>{bonusMalus.name}</strong>
+          <dl>
+            <div>
+              <dt>Type</dt>
+              <dd>{bonusMalus.type || "—"}</dd>
+            </div>
+            <div>
+              <dt>Effet</dt>
+              <dd>{bonusMalus.effect || "—"}</dd>
+            </div>
+            <div>
+              <dt>Durée</dt>
+              <dd>{bonusMalus.duration ? `${bonusMalus.duration} tours` : "—"}</dd>
+            </div>
+          </dl>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export default function TrollDetails({
   characteristics,
   skills,
   spells,
+  bonusMaluses,
+  bonusMalusTrollId,
+  onBonusMalusesRefreshed,
   includeHealthCharacteristics = false,
   emptyTalentMessage = "Aucun talent.",
 }: {
   characteristics: TrollProfile["characteristics"];
   skills: TrollTalent[] | undefined;
   spells: TrollTalent[] | undefined;
+  bonusMaluses: TrollBonusMalus[] | undefined;
+  bonusMalusTrollId?: number;
+  onBonusMalusesRefreshed?: (bonusMaluses: TrollBonusMalus[]) => void | Promise<void>;
   includeHealthCharacteristics?: boolean;
   emptyTalentMessage?: string;
 }) {
@@ -143,6 +180,15 @@ export default function TrollDetails({
           </div>
         ))}
       </dl>
+
+      <div className="bonus-maluses-heading">
+        <h3 className="characteristics-heading">Bonus et malus actifs</h3>
+        <RefreshBonusMalusesButton
+          trollId={bonusMalusTrollId}
+          onRefreshed={onBonusMalusesRefreshed}
+        />
+      </div>
+      <BonusMalusList bonusMaluses={bonusMaluses ?? []} />
 
       <h3 className="characteristics-heading">Compétences</h3>
       <TalentGrid talents={skills ?? []} emptyMessage={emptyTalentMessage} />

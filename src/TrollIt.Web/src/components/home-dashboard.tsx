@@ -108,6 +108,8 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
               characteristics={profile.characteristics}
               skills={profile.skills}
               spells={profile.spells}
+              bonusMaluses={profile.bonusMaluses}
+              onBonusMalusesRefreshed={() => router.refresh()}
               emptyTalentMessage="Aucun talent enregistré."
             />
             <ScriptCallUsagePanel />

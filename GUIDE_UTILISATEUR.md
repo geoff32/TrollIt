@@ -31,13 +31,17 @@ La page d'accueil affiche :
 
 - le nom, le numéro, la race, le niveau et la position du troll ;
 - les points de vie, la fatigue et la date de dernière actualisation ;
-- les caractéristiques, talents, compétences et sorts du profil ;
+- les caractéristiques, bonus et malus actifs, talents, compétences et sorts du profil ;
 - les appels aux scripts publics MountyHall des dernières 24 heures, répartis
   entre scripts dynamiques, statiques et compteur d'appels ;
 - une vue tactique autour du troll.
 
 Le bouton d'actualisation du profil récupère les données depuis les scripts
 publics MountyHall. L'ancien profil reste disponible si la récupération échoue.
+Dans la section « Bonus et malus actifs », utilisez « Actualiser les bonus/malus »
+pour récupérer séparément cette liste via `SP_Bonusmalus.php`. Cette action ne
+rafraîchit pas les autres données du profil et le bouton d'actualisation du profil
+ne modifie pas les bonus/malus enregistrés.
 
 Depuis `Profil`, consultez ces compteurs pour votre troll et définissez, si vous le
 souhaitez, des limites inférieures aux maxima MountyHall par période glissante de
@@ -116,12 +120,13 @@ sa position lorsqu'elle est disponible, sa DLA, sa prochaine DLA estimée et sa
 date de mise à jour.
 
 Cliquez sur le nom du troll pour consulter son profil partagé. Ce détail
-présente les caractéristiques, talents, compétences, sorts et la vue tactique
-correspondante.
+présente les caractéristiques, bonus et malus actifs, talents, compétences,
+sorts et la vue tactique correspondante. Le bouton « Actualiser les bonus/malus »
+dans cette section récupère uniquement les bonus/malus du troll partagé.
 
-L'action d'actualisation disponible depuis un profil partagé met à jour les
-informations du troll concerné, sous réserve des droits de l'application sur ses
-scripts MountyHall.
+L'action « Actualiser le profil » met à jour séparément les autres informations du
+troll concerné. Ces actualisations sont soumises aux limites d'appels des scripts
+publics et aux droits de l'application sur les données du troll.
 
 ## Groupes de chasse
 

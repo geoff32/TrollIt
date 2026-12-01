@@ -10,6 +10,7 @@ public sealed record TrollProfile(
     TrollCharacteristics Characteristics,
     IReadOnlyList<TrollTalent> Spells,
     IReadOnlyList<TrollTalent> Skills,
+    IReadOnlyList<TrollBonusMalus> BonusMaluses,
     DateTime RetrievedAt);
 
 public sealed record TrollSituation(
@@ -52,3 +53,5 @@ public sealed record TrollCharacteristic(double Value, double BonusMalus, double
 public sealed record TrollExhaustion(int Value, int BonusMalus);
 
 public sealed record TrollTalent(int Id, string Name, IReadOnlyList<int> Levels, int Bonus);
+
+public sealed record TrollBonusMalus(string Name, string Type, string Effect, string Duration);

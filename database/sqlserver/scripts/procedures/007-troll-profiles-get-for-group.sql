@@ -42,4 +42,11 @@ BEGIN
     INNER JOIN dbo.TrollProfileTalentLevels AS levels ON levels.UserId = members.UserId
     WHERE members.GroupId = @GroupId
     ORDER BY levels.UserId, levels.Category, levels.TalentOrdinal, levels.LevelOrdinal;
+
+    SELECT bonusMaluses.UserId, bonusMaluses.BonusMalusOrdinal, bonusMaluses.Name,
+           bonusMaluses.BonusMalusType AS Type, bonusMaluses.Effect, bonusMaluses.Duration
+    FROM dbo.TrollGroupMembers AS members
+    INNER JOIN dbo.TrollProfileBonusMaluses AS bonusMaluses ON bonusMaluses.UserId = members.UserId
+    WHERE members.GroupId = @GroupId
+    ORDER BY bonusMaluses.UserId, bonusMaluses.BonusMalusOrdinal;
 END;
