@@ -84,6 +84,7 @@ button, input { font: inherit; }
 .main-navigation a { padding: 9px 12px; border-radius: 5px; color: #a5aa9d; font-size: 12px; text-decoration: none; }
 .main-navigation a:hover, .main-navigation a[aria-current="page"] { background: #242d1f; color: var(--accent); }
 .topbar-right { display: flex; align-items: center; gap: 22px; }
+.mobile-menu-toggle { display: none; }
 .online-label { color: #899184; font-size: 9px; letter-spacing: 1.3px; }
 .avatar { display: grid; width: 33px; height: 33px; place-items: center; border: 1px solid #45523a; border-radius: 50%; background: #242d1f; color: var(--accent); font-weight: 700; }
 .quiet-button { padding: 8px 0 8px 10px; border: 0; background: transparent; color: #a5aa9d; font-size: 12px; cursor: pointer; }
@@ -641,10 +642,15 @@ details.profile-section-details > :last-child { margin-bottom: 11px; }
   .aside-footer { display: none; }
   .auth-main { padding: 45px 8%; }
   .legal-note { margin-top: 35px; }
-  .topbar { padding: 0 6%; }
-  .main-navigation { min-width: 0; flex: 1; justify-content: center; gap: 0; overflow-x: auto; }
-  .main-navigation a { flex: 0 0 auto; padding: 8px; font-size: 11px; }
-  .topbar-right { gap: 8px; }
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand right" "nav nav"; height: auto; min-height: 68px; row-gap: 0; padding: 12px 6%; }
+  .topbar > .brand { grid-area: brand; }
+  .main-navigation { display: none; grid-area: nav; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; padding-top: 10px; }
+  .main-navigation.is-open { display: grid; }
+  .main-navigation a { min-width: 0; padding: 10px; font-size: 12px; }
+  .topbar-right { grid-area: right; gap: 8px; }
+  .mobile-menu-toggle { display: grid; width: 36px; height: 36px; align-content: center; justify-items: center; gap: 4px; padding: 0; border: 1px solid #394333; border-radius: 5px; background: #1d221c; cursor: pointer; }
+  .mobile-menu-toggle span { display: block; width: 16px; height: 2px; border-radius: 2px; background: #d7e5c8; }
+  .mobile-menu-toggle:hover, .mobile-menu-toggle:focus-visible { border-color: var(--accent); }
   .header-error { display: none; }
   .avatar { width: 30px; height: 30px; }
   .online-label { display: none; }
