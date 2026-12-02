@@ -48,6 +48,7 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                         ProfileSkillsJson = SerializeTalents(profile.Skills),
                         ProfileBonusMalusesJson = SerializeBonusMaluses(profile.BonusMaluses),
                         ProfileFliesJson = JsonSerializer.Serialize(profile.Flies, JsonSerializerOptions.Web),
+                        ProfileFliesRetrieved = false,
                         ProfileTrollId = profile.TrollId,
                         ProfileName = profile.Name,
                         ProfileRace = profile.Race,
@@ -86,6 +87,7 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
         Guid userId,
         string passwordHash,
         string restrictedPasswordProtected,
+        string? displayName,
         CancellationToken cancellationToken)
     {
         await using var connection = CreateConnection();
@@ -96,7 +98,27 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                 {
                     UserId = userId,
                     PasswordHash = passwordHash,
-                    RestrictedPasswordProtected = restrictedPasswordProtected
+                    RestrictedPasswordProtected = restrictedPasswordProtected,
+                    DisplayName = displayName
+                },
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken));
+    }
+
+    public async Task<UserRecord> ImportAsync(UserRecord user, CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        return await connection.QuerySingleAsync<UserRecord>(
+            new CommandDefinition(
+                "dbo.Users_ImportIfMissing",
+                new
+                {
+                    user.Id,
+                    user.TrollNumber,
+                    user.DisplayName,
+                    user.PasswordHash,
+                    user.RestrictedPasswordProtected,
+                    user.CreatedAt
                 },
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));

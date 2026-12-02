@@ -29,6 +29,11 @@ export default async function LoginPage({
           <span className="eyebrow">BON RETOUR, TROLL</span>
           <h2>Reprendre la piste</h2>
           <p className="muted">Connectez-vous avec votre numéro de troll et votre mot de passe TrollIt.</p>
+          <p className="migration-banner">
+            <span>Notre outil vient d’évoluer vers une nouvelle version.</span>
+            <span>Le mode de connexion a changé : nous vous invitons à suivre la procédure.</span>
+            <Link href="/migration">Consulter la procédure de connexion <span aria-hidden="true">↗</span></Link>
+          </p>
           <AuthForm mode="login" redirectTo={redirectTo} />
           <p className="auth-switch"><Link href="/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
           <p className="auth-switch">Pas encore de compte ? <Link href={redirectTo === "/" ? "/inscription" : `/inscription?returnTo=${encodeURIComponent(redirectTo)}`}>Créer mon compte</Link></p>

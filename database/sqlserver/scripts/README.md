@@ -32,8 +32,9 @@ dans `dbo.TrollProfileEquipment`, avec sa date de récupération dans
 des anciennes données d'équipement n'est conservé. Ce script initialise une base neuve et ne
 modifie pas une table d'équipement déjà présente ; une base locale créée avec un ancien schéma
 doit être recréée pour utiliser le schéma actuel.
-Les mouches sont récupérées via le script MountyHall `SP_Mouche.php` lors de la création ou de
-l'actualisation du profil. Dans le code et la base, elles sont nommées en anglais : le modèle
+Les mouches sont récupérées via le script MountyHall `SP_Mouche.php` uniquement
+lors de leur actualisation dédiée, et non à l'inscription, à la réinitialisation
+du mot de passe ou à l'actualisation du profil. Dans le code et la base, elles sont nommées en anglais : le modèle
 `TrollFly`, la collection `Flies` et les tables `dbo.TrollProfileFlies` et
 `dbo.TrollProfileFlySnapshots`. La première table contient les mouches ; la seconde conserve
 leur date de récupération. Les scripts `schema/016-create-troll-profile-flies.sql` et
@@ -50,7 +51,7 @@ et 4 appels à `SP_Appels` par troll. Les plafonds personnalisés sont conservé
 `dbo.TrollScriptCallLimits` et ne peuvent pas dépasser ces valeurs. Les compteurs historiques
 de `TrollScriptCalls` n'ayant pas d'horodatage, le suivi des fenêtres de 24 heures commence à
 la création de `TrollScriptCallEvents`.
-Une actualisation met à jour le profil et ses caractéristiques/talents, sans modifier les bonus/malus,
+Une actualisation met à jour le profil et ses caractéristiques/talents, sans modifier les bonus/malus ni les mouches,
 dans une transaction via `dbo.TrollProfiles_Refresh`. La date de dernière récupération est conservée dans
 `dbo.TrollProfiles.RetrievedAt` et migrée par `schema/008-add-troll-profile-retrieved-at.sql`.
 Le malus de blessure utilisé pour estimer la durée du tour n'est pas stocké comme une donnée
@@ -87,3 +88,17 @@ Rends les scripts réexécutables quand c'est pertinent et nomme-les avec un pr�
 ordonné pour rendre les dépendances visibles. Vérifie les cibles et les effets avant
 exécution ; ne lance pas de script destructif contre une base distante ou partagée sans
 autorisation.
+
+Pour la migration TacticalTool, `dbo.Users_ImportIfMissing` crée le compte sans exiger de
+profil ou retourne le compte existant sans le modifier ; `dbo.TrollProfiles_Refresh` peut ensuite créer ce profil et
+`dbo.Users_UpdatePassword` renseigne son nom après validation du code restreint.
+Lors de la création par migration, les mouches ne sont pas récupérées et aucune
+date de récupération fictive n'est créée.
+L'inscription classique utilise `@ProfileFliesRetrieved = 0` dans `dbo.Users_Create`
+et la réinitialisation d'un compte sans profil ne récupère pas non plus les mouches.
+La procédure `dbo.TrollProfiles_Refresh` conserve les mouches et leur date de récupération ;
+leur actualisation dédiée utilise `dbo.TrollProfileFlies_Refresh`.
+Sur une base existante, appliquer aussi la procédure `002` mise à jour avant de
+déployer l'API.
+Sur une base existante, appliquer les procédures `018`, `033` et `035` avant la
+migration : les scripts de création Aspire ne sont pas rejoués automatiquement.

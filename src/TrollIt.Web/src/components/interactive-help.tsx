@@ -82,6 +82,16 @@ const helpByPage: Record<string, HelpStep[]> = {
     { title: "Se connecter", description: "Utilisez le numéro de votre troll et votre mot de passe TrollIt. N’utilisez pas votre mot de passe principal MountyHall.", target: ".auth-form" },
     { title: "Besoin d’aide ?", description: "Vous pouvez réinitialiser votre mot de passe TrollIt ou créer un compte depuis les liens sous le formulaire.", target: ".auth-switch" },
   ],
+  "/migration": [
+    { title: "La connexion a changé", description: "Utilisez votre numéro de troll comme identifiant. Après la migration, réinitialisez votre mot de passe TrollIt avant de vous connecter.", target: ".migration-steps" },
+    {
+      title: "Régénérer le mot de passe restreint",
+      description: "Connectez-vous à MountyHall avec votre mot de passe habituel. Ouvrez « Options », puis « Options Trõll », et sélectionnez « Générer/Révoquer un code d’accès spécifique pour les applications externes ». Copiez le nouveau code, puis utilisez-le dans « Mot de passe oublié ? » sur TrollIt : la réinitialisation mettra à jour le code enregistré.",
+      target: ".migration-code-help",
+      documentationUrl: "https://sp.mountyhall.com/hashing.php",
+    },
+    { title: "Réinitialiser et se faire aider", description: "Avec le nouveau code restreint, définissez un mot de passe TrollIt d’au moins 12 caractères. Si vous rencontrez un problème, le lien Discord de support est disponible en bas de cette page.", target: ".migration-actions" },
+  ],
   "/inscription": [
     { title: "Créer un compte", description: "Renseignez le numéro du troll, son mot de passe restreint MountyHall et un mot de passe TrollIt distinct.", target: ".auth-form" },
     {

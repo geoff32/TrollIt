@@ -49,6 +49,34 @@ button, input { font: inherit; }
 .auth-switch { margin-top: 25px; color: #969d90; text-align: center; font-size: 12px; }
 .auth-switch a { color: var(--accent); font-weight: 600; }
 .legal-note { margin-top: 50px; color: #666d62; text-align: center; font-size: 10px; }
+.migration-banner { display: grid; gap: 8px; margin: 0 0 24px; padding: 16px 17px; border: 1px solid #687c51; border-radius: 7px; background: #1d2817; color: #e2e8d8; font-size: 14px; line-height: 1.55; }
+.migration-banner > span:first-child { color: #d7e5c8; font-size: 14px; font-weight: 700; }
+.migration-banner > span:nth-child(2) { color: #cbd4c0; }
+.migration-banner a { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--accent); font-weight: 600; }
+.migration-banner a:hover { color: #d0ed9a; }
+.migration-main { padding-top: 40px; padding-bottom: 40px; }
+.migration-guide { width: min(100%, 560px); }
+.migration-guide h2 { margin: 14px 0 8px; font: 700 31px "Manrope", sans-serif; letter-spacing: -1px; }
+.migration-guide > .muted { margin: 0 0 25px; }
+.migration-steps { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.migration-steps li { display: grid; grid-template-columns: 30px 1fr; gap: 13px; align-items: start; }
+.migration-step-number { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid #53634b; border-radius: 50%; background: #202a17; color: var(--accent); font-size: 12px; font-weight: 700; }
+.migration-steps h3 { margin: 1px 0 4px; color: #e2e7d9; font: 700 13px "Manrope", sans-serif; }
+.migration-steps p { margin: 0; color: #a8ad9f; font-size: 13px; line-height: 1.7; }
+.migration-warning { margin-top: 22px; padding: 13px 15px; border: 1px solid #665b38; border-radius: 7px; background: #292518; color: #e5d7a8; font-size: 12px; }
+.migration-warning p { margin: 5px 0 0; color: #c0b89d; font-size: 11px; line-height: 1.65; }
+.migration-code-help { display: grid; gap: 9px; margin-top: 20px; padding: 18px; border: 1px solid #53634b; border-radius: 8px; background: #1d2817; }
+.migration-code-help h3 { margin: 0; color: #e2e8d8; font: 700 18px "Manrope", sans-serif; }
+.migration-code-help p { margin: 0; color: #c1c9b8; font-size: 14px; line-height: 1.75; }
+.migration-code-help strong { color: #edf2e7; }
+.migration-code-help a { width: fit-content; color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.migration-actions { display: grid; gap: 2px; margin-top: 24px; }
+.migration-actions .primary-button { text-decoration: none; }
+.migration-actions .auth-switch { margin-top: 16px; }
+.migration-support { margin-top: 24px; padding-top: 17px; border-top: 1px solid #30372b; }
+.migration-support strong { color: #d7e5c8; font: 700 14px "Manrope", sans-serif; }
+.migration-support p { margin: 5px 0 9px; color: #a8ad9f; font-size: 13px; line-height: 1.6; }
+.migration-support a { color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 .dashboard-shell { min-height: 100vh; }
 .topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; padding: 0 7.5%; border-bottom: 1px solid #262c24; background: #131611; }

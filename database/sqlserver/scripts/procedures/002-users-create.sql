@@ -34,7 +34,8 @@ CREATE OR ALTER PROCEDURE dbo.Users_Create
     @ProfileUnderground BIT,
     @ProfileCourse INT,
     @ProfileLevitation INT,
-    @ProfileRetreatDirections NVARCHAR(128)
+    @ProfileRetreatDirections NVARCHAR(128),
+    @ProfileFliesRetrieved BIT = 1
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -115,23 +116,26 @@ BEGIN
             Duration NVARCHAR(64) '$.duration'
         ) AS parsed;
 
-        INSERT INTO dbo.TrollProfileFlies
-            (UserId, FlyOrdinal, FlyId, Name, FlyType, Age, Presence)
-        SELECT @Id, TRY_CONVERT(INT, fly.[key]), parsed.Id, parsed.Name,
-               parsed.Type, parsed.Age, parsed.Presence
-        FROM OPENJSON(@ProfileFliesJson) AS fly
-        CROSS APPLY OPENJSON(fly.value)
-        WITH
-        (
-            Id NVARCHAR(64) '$.id',
-            Name NVARCHAR(128) '$.name',
-            Type NVARCHAR(64) '$.type',
-            Age NVARCHAR(64) '$.age',
-            Presence NVARCHAR(64) '$.presence'
-        ) AS parsed;
+        IF @ProfileFliesRetrieved = 1
+        BEGIN
+            INSERT INTO dbo.TrollProfileFlies
+                (UserId, FlyOrdinal, FlyId, Name, FlyType, Age, Presence)
+            SELECT @Id, TRY_CONVERT(INT, fly.[key]), parsed.Id, parsed.Name,
+                   parsed.Type, parsed.Age, parsed.Presence
+            FROM OPENJSON(@ProfileFliesJson) AS fly
+            CROSS APPLY OPENJSON(fly.value)
+            WITH
+            (
+                Id NVARCHAR(64) '$.id',
+                Name NVARCHAR(128) '$.name',
+                Type NVARCHAR(64) '$.type',
+                Age NVARCHAR(64) '$.age',
+                Presence NVARCHAR(64) '$.presence'
+            ) AS parsed;
 
-        INSERT INTO dbo.TrollProfileFlySnapshots (UserId, RetrievedAt)
-        VALUES (@Id, SYSUTCDATETIME());
+            INSERT INTO dbo.TrollProfileFlySnapshots (UserId, RetrievedAt)
+            VALUES (@Id, SYSUTCDATETIME());
+        END;
 
         COMMIT TRANSACTION;
     END TRY

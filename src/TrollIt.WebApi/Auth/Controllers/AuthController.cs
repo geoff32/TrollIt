@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -28,10 +30,81 @@ public sealed class AuthController(
     ITrollScriptCallCounter scriptCallCounter,
     IPasswordHasher<UserRecord> passwordHasher,
     IDataProtectionProvider dataProtectionProvider,
-    PublicTrollDirectory publicTrollDirectory) : ControllerBase
+    PublicTrollDirectory publicTrollDirectory,
+    IConfiguration configuration) : ControllerBase
 {
     private readonly IDataProtector restrictedPasswordProtector =
         dataProtectionProvider.CreateProtector("TrollIt.MountyHallRestrictedPassword.v1");
+
+    [HttpPost("migration")]
+    public async Task<IActionResult> ImportAccount(
+        ImportMigrationAccountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var configuredKey = configuration["Migration:Secret"];
+        var suppliedKey = Request.Headers["X-TrollIt-Migration-Key"].ToString();
+        if (string.IsNullOrWhiteSpace(configuredKey) || configuredKey.Length < 32 ||
+            string.IsNullOrEmpty(suppliedKey) ||
+            !CryptographicOperations.FixedTimeEquals(
+                SHA256.HashData(Encoding.UTF8.GetBytes(configuredKey)),
+                SHA256.HashData(Encoding.UTF8.GetBytes(suppliedKey))))
+        {
+            return NotFound();
+        }
+
+        if (!string.Equals(request.Password, request.PasswordConfirmation, StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Les mots de passe ne correspondent pas." });
+        }
+
+        var trollNumber = request.TrollNumber.Trim();
+        var existingUser = await users.FindByTrollNumberAsync(trollNumber, cancellationToken);
+        if (existingUser is not null)
+        {
+            await SignInAsync(existingUser);
+            return Ok(new { user = ToAuthenticatedUser(existingUser), accountExisting = true, profileAvailable = (bool?)null });
+        }
+
+        var restrictedPassword = request.RestrictedPassword ?? string.Empty;
+        TrollProfile? profile;
+        try
+        {
+            if (string.IsNullOrEmpty(restrictedPassword))
+            {
+                throw new InvalidTrollCredentialsException();
+            }
+            profile = await trollProfiles.GetProfileAsync(
+                trollNumber, restrictedPassword, cancellationToken);
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            profile = null;
+        }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
+        }
+
+        var user = new UserRecord(
+            Guid.NewGuid(), trollNumber, profile?.Name ?? $"Troll {trollNumber}", string.Empty,
+            restrictedPasswordProtector.Protect(restrictedPassword), DateTime.UtcNow);
+        user = user with { PasswordHash = passwordHasher.HashPassword(user, request.Password) };
+        var newUserId = user.Id;
+        user = await users.ImportAsync(user, cancellationToken);
+        var accountExisting = user.Id != newUserId;
+        if (!accountExisting && profile is not null)
+        {
+            await trollProfileRepository.SaveAsync(user.Id, profile, cancellationToken);
+        }
+
+        await SignInAsync(user);
+        return Ok(new
+        {
+            user = ToAuthenticatedUser(user),
+            accountExisting,
+            profileAvailable = accountExisting ? (bool?)null : profile is not null
+        });
+    }
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(
@@ -51,13 +124,6 @@ public sealed class AuthController(
                 trollNumber,
                 request.RestrictedPassword,
                 cancellationToken);
-            profile = profile with
-            {
-                Flies = await trollProfiles.GetFliesAsync(
-                    trollNumber,
-                    request.RestrictedPassword,
-                    cancellationToken)
-            };
         }
         catch (InvalidTrollCredentialsException)
         {
@@ -124,9 +190,10 @@ public sealed class AuthController(
         }
 
         var trollNumber = request.TrollNumber.Trim();
+        TrollProfile resetProfile;
         try
         {
-            await trollProfiles.GetProfileAsync(
+            resetProfile = await trollProfiles.GetProfileAsync(
                 trollNumber,
                 request.RestrictedPassword,
                 cancellationToken);
@@ -152,12 +219,19 @@ public sealed class AuthController(
             });
         }
 
+        var profileMissing = await trollProfileRepository.GetByUserIdAsync(user.Id, cancellationToken) is null;
+        if (profileMissing)
+        {
+            await trollProfileRepository.SaveAsync(user.Id, resetProfile, cancellationToken);
+        }
+
         var passwordHash = passwordHasher.HashPassword(user, request.NewPassword);
         var restrictedPasswordProtected = restrictedPasswordProtector.Protect(request.RestrictedPassword);
         if (!await users.UpdatePasswordAsync(
                 user.Id,
                 passwordHash,
                 restrictedPasswordProtected,
+                profileMissing ? resetProfile.Name : null,
                 cancellationToken))
         {
             return Unauthorized(new
@@ -307,13 +381,6 @@ public sealed class AuthController(
                 profileOwner.TrollNumber,
                 restrictedPassword,
                 cancellationToken);
-            refreshedProfile = refreshedProfile with
-            {
-                Flies = await trollProfiles.GetFliesAsync(
-                    profileOwner.TrollNumber,
-                    restrictedPassword,
-                    cancellationToken)
-            };
         }
         catch (InvalidTrollCredentialsException)
         {
@@ -328,7 +395,8 @@ public sealed class AuthController(
         }
 
         await trollProfileRepository.SaveAsync(profileOwner.Id, refreshedProfile, cancellationToken);
-        return Ok(refreshedProfile);
+        var savedProfile = await trollProfileRepository.GetByUserIdAsync(profileOwner.Id, cancellationToken);
+        return savedProfile is null ? NotFound() : Ok(savedProfile);
     }
 
     [Authorize]

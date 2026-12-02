@@ -74,8 +74,7 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
                 ProfileRetreatDirections = profile.Situation.RetreatDirections,
                 ProfileCharacteristicsJson = SerializeCharacteristics(profile.Characteristics),
                 ProfileSpellsJson = JsonSerializer.Serialize(profile.Spells, JsonOptions),
-                ProfileSkillsJson = JsonSerializer.Serialize(profile.Skills, JsonOptions),
-                ProfileFliesJson = JsonSerializer.Serialize(profile.Flies, JsonOptions)
+                ProfileSkillsJson = JsonSerializer.Serialize(profile.Skills, JsonOptions)
             },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));

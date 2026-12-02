@@ -26,8 +26,7 @@ CREATE OR ALTER PROCEDURE dbo.TrollProfiles_Refresh
     @ProfileRetreatDirections NVARCHAR(128),
     @ProfileCharacteristicsJson NVARCHAR(MAX),
     @ProfileSpellsJson NVARCHAR(MAX),
-    @ProfileSkillsJson NVARCHAR(MAX),
-    @ProfileFliesJson NVARCHAR(MAX)
+    @ProfileSkillsJson NVARCHAR(MAX)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -36,7 +35,7 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        UPDATE dbo.TrollProfiles
+        UPDATE dbo.TrollProfiles WITH (UPDLOCK, SERIALIZABLE)
         SET TrollId = @ProfileTrollId,
             Name = @ProfileName,
             Race = @ProfileRace,
@@ -66,14 +65,21 @@ BEGIN
 
         IF @@ROWCOUNT = 0
         BEGIN
-            ;THROW 50003, 'Troll profile was not found.', 1;
+            INSERT INTO dbo.TrollProfiles
+                (UserId, TrollId, Name, Race, ShortRaceName, Level, X, Y, N, Dla, ActionPoints,
+                 ExhaustionValue, ExhaustionBonusMalus, DodgeAttempts, Camouflaged, Invisible, Intangible,
+                 CounterAttackCount, ParadeCount, Hits, Glue, Underground, Course, Levitation, RetreatDirections)
+            VALUES
+                (@UserId, @ProfileTrollId, @ProfileName, @ProfileRace, @ProfileShortRaceName, @ProfileLevel,
+                 @ProfileX, @ProfileY, @ProfileN, @ProfileDla, @ProfileActionPoints, @ExhaustionValue,
+                 @ExhaustionBonusMalus, @ProfileDodgeAttempts, @ProfileCamouflaged, @ProfileInvisible,
+                 @ProfileIntangible, @ProfileCounterAttackCount, @ProfileParadeCount, @ProfileHits,
+                 @ProfileGlue, @ProfileUnderground, @ProfileCourse, @ProfileLevitation, @ProfileRetreatDirections);
         END;
 
         DELETE FROM dbo.TrollProfileTalentLevels WHERE UserId = @UserId;
         DELETE FROM dbo.TrollProfileTalents WHERE UserId = @UserId;
         DELETE FROM dbo.TrollProfileCharacteristics WHERE UserId = @UserId;
-        DELETE FROM dbo.TrollProfileFlies WHERE UserId = @UserId;
-
         INSERT INTO dbo.TrollProfileCharacteristics (UserId, Name, Value, BonusMalus, MagicalBonusMalus)
         SELECT @UserId, Name, Value, BonusMalus, MagicalBonusMalus
         FROM OPENJSON(@ProfileCharacteristicsJson)
@@ -100,31 +106,6 @@ BEGIN
         SELECT @UserId, 'spell', TRY_CONVERT(INT, talent.[key]), TRY_CONVERT(INT, level.[key]), TRY_CONVERT(INT, level.value)
         FROM OPENJSON(@ProfileSpellsJson) AS talent
         CROSS APPLY OPENJSON(talent.value, '$.levels') AS level;
-
-        INSERT INTO dbo.TrollProfileFlies
-            (UserId, FlyOrdinal, FlyId, Name, FlyType, Age, Presence)
-        SELECT @UserId, TRY_CONVERT(INT, fly.[key]), parsed.Id, parsed.Name,
-               parsed.Type, parsed.Age, parsed.Presence
-        FROM OPENJSON(@ProfileFliesJson) AS fly
-        CROSS APPLY OPENJSON(fly.value)
-        WITH
-        (
-            Id NVARCHAR(64) '$.id',
-            Name NVARCHAR(128) '$.name',
-            Type NVARCHAR(64) '$.type',
-            Age NVARCHAR(64) '$.age',
-            Presence NVARCHAR(64) '$.presence'
-        ) AS parsed;
-
-        UPDATE dbo.TrollProfileFlySnapshots
-        SET RetrievedAt = SYSUTCDATETIME()
-        WHERE UserId = @UserId;
-
-        IF @@ROWCOUNT = 0
-        BEGIN
-            INSERT INTO dbo.TrollProfileFlySnapshots (UserId, RetrievedAt)
-            VALUES (@UserId, SYSUTCDATETIME());
-        END;
 
         INSERT INTO dbo.TrollProfileTalents (UserId, Category, TalentOrdinal, TalentId, Name, Bonus)
         SELECT @UserId, 'skill', TRY_CONVERT(INT, talent.[key]), parsed.TalentId, parsed.Name, parsed.Bonus

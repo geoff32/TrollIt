@@ -9,6 +9,7 @@ export async function proxyAuth(
   request: Request,
   action:
     | "register"
+    | "migration"
     | "login"
     | "reset-password"
     | "me"
@@ -30,6 +31,10 @@ export async function proxyAuth(
   const headers = new Headers();
   const cookie = request.headers.get("cookie");
   if (cookie) headers.set("cookie", cookie);
+  if (action === "migration") {
+    const migrationKey = request.headers.get("x-trollit-migration-key");
+    if (migrationKey) headers.set("x-trollit-migration-key", migrationKey);
+  }
 
   let body: string | undefined;
   if (request.method !== "GET") {
