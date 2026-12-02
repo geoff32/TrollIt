@@ -7,6 +7,8 @@ on:
       - feature/*
       - hotfix/*
       - release/*
+    tags:
+      - '**'
   pull_request:
     types: [opened, synchronize, reopened]
 
@@ -20,11 +22,19 @@ jobs:
     with:
       sonar: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/') || github.ref_name == 'main' || github.ref_name == 'develop' }}
       publish: ${{ github.event_name != 'pull_request' }}
+
+  verify-tag-on-main:
+    name: Verify release tag is on main
+    if: startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/verify-tag-on-main.yml
+    permissions:
+      contents: read
+
   package:
     name: Build image and push to registry
     uses: ./.github/workflows/deploy.yml
-    if: success() && github.event_name != 'pull_request'
-    needs: build
+    if: startsWith(github.ref, 'refs/tags/') && needs.verify-tag-on-main.outputs.is-on-main == 'true'
+    needs: [build, verify-tag-on-main]
     secrets:
       github-token: ${{ secrets.GITHUB_TOKEN }}
     with:
@@ -41,8 +51,8 @@ jobs:
   deploy:
     name: Deploy to production
     uses: ./.github/workflows/deploy-app.yml
-    needs: package
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [package, verify-tag-on-main]
+    if: startsWith(github.ref, 'refs/tags/') && needs.verify-tag-on-main.outputs.is-on-main == 'true'
     secrets:
       github-token: ${{ secrets.GITHUB_TOKEN }}
       deploy-host: ${{ secrets.DEPLOY_HOST }}

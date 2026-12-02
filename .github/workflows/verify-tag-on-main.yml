@@ -1,0 +1,28 @@
+name: Verify tag is on main
+on:
+  workflow_call:
+    outputs:
+      is-on-main:
+        description: Whether the tag commit is on main
+        value: ${{ jobs.verify.outputs.is-on-main }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      is-on-main: ${{ steps.verify.outputs.is-on-main }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check tag commit is on main
+        id: verify
+        run: |
+          git fetch --no-tags origin main
+          if git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "is-on-main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is-on-main=false" >> "$GITHUB_OUTPUT"
+          fi
