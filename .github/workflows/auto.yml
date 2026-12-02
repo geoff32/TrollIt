@@ -30,8 +30,9 @@ jobs:
     with:
       registry: ghcr.io/geoff32
       image-name: trollit/webapi
-      context: .
+      context: ./src/TrollIt.WebApi
       dockerfile: ./src/TrollIt.WebApi/Dockerfile.ci
+      artifact-path: ./src/TrollIt.WebApi/app
     permissions:
       contents: read
       packages: write

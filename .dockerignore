@@ -1,5 +1,6 @@
 ﻿**/.dockerignore
 **/.env
+**/.env*
 **/.git
 **/.gitignore
 **/.project
@@ -17,7 +18,9 @@
 **/docker-compose*
 **/Dockerfile*
 **/node_modules
+**/.next
 **/npm-debug.log
+**/npm-debug.log*
 **/obj
 **/secrets.dev.yaml
 **/values.dev.yaml
