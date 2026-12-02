@@ -15,9 +15,9 @@ jobs:
     name: Build web app
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -38,7 +38,7 @@ jobs:
           cp -R ./src/TrollIt.Web/.next/static ./src/TrollIt.Web/ci-artifact/.next/static
           cp -R ./src/TrollIt.Web/public ./src/TrollIt.Web/ci-artifact/public
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package
           path: ./src/TrollIt.Web/ci-artifact
