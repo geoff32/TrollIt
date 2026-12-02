@@ -42,6 +42,7 @@ jobs:
         with:
           name: package
           path: ./src/TrollIt.Web/ci-artifact
+          include-hidden-files: true
 
   package:
     name: Build image and push to registry
