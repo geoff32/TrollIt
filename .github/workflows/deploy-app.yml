@@ -1,0 +1,63 @@
+name: Deploy app
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Docker image to deploy
+        required: true
+        type: string
+    secrets:
+      github-token:
+        description: GitHub token
+        required: true
+      deploy-host:
+        description: SSH deployment host
+        required: true
+      deploy-user:
+        description: SSH deployment user
+        required: true
+      deploy-ssh-key:
+        description: SSH deployment private key
+        required: true
+      deploy-port:
+        description: SSH deployment port
+        required: false
+      trollit-connection-string:
+        description: TrollIt database connection string
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Deploy image over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE: ${{ inputs.image }}
+          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.github-token }}
+          TROLLIT_CONNECTION_STRING: ${{ secrets.trollit-connection-string }}
+        with:
+          host: ${{ secrets.deploy-host }}
+          username: ${{ secrets.deploy-user }}
+          key: ${{ secrets.deploy-ssh-key }}
+          port: ${{ secrets.deploy-port || 22 }}
+          envs: IMAGE,GHCR_USERNAME,GHCR_TOKEN,TROLLIT_CONNECTION_STRING
+          script: |
+            set -eu
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin
+            docker pull "$IMAGE"
+            container_id="$(docker ps -aq --filter name=^/trollit-webapi$)"
+            if [ -n "$container_id" ]; then
+              docker rm -f "$container_id"
+            fi
+            docker run -d \
+              --name trollit-webapi \
+              --restart unless-stopped \
+              -p 8083:8080 \
+              -v trollit-data-protection:/var/lib/trollit/data-protection-keys \
+              -e ConnectionStrings__trollit="$TROLLIT_CONNECTION_STRING" \
+              "$IMAGE"

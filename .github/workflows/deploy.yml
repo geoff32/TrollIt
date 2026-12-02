@@ -15,14 +15,29 @@ on:
         description: Docker image
         required: true
         type: string
+      context:
+        description: Docker build context
+        required: false
+        default: .
+        type: string
+      dockerfile:
+        description: Dockerfile path
+        required: true
+        type: string
     secrets:
       github-token:
         description: GitHub token
         required: true
+    outputs:
+      image:
+        description: Docker image produced by the package job
+        value: ${{ jobs.publish.outputs.image }}
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.package-image.outputs.image }}
     permissions:
       contents: read
       packages: write
@@ -55,8 +70,11 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ./Dockerfile.ci
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
           push: ${{ inputs.push }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+      - name: Package image name
+        id: package-image
+        run: echo "image=${{ inputs.registry }}/${{ inputs.image-name }}:${{ github.ref_name }}" >> "$GITHUB_OUTPUT"

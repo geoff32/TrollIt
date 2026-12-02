@@ -130,6 +130,25 @@ npm run typecheck
 npm run build
 ```
 
+## CI/CD
+
+GitHub Actions compile et publie l'image `ghcr.io/geoff32/trollit/webapi`.
+Les mises à jour de `main` sont ensuite déployées par SSH sur l'hôte Docker ;
+les autres branches ne déclenchent pas le déploiement.
+
+Configurez les secrets du dépôt GitHub suivants :
+
+- `DEPLOY_HOST` : nom d'hôte ou adresse IP du serveur ;
+- `DEPLOY_USER` : utilisateur SSH autorisé à exécuter Docker ;
+- `DEPLOY_SSH_KEY` : clé privée SSH ;
+- `TROLLIT_CONNECTION_STRING` : chaîne de connexion SQL Server ;
+- `DEPLOY_PORT` : port SSH, facultatif (22 par défaut).
+
+Le serveur doit avoir Docker installé et pouvoir accéder au port 8080. Le
+conteneur reçoit la chaîne de connexion via `ConnectionStrings__trollit` et
+conserve les clés Data Protection dans le volume Docker `trollit-data-protection`.
+Le package GHCR doit autoriser l'accès `GITHUB_TOKEN` du dépôt.
+
 ## Configuration
 
 ### Connexion et scripts MountyHall

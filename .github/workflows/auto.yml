@@ -30,8 +30,24 @@ jobs:
     with:
       registry: ghcr.io/geoff32
       image-name: trollit/webapi
+      context: .
+      dockerfile: ./src/TrollIt.WebApi/Dockerfile.ci
     permissions:
       contents: read
       packages: write
       attestations: write
       id-token: write
+  deploy:
+    name: Deploy to production
+    uses: ./.github/workflows/deploy-app.yml
+    needs: package
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    secrets:
+      github-token: ${{ secrets.GITHUB_TOKEN }}
+      deploy-host: ${{ secrets.DEPLOY_HOST }}
+      deploy-user: ${{ secrets.DEPLOY_USER }}
+      deploy-ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+      deploy-port: ${{ secrets.DEPLOY_PORT }}
+      trollit-connection-string: ${{ secrets.TROLLIT_CONNECTION_STRING }}
+    with:
+      image: ${{ needs.package.outputs.image }}
