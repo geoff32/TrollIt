@@ -51,3 +51,6 @@ jobs:
       trollit-connection-string: ${{ secrets.TROLLIT_CONNECTION_STRING }}
     with:
       image: ${{ needs.package.outputs.image }}
+      container-name: trollit-webapi
+      port-source: 8083
+      port-target: 8080

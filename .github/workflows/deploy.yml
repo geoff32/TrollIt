@@ -24,6 +24,16 @@ on:
         description: Dockerfile path
         required: true
         type: string
+      download-artifact:
+        description: Download the package artifact before building the image
+        required: false
+        default: true
+        type: boolean
+      artifact-path:
+        description: Path where the package artifact is downloaded
+        required: false
+        default: ./app
+        type: string
     secrets:
       github-token:
         description: GitHub token
@@ -46,10 +56,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download artifact
+        if: ${{ inputs.download-artifact }}
         uses: actions/download-artifact@v4
         with:
           name: package
-          path: ./app
+          path: ${{ inputs.artifact-path }}
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@v5

@@ -6,6 +6,23 @@ on:
         description: Docker image to deploy
         required: true
         type: string
+      container-name:
+        description: Docker container name
+        required: true
+        type: string
+      port-source:
+        description: Host port to publish
+        required: true
+        type: number
+      port-target:
+        description: Container port to publish
+        required: true
+        type: number
+      trollit-api-url:
+        description: TrollIt API URL available to the container
+        required: false
+        default: ""
+        type: string
     secrets:
       github-token:
         description: GitHub token
@@ -24,7 +41,7 @@ on:
         required: false
       trollit-connection-string:
         description: TrollIt database connection string
-        required: true
+        required: false
 
 jobs:
   deploy:
@@ -40,24 +57,30 @@ jobs:
           GHCR_USERNAME: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.github-token }}
           TROLLIT_CONNECTION_STRING: ${{ secrets.trollit-connection-string }}
+          CONTAINER_NAME: ${{ inputs.container-name }}
+          PORT_SOURCE: ${{ inputs.port-source }}
+          PORT_TARGET: ${{ inputs.port-target }}
+          TROLLIT_API_URL: ${{ inputs.trollit-api-url }}
         with:
           host: ${{ secrets.deploy-host }}
           username: ${{ secrets.deploy-user }}
           key: ${{ secrets.deploy-ssh-key }}
           port: ${{ secrets.deploy-port || 22 }}
-          envs: IMAGE,GHCR_USERNAME,GHCR_TOKEN,TROLLIT_CONNECTION_STRING
+          envs: IMAGE,GHCR_USERNAME,GHCR_TOKEN,TROLLIT_CONNECTION_STRING,CONTAINER_NAME,PORT_SOURCE,PORT_TARGET,TROLLIT_API_URL
           script: |
             set -eu
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin
             docker pull "$IMAGE"
-            container_id="$(docker ps -aq --filter name=^/trollit-webapi$)"
+            container_id="$(docker ps -aq --filter "name=^/${CONTAINER_NAME}$")"
             if [ -n "$container_id" ]; then
               docker rm -f "$container_id"
             fi
             docker run -d \
-              --name trollit-webapi \
+              --name "$CONTAINER_NAME" \
               --restart unless-stopped \
-              -p 8083:8080 \
+              -p "$PORT_SOURCE:$PORT_TARGET" \
               -v trollit-data-protection:/var/lib/trollit/data-protection-keys \
               -e ConnectionStrings__trollit="$TROLLIT_CONNECTION_STRING" \
+              -e TROLLIT_API_URL="$TROLLIT_API_URL" \
+              --add-host host.docker.internal:host-gateway \
               "$IMAGE"

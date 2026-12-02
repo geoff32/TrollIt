@@ -1,0 +1,81 @@
+name: TrollIt.Web CI/CD
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feature/*
+      - hotfix/*
+      - release/*
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  build:
+    name: Build web app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/TrollIt.Web/package-lock.json
+      - name: Install dependencies
+        working-directory: src/TrollIt.Web
+        run: npm ci
+      - name: Typecheck
+        working-directory: src/TrollIt.Web
+        run: npm run typecheck
+      - name: Build
+        working-directory: src/TrollIt.Web
+        run: npm run build
+      - name: Prepare build artifact
+        run: |
+          mkdir -p ./src/TrollIt.Web/ci-artifact/.next
+          cp -R ./src/TrollIt.Web/.next/standalone/. ./src/TrollIt.Web/ci-artifact/
+          cp -R ./src/TrollIt.Web/.next/static ./src/TrollIt.Web/ci-artifact/.next/static
+          cp -R ./src/TrollIt.Web/public ./src/TrollIt.Web/ci-artifact/public
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: ./src/TrollIt.Web/ci-artifact
+
+  package:
+    name: Build image and push to registry
+    uses: ./.github/workflows/deploy.yml
+    if: success() && github.event_name != 'pull_request'
+    needs: build
+    secrets:
+      github-token: ${{ secrets.GITHUB_TOKEN }}
+    with:
+      registry: ghcr.io/geoff32
+      image-name: trollit/web
+      context: ./src/TrollIt.Web
+      dockerfile: ./src/TrollIt.Web/Dockerfile.ci
+      artifact-path: ./src/TrollIt.Web/ci-artifact
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
+  deploy:
+    name: Deploy web app to production
+    uses: ./.github/workflows/deploy-app.yml
+    needs: package
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    secrets:
+      github-token: ${{ secrets.GITHUB_TOKEN }}
+      deploy-host: ${{ secrets.DEPLOY_HOST }}
+      deploy-user: ${{ secrets.DEPLOY_USER }}
+      deploy-ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+      deploy-port: ${{ secrets.DEPLOY_PORT }}
+    with:
+      image: ${{ needs.package.outputs.image }}
+      container-name: trollit-web
+      port-source: 8084
+      port-target: 3000
+      trollit-api-url: http://host.docker.internal:8083

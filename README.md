@@ -132,9 +132,11 @@ npm run build
 
 ## CI/CD
 
-GitHub Actions compile et publie l'image `ghcr.io/geoff32/trollit/webapi`.
+GitHub Actions compile et publie les images
+`ghcr.io/geoff32/trollit/webapi` et `ghcr.io/geoff32/trollit/web`.
 Les mises à jour de `main` sont ensuite déployées par SSH sur l'hôte Docker ;
-les autres branches ne déclenchent pas le déploiement.
+les autres brancheFs ne déclenchent pas le déploiement. L'interface web écoute
+sur le port 3000 et utilise l'API publiée sur le port 8083.
 
 Configurez les secrets du dépôt GitHub suivants :
 
@@ -144,9 +146,10 @@ Configurez les secrets du dépôt GitHub suivants :
 - `TROLLIT_CONNECTION_STRING` : chaîne de connexion SQL Server ;
 - `DEPLOY_PORT` : port SSH, facultatif (22 par défaut).
 
-Le serveur doit avoir Docker installé et pouvoir accéder au port 8080. Le
-conteneur reçoit la chaîne de connexion via `ConnectionStrings__trollit` et
-conserve les clés Data Protection dans le volume Docker `trollit-data-protection`.
+Le serveur doit avoir Docker installé et pouvoir accéder aux ports 8083 (API)
+et 3000 (interface web). L'API reçoit la chaîne de connexion via
+`ConnectionStrings__trollit` et conserve les clés Data Protection dans le volume
+Docker `trollit-data-protection`.
 Le package GHCR doit autoriser l'accès `GITHUB_TOKEN` du dépôt.
 
 ## Configuration
