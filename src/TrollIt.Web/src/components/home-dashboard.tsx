@@ -164,6 +164,7 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
                 characteristics={profile.characteristics}
                 skills={[]}
                 spells={[]}
+                flies={[]}
                 bonusMaluses={[]}
                 equipment={[]}
                 includeHealthCharacteristics
@@ -171,6 +172,7 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
                 wrapCharacteristics={false}
                 includeTalents={false}
                 includeEquipment={false}
+                includeFlies={false}
                 includeBonusMaluses={false}
               />
             </details>
@@ -179,6 +181,10 @@ export default function HomeDashboard({ user, profile }: { user: AuthenticatedUs
               characteristics={profile.characteristics}
               skills={profile.skills}
               spells={profile.spells}
+              flies={profile.flies}
+              fliesRetrievedAt={profile.fliesRetrievedAt}
+              onFliesRefreshed={() => router.refresh()}
+              fliesTrollId={profile.trollId}
               bonusMaluses={profile.bonusMaluses}
               onBonusMalusesRefreshed={() => router.refresh()}
               equipment={profile.equipment}

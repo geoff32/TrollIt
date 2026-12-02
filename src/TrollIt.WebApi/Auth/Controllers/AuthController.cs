@@ -51,6 +51,13 @@ public sealed class AuthController(
                 trollNumber,
                 request.RestrictedPassword,
                 cancellationToken);
+            profile = profile with
+            {
+                Flies = await trollProfiles.GetFliesAsync(
+                    trollNumber,
+                    request.RestrictedPassword,
+                    cancellationToken)
+            };
         }
         catch (InvalidTrollCredentialsException)
         {
@@ -300,6 +307,13 @@ public sealed class AuthController(
                 profileOwner.TrollNumber,
                 restrictedPassword,
                 cancellationToken);
+            refreshedProfile = refreshedProfile with
+            {
+                Flies = await trollProfiles.GetFliesAsync(
+                    profileOwner.TrollNumber,
+                    restrictedPassword,
+                    cancellationToken)
+            };
         }
         catch (InvalidTrollCredentialsException)
         {
@@ -383,6 +397,75 @@ public sealed class AuthController(
 
         await trollProfileRepository.SaveBonusMalusesAsync(profileOwner.Id, bonusMaluses, cancellationToken);
         return Ok(bonusMaluses);
+    }
+
+    [Authorize]
+    [HttpPost("profile/flies/refresh")]
+    public async Task<IActionResult> RefreshFlies(
+        RefreshProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentTrollNumber = User.FindFirstValue("troll_number");
+        if (!Guid.TryParse(id, out var currentUserId) || currentTrollNumber is null)
+        {
+            return Unauthorized();
+        }
+
+        UserRecord? profileOwner;
+        if (request.TrollId is null ||
+            string.Equals(request.TrollId.Value.ToString(), currentTrollNumber, StringComparison.Ordinal))
+        {
+            profileOwner = await users.FindByTrollNumberAsync(currentTrollNumber, cancellationToken);
+            if (profileOwner is null || profileOwner.Id != currentUserId)
+            {
+                return NotFound();
+            }
+        }
+        else
+        {
+            var sharedProfile = await FindSharedProfileAsync(
+                request.TrollId.Value,
+                currentUserId,
+                cancellationToken);
+            if (sharedProfile is null)
+            {
+                return NotFound(new { message = "Ce troll ne partage pas son profil avec vos groupes." });
+            }
+
+            profileOwner = await users.FindByTrollNumberAsync(
+                request.TrollId.Value.ToString(),
+                cancellationToken);
+            if (profileOwner is null || profileOwner.Id != sharedProfile.UserId)
+            {
+                return NotFound(new { message = "Ce profil n’est plus disponible." });
+            }
+        }
+
+        IReadOnlyList<TrollFly> flies;
+        try
+        {
+            var restrictedPassword = restrictedPasswordProtector.Unprotect(profileOwner.RestrictedPasswordProtected);
+            flies = await trollProfiles.GetFliesAsync(
+                profileOwner.TrollNumber,
+                restrictedPassword,
+                cancellationToken);
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            return Conflict(new
+            {
+                message = "Le mot de passe restreint MountyHall enregistré n’est plus valide."
+            });
+        }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
+        }
+
+        var retrievedAt = DateTime.UtcNow;
+        await trollProfileRepository.SaveFliesAsync(profileOwner.Id, flies, retrievedAt, cancellationToken);
+        return Ok(new { flies, fliesRetrievedAt = retrievedAt });
     }
 
     [Authorize]

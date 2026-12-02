@@ -16,6 +16,7 @@ export async function proxyAuth(
     | "diplomacy"
     | "profile/refresh"
     | "profile/bonus-maluses/refresh"
+    | "profile/flies/refresh"
     | "profile/equipment/refresh"
     | "script-calls"
     | `script-calls/${string}`

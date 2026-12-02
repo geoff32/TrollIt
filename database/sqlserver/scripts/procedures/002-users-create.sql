@@ -10,6 +10,7 @@ CREATE OR ALTER PROCEDURE dbo.Users_Create
     @ProfileSpellsJson NVARCHAR(MAX),
     @ProfileSkillsJson NVARCHAR(MAX),
     @ProfileBonusMalusesJson NVARCHAR(MAX),
+    @ProfileFliesJson NVARCHAR(MAX),
     @ProfileTrollId INT,
     @ProfileName NVARCHAR(32),
     @ProfileRace NVARCHAR(64),
@@ -113,6 +114,24 @@ BEGIN
             Effect NVARCHAR(MAX) '$.effect',
             Duration NVARCHAR(64) '$.duration'
         ) AS parsed;
+
+        INSERT INTO dbo.TrollProfileFlies
+            (UserId, FlyOrdinal, FlyId, Name, FlyType, Age, Presence)
+        SELECT @Id, TRY_CONVERT(INT, fly.[key]), parsed.Id, parsed.Name,
+               parsed.Type, parsed.Age, parsed.Presence
+        FROM OPENJSON(@ProfileFliesJson) AS fly
+        CROSS APPLY OPENJSON(fly.value)
+        WITH
+        (
+            Id NVARCHAR(64) '$.id',
+            Name NVARCHAR(128) '$.name',
+            Type NVARCHAR(64) '$.type',
+            Age NVARCHAR(64) '$.age',
+            Presence NVARCHAR(64) '$.presence'
+        ) AS parsed;
+
+        INSERT INTO dbo.TrollProfileFlySnapshots (UserId, RetrievedAt)
+        VALUES (@Id, SYSUTCDATETIME());
 
         COMMIT TRANSACTION;
     END TRY

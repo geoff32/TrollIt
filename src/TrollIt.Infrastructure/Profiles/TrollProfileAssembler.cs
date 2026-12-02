@@ -73,6 +73,17 @@ internal sealed record TrollProfileEquipmentRow(
     string Weight,
     string Solidity);
 
+internal sealed record TrollProfileFlyRow(
+    Guid UserId,
+    int FlyOrdinal,
+    string Id,
+    string Name,
+    string Type,
+    string Age,
+    string Presence);
+
+internal sealed record TrollProfileFlySnapshotRow(Guid UserId, DateTime RetrievedAt);
+
 internal static class TrollProfileAssembler
 {
     private static readonly string[] CharacteristicNames =
@@ -88,7 +99,9 @@ internal static class TrollProfileAssembler
         IEnumerable<TrollProfileTalentLevelRow> levelRows,
         IEnumerable<TrollProfileBonusMalusRow> bonusMalusRows,
         IEnumerable<TrollProfileEquipmentSnapshotRow> equipmentSnapshotRows,
-        IEnumerable<TrollProfileEquipmentRow> equipmentRows)
+        IEnumerable<TrollProfileEquipmentRow> equipmentRows,
+        IEnumerable<TrollProfileFlyRow> flyRows,
+        IEnumerable<TrollProfileFlySnapshotRow> flySnapshotRows)
     {
         var characteristics = characteristicRows.ToDictionary(row => row.Name, StringComparer.OrdinalIgnoreCase);
         TrollCharacteristic GetCharacteristic(string name)
@@ -133,6 +146,11 @@ internal static class TrollProfileAssembler
                 row.Weight,
                 row.Solidity))
             .ToArray();
+        var flies = flyRows
+            .OrderBy(row => row.FlyOrdinal)
+            .Select(row => new TrollFly(row.Id, row.Name, row.Type, row.Age, row.Presence))
+            .ToArray();
+        var fliesSnapshot = flySnapshotRows.FirstOrDefault();
 
         return new TrollProfile(
             profile.TrollId,
@@ -175,6 +193,8 @@ internal static class TrollProfileAssembler
                 GetCharacteristic(CharacteristicNames[12])),
             GetTalents("spell"),
             GetTalents("skill"),
+            flies,
+            fliesSnapshot?.RetrievedAt,
             bonusMalusRows
                 .OrderBy(row => row.BonusMalusOrdinal)
                 .Select(row => new TrollBonusMalus(row.Name, row.Type, row.Effect, row.Duration))

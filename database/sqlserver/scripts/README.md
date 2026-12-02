@@ -32,6 +32,16 @@ dans `dbo.TrollProfileEquipment`, avec sa date de récupération dans
 des anciennes données d'équipement n'est conservé. Ce script initialise une base neuve et ne
 modifie pas une table d'équipement déjà présente ; une base locale créée avec un ancien schéma
 doit être recréée pour utiliser le schéma actuel.
+Les mouches sont récupérées via le script MountyHall `SP_Mouche.php` lors de la création ou de
+l'actualisation du profil. Dans le code et la base, elles sont nommées en anglais : le modèle
+`TrollFly`, la collection `Flies` et les tables `dbo.TrollProfileFlies` et
+`dbo.TrollProfileFlySnapshots`. La première table contient les mouches ; la seconde conserve
+leur date de récupération. Les scripts `schema/016-create-troll-profile-flies.sql` et
+`schema/017-create-troll-profile-fly-snapshots.sql` renomment les anciennes tables/colonnes en
+français si elles existent, sans supprimer les données, puis initialisent les profils existants.
+Le nom français de `SP_Mouche.php` est conservé car il s'agit du nom officiel du script MountyHall ;
+les libellés de l'interface restent également en français. L'effet affiché est déterminé à partir
+du type de chaque mouche.
 Les appels aux scripts
 MountyHall sont comptabilisés par troll et par nom de script dans `dbo.TrollScriptCalls`.
 Chaque appel est également horodaté dans `dbo.TrollScriptCallEvents` pour appliquer et

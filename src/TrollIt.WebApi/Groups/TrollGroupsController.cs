@@ -91,6 +91,8 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
                 groupProfile.Profile.Characteristics,
                 groupProfile.Profile.Spells,
                 groupProfile.Profile.Skills,
+                groupProfile.Profile.Flies,
+                groupProfile.Profile.FliesRetrievedAt,
                 groupProfile.Profile.BonusMaluses,
                 groupProfile.Profile.Equipment,
                 groupProfile.Profile.EquipmentRetrievedAt,

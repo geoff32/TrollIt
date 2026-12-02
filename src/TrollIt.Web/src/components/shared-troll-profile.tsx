@@ -187,6 +187,7 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
           characteristics={profile.characteristics}
           skills={[]}
           spells={[]}
+          flies={[]}
           bonusMaluses={[]}
           equipment={[]}
           includeHealthCharacteristics
@@ -194,6 +195,7 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
           wrapCharacteristics={false}
           includeTalents={false}
           includeEquipment={false}
+          includeFlies={false}
           includeBonusMaluses={false}
         />
       </details>
@@ -208,6 +210,12 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
         characteristics={profile.characteristics}
         skills={profile.skills}
         spells={profile.spells}
+        flies={profile.flies}
+        fliesRetrievedAt={profile.fliesRetrievedAt}
+        fliesTrollId={profile.trollId}
+        onFliesRefreshed={(flies, fliesRetrievedAt) => setProfile((current) =>
+          current ? { ...current, flies, fliesRetrievedAt } : current,
+        )}
         bonusMaluses={profile.bonusMaluses}
         bonusMalusTrollId={profile.trollId}
         onBonusMalusesRefreshed={(bonusMaluses) => setProfile((current) =>

@@ -40,4 +40,13 @@ BEGIN
     FROM dbo.TrollProfileEquipment
     WHERE UserId = @UserId
     ORDER BY EquipmentOrdinal;
+
+    SELECT UserId, FlyOrdinal, FlyId AS Id, Name, FlyType AS Type, Age, Presence
+    FROM dbo.TrollProfileFlies
+    WHERE UserId = @UserId
+    ORDER BY FlyOrdinal;
+
+    SELECT UserId, RetrievedAt
+    FROM dbo.TrollProfileFlySnapshots
+    WHERE UserId = @UserId;
 END;

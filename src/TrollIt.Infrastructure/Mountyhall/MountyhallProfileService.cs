@@ -11,6 +11,7 @@ internal sealed class MountyhallProfileService(
 {
     private const string ProfileScriptName = "SP_Profil4.php";
     private const string BonusMalusScriptName = "SP_Bonusmalus.php";
+    private const string FlyScriptName = "SP_Mouche.php";
     private const string EquipmentScriptName = "SP_Equipement.php";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -121,6 +122,38 @@ internal sealed class MountyhallProfileService(
             .ToArray();
     }
 
+    public async Task<IReadOnlyList<TrollFly>> GetFliesAsync(
+        string trollNumber,
+        string restrictedPassword,
+        CancellationToken cancellationToken)
+    {
+        await scriptCallCounter.IncrementAsync(trollNumber, FlyScriptName, cancellationToken);
+        var uri = $"{FlyScriptName}?Numero={Uri.EscapeDataString(trollNumber)}" +
+                  $"&Motdepasse={Uri.EscapeDataString(restrictedPassword)}";
+        using var response = await httpClient.GetAsync(
+            uri,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            throw new InvalidTrollCredentialsException();
+        }
+
+        response.EnsureSuccessStatusCode();
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (content.TrimStart().StartsWith("Erreur", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidTrollCredentialsException();
+        }
+
+        return content
+            .TrimStart('\uFEFF')
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(ParseFly)
+            .ToArray();
+    }
+
     private static TrollBonusMalus ParseBonusMalus(string line)
     {
         var fields = line.Split(';', StringSplitOptions.TrimEntries);
@@ -150,6 +183,17 @@ internal sealed class MountyhallProfileService(
             fields[6],
             fields[7],
             fields[8]);
+    }
+
+    private static TrollFly ParseFly(string line)
+    {
+        var fields = line.Split(';', StringSplitOptions.TrimEntries);
+        if (fields.Length != 5)
+        {
+            throw new FormatException("The fly script returned a row with an unexpected format.");
+        }
+
+        return new TrollFly(fields[0], fields[1], fields[2], fields[3], fields[4]);
     }
 
     private static int ParseEquipmentPosition(string value)
@@ -212,6 +256,8 @@ internal sealed class MountyhallProfileService(
                 MapCharacteristic(profile.Characteristics.Concentration)),
             profile.Spells.Select(MapTalent).ToArray(),
             profile.Skills.Select(MapTalent).ToArray(),
+            Array.Empty<TrollFly>(),
+            null,
             Array.Empty<TrollBonusMalus>(),
             Array.Empty<TrollEquipment>(),
             null,

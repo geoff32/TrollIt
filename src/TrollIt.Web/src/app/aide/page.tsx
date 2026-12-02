@@ -30,6 +30,7 @@ export default async function HelpPage() {
             <nav>
               <a href="#compte">Compte</a>
               <a href="#tableau-de-bord">Tableau de bord</a>
+              <a href="#mouches">Mouches</a>
               <a href="#vue-tactique">Vue tactique</a>
               <a href="#groupes">Groupes d&apos;accès</a>
               <a href="#partages">Profils partagés</a>
@@ -65,6 +66,12 @@ export default async function HelpPage() {
 
               <h3>Équipement</h3>
               <p>Dans la section <strong>Équipement</strong>, <strong>Actualiser l&apos;équipement</strong> récupère uniquement les objets via <code>SP_Equipement.php</code>. Les objets portés sont mis en évidence et présentés par emplacement ; les autres objets sont regroupés par type. Chaque fiche indique la magie, la description, le poids en minutes et la solidité.</p>
+
+              <h3 id="mouches">Mouches</h3>
+              <p>La section <strong>Mouches</strong> du profil personnel et du détail d&apos;un profil partagé présente les mouches récupérées auprès de MountyHall. Chaque fiche indique son nom, son type, son âge, sa présence et l&apos;effet associé au type. La date de dernière mise à jour est affichée près du bouton d&apos;actualisation.</p>
+              <p>Utilisez <strong>Actualiser les mouches</strong> pour récupérer uniquement cette liste via <code>SP_Mouche.php</code>. Cette actualisation ne rafraîchit pas les autres informations du profil. Les mouches apparaissent également dans le partage du profil selon les droits d&apos;accès définis par son propriétaire.</p>
+              <p>Les effets associés aux types sont : Crobate (Attaque +1), Lunettes (Vue +1), Miel (Régénération +1), Nabolisant (Dégâts +1), Rivatant (Durée du tour −20 minutes), Telaite (Points de vie +5), Vertie (Esquive +1) et Xidant (Armure +1).</p>
+              <p>Héros et Carnation n&apos;apportent aucun bonus (récompense de mission pour Héros ; réincarnation ou filiation pour Carnation). Pogée donne un bonus de trois mouches ; à partir du niveau 60, ses bonus varient selon le troll. Tentive donne Concentration +1 % (récompense de quête), Niversaire donne RM +5 % et MM +5 %, et N&apos;hoyël accorde un bonus pendant la période de Noël.</p>
 
               <h3>Appels aux scripts</h3>
               <p>Depuis <strong>Profil</strong>, vous pouvez consulter la consommation des dernières 24 heures et définir des limites inférieures aux maxima MountyHall : 24 appels dynamiques, 10 statiques et 4 appels au compteur <code>SP_Appels</code>.</p>

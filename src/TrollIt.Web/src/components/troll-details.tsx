@@ -1,6 +1,7 @@
-import type { TrollBonusMalus, TrollCharacteristic, TrollEquipment, TrollProfile, TrollTalent } from "@/lib/current-user";
+import type { TrollBonusMalus, TrollCharacteristic, TrollEquipment, TrollFly, TrollProfile, TrollTalent } from "@/lib/current-user";
 import RefreshBonusMalusesButton from "@/components/refresh-bonus-maluses-button";
 import RefreshEquipmentButton from "@/components/refresh-equipment-button";
+import RefreshFliesButton from "@/components/refresh-flies-button";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
 
 type TrollCharacteristicKey = Exclude<keyof TrollProfile["characteristics"], "injuryPenaltyMinutes">;
@@ -23,6 +24,44 @@ function formatDuration(minutes: number) {
   const hours = Math.floor(totalMinutes / 60);
   const remainingMinutes = totalMinutes % 60;
   return `${hours.toString().padStart(2, "0")}h${remainingMinutes.toString().padStart(2, "0")}`;
+}
+
+function FlyList({ flies }: { flies: TrollFly[] }) {
+  if (!flies.length) {
+    return <p className="talent-empty">Aucune mouche enregistrée.</p>;
+  }
+
+  return (
+    <div className="talent-grid">
+      {flies.map((fly, index) => (
+        <article className="talent-card" key={`${fly.id}-${index}`}>
+          <strong>{fly.name || fly.type}</strong>
+          <dl>
+            <div>
+              <dt>Nom</dt>
+              <dd>{fly.name || "—"}</dd>
+            </div>
+            <div>
+              <dt>Type</dt>
+              <dd>{fly.type || "—"}</dd>
+            </div>
+            <div>
+              <dt>Effet</dt>
+              <dd>{fly.effect}</dd>
+            </div>
+            <div>
+              <dt>Âge</dt>
+              <dd>{fly.age || "—"}</dd>
+            </div>
+            <div>
+              <dt>Présence</dt>
+              <dd>{fly.presence || "—"}</dd>
+            </div>
+          </dl>
+        </article>
+      ))}
+    </div>
+  );
 }
 
 function formatInteger(value: number) {
@@ -260,6 +299,10 @@ export default function TrollDetails({
   bonusMalusTrollId,
   onBonusMalusesRefreshed,
   equipment,
+  flies,
+  fliesRetrievedAt,
+  fliesTrollId,
+  onFliesRefreshed,
   equipmentRetrievedAt,
   equipmentTrollId,
   onEquipmentRefreshed,
@@ -268,6 +311,7 @@ export default function TrollDetails({
   includeTalents = true,
   wrapCharacteristics = true,
   includeEquipment = true,
+  includeFlies = true,
   includeBonusMaluses = true,
   profileRetrievedAt,
   emptyTalentMessage = "Aucun talent.",
@@ -279,6 +323,10 @@ export default function TrollDetails({
   bonusMalusTrollId?: number;
   onBonusMalusesRefreshed?: (bonusMaluses: TrollBonusMalus[]) => void | Promise<void>;
   equipment: TrollEquipment[] | undefined;
+  flies: TrollFly[] | undefined;
+  fliesRetrievedAt?: string | null;
+  fliesTrollId?: number;
+  onFliesRefreshed?: (flies: TrollFly[], retrievedAt: string) => void | Promise<void>;
   equipmentRetrievedAt?: string | null;
   equipmentTrollId?: number;
   onEquipmentRefreshed?: (equipment: TrollEquipment[], retrievedAt: string) => void | Promise<void>;
@@ -287,6 +335,7 @@ export default function TrollDetails({
   includeTalents?: boolean;
   wrapCharacteristics?: boolean;
   includeEquipment?: boolean;
+  includeFlies?: boolean;
   includeBonusMaluses?: boolean;
   profileRetrievedAt?: string | null;
   emptyTalentMessage?: string;
@@ -328,6 +377,25 @@ export default function TrollDetails({
             ))}
           </dl>
         )
+      )}
+
+      {includeFlies && (
+        <details className="profile-section profile-section-details">
+          <summary className="profile-section-summary">
+            <span className="eyebrow">PROFIL · MOUCHES</span>
+            <span className="muted profile-section-description">Mouches du troll et effets associés à leur type.</span>
+            <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+              <RefreshFliesButton
+              trollId={fliesTrollId}
+              onRefreshed={onFliesRefreshed}
+              />
+              <span className="profile-updated">
+                Dernière mise à jour : {formatProfileRetrievedAt(fliesRetrievedAt ?? undefined)}
+              </span>
+            </div>
+          </summary>
+          <FlyList flies={flies ?? []} />
+        </details>
       )}
 
       {includeTalents && (

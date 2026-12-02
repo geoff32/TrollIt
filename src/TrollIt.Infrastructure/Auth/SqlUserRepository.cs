@@ -47,6 +47,7 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                         ProfileSpellsJson = SerializeTalents(profile.Spells),
                         ProfileSkillsJson = SerializeTalents(profile.Skills),
                         ProfileBonusMalusesJson = SerializeBonusMaluses(profile.BonusMaluses),
+                        ProfileFliesJson = JsonSerializer.Serialize(profile.Flies, JsonSerializerOptions.Web),
                         ProfileTrollId = profile.TrollId,
                         ProfileName = profile.Name,
                         ProfileRace = profile.Race,

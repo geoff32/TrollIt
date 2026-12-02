@@ -33,8 +33,11 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
         var bonusMaluses = (await results.ReadAsync<TrollProfileBonusMalusRow>()).AsList();
         var equipmentSnapshots = (await results.ReadAsync<TrollProfileEquipmentSnapshotRow>()).AsList();
         var equipment = (await results.ReadAsync<TrollProfileEquipmentRow>()).AsList();
+        var flies = (await results.ReadAsync<TrollProfileFlyRow>()).AsList();
+        var fliesSnapshots = (await results.ReadAsync<TrollProfileFlySnapshotRow>()).AsList();
         return TrollProfileAssembler.Assemble(
-            profiles[0], characteristics, talents, talentLevels, bonusMaluses, equipmentSnapshots, equipment);
+            profiles[0], characteristics, talents, talentLevels, bonusMaluses, equipmentSnapshots, equipment,
+            flies, fliesSnapshots);
     }
 
     public async Task SaveAsync(Guid userId, TrollProfile profile, CancellationToken cancellationToken)
@@ -71,7 +74,8 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
                 ProfileRetreatDirections = profile.Situation.RetreatDirections,
                 ProfileCharacteristicsJson = SerializeCharacteristics(profile.Characteristics),
                 ProfileSpellsJson = JsonSerializer.Serialize(profile.Spells, JsonOptions),
-                ProfileSkillsJson = JsonSerializer.Serialize(profile.Skills, JsonOptions)
+                ProfileSkillsJson = JsonSerializer.Serialize(profile.Skills, JsonOptions),
+                ProfileFliesJson = JsonSerializer.Serialize(profile.Flies, JsonOptions)
             },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
@@ -89,6 +93,25 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
             {
                 UserId = userId,
                 BonusMalusesJson = JsonSerializer.Serialize(bonusMaluses, JsonOptions)
+            },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task SaveFliesAsync(
+        Guid userId,
+        IReadOnlyList<TrollFly> flies,
+        DateTime retrievedAt,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        await connection.ExecuteAsync(new CommandDefinition(
+            "dbo.TrollProfileFlies_Refresh",
+            new
+            {
+                UserId = userId,
+                FliesJson = JsonSerializer.Serialize(flies, JsonOptions),
+                RetrievedAt = retrievedAt
             },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));

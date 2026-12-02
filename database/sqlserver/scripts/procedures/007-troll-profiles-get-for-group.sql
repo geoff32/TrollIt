@@ -64,4 +64,17 @@ BEGIN
     INNER JOIN dbo.TrollProfileEquipment AS equipment ON equipment.UserId = members.UserId
     WHERE members.GroupId = @GroupId
     ORDER BY equipment.UserId, equipment.EquipmentOrdinal;
+
+    SELECT flies.UserId, flies.FlyOrdinal, flies.FlyId AS Id, flies.Name,
+           flies.FlyType AS Type, flies.Age, flies.Presence
+    FROM dbo.TrollGroupMembers AS members
+    INNER JOIN dbo.TrollProfileFlies AS flies ON flies.UserId = members.UserId
+    WHERE members.GroupId = @GroupId
+    ORDER BY flies.UserId, flies.FlyOrdinal;
+
+    SELECT snapshots.UserId, snapshots.RetrievedAt
+    FROM dbo.TrollGroupMembers AS members
+    INNER JOIN dbo.TrollProfileFlySnapshots AS snapshots ON snapshots.UserId = members.UserId
+    WHERE members.GroupId = @GroupId
+    ORDER BY snapshots.UserId;
 END;

@@ -19,6 +19,15 @@ export interface TrollTalent {
   bonus: number;
 }
 
+export interface TrollFly {
+  id: string;
+  name: string;
+  type: string;
+  age: string;
+  presence: string;
+  effect: string;
+}
+
 export interface TrollBonusMalus {
   name: string;
   type: string;
@@ -90,6 +99,8 @@ export interface TrollProfile {
   retrievedAt: string;
   spells: TrollTalent[];
   skills: TrollTalent[];
+  flies: TrollFly[];
+  fliesRetrievedAt: string | null;
   bonusMaluses: TrollBonusMalus[];
   equipment: TrollEquipment[];
   equipmentRetrievedAt: string | null;
@@ -190,6 +201,8 @@ export interface SharedGroupProfile {
   characteristics: TrollProfile["characteristics"];
   spells: TrollTalent[];
   skills: TrollTalent[];
+  flies: TrollFly[];
+  fliesRetrievedAt: string | null;
   bonusMaluses: TrollBonusMalus[];
   equipment: TrollEquipment[];
   equipmentRetrievedAt: string | null;
