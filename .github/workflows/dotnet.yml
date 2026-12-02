@@ -1,0 +1,63 @@
+name: Build .NET
+on:
+  workflow_call:
+    inputs:
+      sonar:
+        description: True for SonarCloud execution
+        required: true
+        default: false
+        type: boolean
+      publish:
+        description: True for publishing the API package
+        required: true
+        default: false
+        type: boolean
+    secrets:
+      sonar-token:
+        description: SonarCloud token
+        required: true
+      github-token:
+        description: GitHub token
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Setup Sonar
+        if: ${{ inputs.sonar }}
+        uses: ./.github/actions/sonar-setup
+        with:
+          collect-coverage: true
+      - name: Restore dependencies
+        run: dotnet restore
+      - name: Start Sonar Analyze
+        if: ${{ inputs.sonar }}
+        run: dotnet sonarscanner begin /k:"geoff32_trollit" /o:"geoff32" /d:sonar.token="${{ secrets.sonar-token }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="coverage.xml"
+      - name: Build
+        run: dotnet build --no-restore -c Release
+      - name: Test
+        if: ${{ ! inputs.sonar }}
+        run: dotnet test --no-build -c Release --verbosity normal
+      - name: Test with Sonar
+        if: ${{ inputs.sonar }}
+        run: dotnet-coverage collect 'dotnet test --no-build -c Release --verbosity normal' -f xml -o 'coverage.xml'
+      - name: End Sonar Analyze
+        if: ${{ inputs.sonar }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.github-token }}
+        run: dotnet sonarscanner end /d:sonar.token="${{ secrets.sonar-token }}"
+      - name: Publish
+        if: ${{ inputs.publish }}
+        run: dotnet publish ./src/TrollIt.WebApi/TrollIt.WebApi.csproj --no-restore --no-build -c Release --output ./app
+      - name: Upload artifact
+        if: ${{ inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: ./app
