@@ -45,6 +45,7 @@ export default async function HelpPage() {
               <span className="eyebrow">COMPTE PERSONNEL</span>
               <h2>Créer un compte et se connecter<span className="welcome-mark">.</span></h2>
               <p>Depuis l&apos;inscription, renseignez le numéro de votre troll, son mot de passe restreint MountyHall et un mot de passe TrollIt d&apos;au moins 12 caractères.</p>
+              <p>Pour générer le mot de passe restreint, connectez-vous à MountyHall, ouvrez <strong>Options</strong>, puis <strong>Options Trõll</strong>, et choisissez <strong>Générer/Révoquer un code d&apos;accès spécifique pour les applications externes</strong>. Utilisez le code généré pour les scripts publics. Consultez la <a href="https://sp.mountyhall.com/hashing.php" target="_blank" rel="noreferrer">marche à suivre officielle de MountyHall</a>.</p>
               <p>Utilisez un mot de passe restreint dédié aux scripts publics, jamais votre mot de passe principal MountyHall. TrollIt vérifie les informations à l&apos;inscription avec le profil public du troll.</p>
               <p>En cas d&apos;oubli du mot de passe TrollIt, utilisez le lien <strong>Mot de passe oublié ?</strong> sur la page de connexion. Le numéro de troll et son mot de passe restreint MountyHall permettent de choisir un nouveau mot de passe TrollIt. Après vérification auprès de MountyHall, le mot de passe restreint fourni remplace également celui enregistré dans TrollIt.</p>
               <p>La connexion utilise le numéro du troll et le mot de passe TrollIt. Cliquez sur <strong>Quitter</strong> dans la barre supérieure pour fermer la session.</p>
@@ -85,14 +86,14 @@ export default async function HelpPage() {
               <h2>Vue tactique<span className="welcome-mark">.</span></h2>
               <p>La vue tactique présente les trolls, monstres, trésors, lieux et champignons du voisinage.</p>
               <ul>
-                <li>Déplacez la carte et modifiez son niveau de zoom.</li>
-                <li>Ajustez le rayon horizontal et la profondeur affichée.</li>
-                <li>Filtrez les monstres par nom, famille, numéro ou niveau.</li>
-                <li>Recherchez les trolls par numéro, nom ou guilde.</li>
-                <li>Affichez une case pour consulter ses éléments ou épingler ses détails.</li>
-                <li>Consultez les relations diplomatiques alliées ou ennemies associées aux éléments.</li>
+                <li>La légende identifie les catégories de présences ; les coordonnées X et Y repèrent les cases et N indique leur niveau.</li>
+                <li>Réglez le rayon horizontal en cases et la plage de profondeur N dans <strong>Filtres de la vue</strong>. Réinitialisez les filtres pour revenir aux valeurs initiales.</li>
+                <li>Recherchez les monstres par numéro, nom, famille ou plage de niveaux ; recherchez les trolls par numéro, nom ou guilde. Sélectionner un résultat centre la carte sur sa case.</li>
+                <li>Faites glisser la carte pour explorer les alentours. Survolez ou parcourez une case au clavier pour afficher ses détails ; cliquez pour les épingler.</li>
+                <li>Une case peut contenir plusieurs éléments à des niveaux N différents. Le panneau de détails les regroupe par niveau ; le bouton <strong>Recentrer</strong> ramène la carte à son centre initial.</li>
+                <li>Les relations allié ou ennemi connues sont indiquées dans la légende et les détails des trolls concernés.</li>
               </ul>
-              <p>Le bouton d&apos;actualisation récupère une nouvelle vue depuis MountyHall. Son contenu dépend des autorisations accordées au mot de passe restreint et du moment de la récupération.</p>
+              <p>Le bouton <strong>Actualiser la vue</strong> récupère une nouvelle vue depuis MountyHall et affiche sa date de mise à jour. Son contenu dépend des autorisations accordées au mot de passe restreint et du moment de la récupération.</p>
             </section>
 
             <section id="groupes">

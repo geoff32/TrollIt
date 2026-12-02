@@ -821,7 +821,7 @@ export default function TrollViewMap({
         </div>
       </details>
       {monsterLevelBounds && (
-        <details className="troll-map-filters troll-map-search">
+        <details className="troll-map-filters troll-map-search troll-map-monster-search">
           <summary>Recherche de monstres</summary>
           <div className="troll-map-filter-controls">
           <label className="troll-map-monster-family-search">
@@ -1017,7 +1017,7 @@ export default function TrollViewMap({
         </details>
       )}
       {view?.entities.some((entity) => entity.category === "troll") && (
-        <details className="troll-map-filters troll-map-search">
+        <details className="troll-map-filters troll-map-search troll-map-troll-search">
           <summary>Recherche de trolls</summary>
           <div className="troll-map-filter-controls">
             <label className="troll-map-monster-family-search">
