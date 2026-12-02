@@ -43,6 +43,19 @@ function createTicks(minimum: number, maximum: number, descending: boolean) {
   });
 }
 
+function createGridLines(minimum: number, maximum: number, step: number, descending: boolean) {
+  const lines = [];
+  for (let coordinate = Math.ceil((minimum + 0.5) / step) * step - 0.5; coordinate <= maximum; coordinate += step) {
+    lines.push({
+      coordinate,
+      position: descending
+        ? (maximum - coordinate) / (maximum - minimum)
+        : (coordinate - minimum) / (maximum - minimum),
+    });
+  }
+  return lines;
+}
+
 function getEntityName(entity: TrollViewEntity) {
   return entity.name?.trim() || `${categoryDetails[entity.category].label.slice(0, -1)} #${entity.id}`;
 }
@@ -115,6 +128,7 @@ export default function TrollViewMap({
   const [trollResultsPage, setTrollResultsPage] = useState(1);
   const [detailLocation, setDetailLocation] = useState<TrollViewLocation | null>(null);
   const [detailPosition, setDetailPosition] = useState({ left: 12, top: 12, above: false });
+  const [hoveredCell, setHoveredCell] = useState<{ x: number; y: number } | null>(null);
   const detailPinnedRef = useRef(false);
   const mapScrollRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<{ pointerId: number; clientX: number; clientY: number; panX: number; panY: number; moved: boolean } | null>(null);
@@ -303,6 +317,7 @@ export default function TrollViewMap({
     const xMax = baseXMax + pan.x;
     const yMin = baseYMin + pan.y;
     const yMax = baseYMax + pan.y;
+    const gridStep = radius > 20 ? 5 : 1;
     const visibleLocations = [];
     for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
       for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y++) {
@@ -325,6 +340,9 @@ export default function TrollViewMap({
       ySpan: baseYMax - baseYMin,
       xTicks: createTicks(xMin, xMax, false),
       yTicks: createTicks(yMin, yMax, true),
+      gridStep,
+      xGridLines: createGridLines(xMin, xMax, gridStep, false),
+      yGridLines: createGridLines(yMin, yMax, gridStep, true),
       locations: visibleLocations,
     };
   }, [
@@ -416,6 +434,7 @@ export default function TrollViewMap({
 
   function startDragging(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || !chart) return;
+    setHoveredCell(null);
     dragStart.current = {
       pointerId: event.pointerId,
       clientX: event.clientX,
@@ -428,7 +447,24 @@ export default function TrollViewMap({
 
   function dragMap(event: React.PointerEvent<HTMLDivElement>) {
     const start = dragStart.current;
-    if (!start || start.pointerId !== event.pointerId || !chart) return;
+    if (!chart) return;
+    if (!start) {
+      if (event.pointerType === "touch" || (event.target as Element).closest(".troll-map-marker")) {
+        setHoveredCell(null);
+        return;
+      }
+      const plot = event.currentTarget;
+      const bounds = plot.getBoundingClientRect();
+      const x = Math.round(chart.xMin + ((event.clientX - bounds.left - plot.clientLeft) / plot.clientWidth) * chart.xSpan);
+      const y = Math.round(chart.yMax - ((event.clientY - bounds.top - plot.clientTop) / plot.clientHeight) * chart.ySpan);
+      if (chart.locations.some((location) => location.x === x && location.y === y)) {
+        setHoveredCell(null);
+      } else {
+        setHoveredCell((previous) => previous?.x === x && previous.y === y ? previous : { x, y });
+      }
+      return;
+    }
+    if (start.pointerId !== event.pointerId) return;
     if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 3) {
       if (!start.moved) event.currentTarget.setPointerCapture(event.pointerId);
       start.moved = true;
@@ -1161,7 +1197,11 @@ export default function TrollViewMap({
           </div>
         </details>
       )}
-      <p className="troll-map-instruction">Rayon de {radius} cases autour de l’origine de la vue. Faites glisser la carte pour explorer les alentours.</p>
+      <p className="troll-map-instruction">
+        Rayon de {radius} cases autour de l’origine de la vue.{" "}
+        <span>{chart && <>Chaque maille représente {chart.gridStep} case{chart.gridStep > 1 ? "s" : ""} par côté. </>}</span>
+        Faites glisser la carte pour explorer les alentours.
+      </p>
 
       {error && <p className="profile-refresh-error troll-view-error" role="alert">{error}</p>}
       {loading && <p className="troll-view-state" role="status">Chargement de la vue enregistrée…</p>}
@@ -1185,6 +1225,7 @@ export default function TrollViewMap({
                 onPointerMove={dragMap}
                 onPointerUp={stopDragging}
                 onPointerCancel={stopDragging}
+                onPointerLeave={() => setHoveredCell(null)}
                 onClickCapture={(event) => {
                   const drag = draggedClick.current;
                   if (drag && Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 3) {
@@ -1198,13 +1239,24 @@ export default function TrollViewMap({
                 aria-label="Carte déplaçable des présences MountyHall"
               >
                 <div className="troll-map-grid" aria-hidden="true">
-                  {chart.xTicks.map((tick, index) => (
-                    <span className="troll-map-grid-line troll-map-grid-line--vertical" key={`x-${index}`} style={{ left: `${tick.position * 100}%` }} />
+                  {chart.xGridLines.map((line) => (
+                    <span className="troll-map-grid-line troll-map-grid-line--vertical" key={`x-${line.coordinate}`} style={{ left: `${line.position * 100}%` }} />
                   ))}
-                  {chart.yTicks.map((tick, index) => (
-                    <span className="troll-map-grid-line troll-map-grid-line--horizontal" key={`y-${index}`} style={{ top: `${tick.position * 100}%` }} />
+                  {chart.yGridLines.map((line) => (
+                    <span className="troll-map-grid-line troll-map-grid-line--horizontal" key={`y-${line.coordinate}`} style={{ top: `${line.position * 100}%` }} />
                   ))}
                 </div>
+                {hoveredCell && (
+                  <span
+                    className="troll-map-cell-position"
+                    style={{
+                      left: `clamp(70px, ${((hoveredCell.x - chart.xMin) / chart.xSpan) * 100}%, calc(100% - 70px))`,
+                      top: `clamp(30px, ${((chart.yMax - hoveredCell.y) / chart.ySpan) * 100}%, 100%)`,
+                    }}
+                  >
+                    X {hoveredCell.x} · Y {hoveredCell.y}
+                  </span>
+                )}
                 {chart.locations.map((location) => {
                   const left = ((location.x - chart.xMin) / (chart.xMax - chart.xMin)) * 100;
                   const top = ((chart.yMax - location.y) / (chart.yMax - chart.yMin)) * 100;

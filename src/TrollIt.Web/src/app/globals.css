@@ -558,12 +558,13 @@ details.profile-section-details > :last-child { margin-bottom: 11px; }
 .troll-map-y-axis { position: relative; grid-column: 1; grid-row: 1; color: #a4ad97; font-size: 9px; }
 .troll-map-y-axis strong { position: absolute; top: -15px; left: 12px; color: var(--accent); font-size: 10px; }
 .troll-map-y-axis > span { position: absolute; right: 7px; transform: translateY(-50%); }
-.troll-map-plot { position: relative; width: 100%; min-width: 0; aspect-ratio: 725 / 440; grid-column: 2; grid-row: 1; overflow: hidden; border: 1px solid #3a4433; border-radius: 4px; background: radial-gradient(ellipse at center, #1d251b 0, #141812 78%); cursor: grab; touch-action: none; user-select: none; }
+.troll-map-plot { position: relative; width: 100%; min-width: 0; aspect-ratio: 1 / 1; grid-column: 2; grid-row: 1; overflow: hidden; border: 1px solid #3a4433; border-radius: 4px; background: radial-gradient(ellipse at center, #1d251b 0, #141812 78%); cursor: grab; touch-action: none; user-select: none; }
 .troll-map-plot--dragging { cursor: grabbing; }
 .troll-map-grid { position: absolute; inset: 0; pointer-events: none; }
 .troll-map-grid-line { position: absolute; display: block; opacity: .8; }
 .troll-map-grid-line--vertical { top: 0; bottom: 0; border-left: 1px solid #30372b; }
 .troll-map-grid-line--horizontal { right: 0; left: 0; border-top: 1px solid #30372b; }
+.troll-map-cell-position { position: absolute; z-index: 4; transform: translate(-50%, calc(-100% - 8px)); padding: 4px 7px; border: 1px solid #53634b; border-radius: 4px; background: #20271d; color: #e9ebdf; font-size: 10px; white-space: nowrap; pointer-events: none; }
 .troll-map-marker { position: absolute; z-index: 1; display: grid; width: 29px; height: 29px; place-items: center; padding: 0; transform: translate(-50%, -50%); border: 1px solid #7d8d68; border-radius: 50%; background: #242d1f; font-size: 15px; cursor: help; }
 .troll-map-marker:hover, .troll-map-marker:focus-visible { z-index: 3; outline: 2px solid var(--accent); outline-offset: 2px; }
 .troll-map-marker--search-match { z-index: 2; outline: 3px solid #e8cf69; outline-offset: 3px; box-shadow: 0 0 0 6px #e8cf6940, 0 0 18px #f4d94c; }
@@ -671,7 +672,6 @@ details.profile-section-details > :last-child { margin-bottom: 11px; }
   .troll-map-layout { grid-template-columns: 27px minmax(0, 1fr); grid-template-rows: auto 26px auto; }
   .troll-map-y-axis { font-size: 8px; }
   .troll-map-y-axis > span { right: 5px; }
-  .troll-map-plot { aspect-ratio: 1 / 1; min-height: 250px; }
   .troll-map-center { grid-column: 2; grid-row: 3; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 10px 0 0; }
   .troll-map-center strong { grid-column: 1 / -1; }
   .troll-map-center strong:not(:first-child) { margin-top: 3px; }
