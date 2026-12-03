@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import InteractiveHelp from "@/components/interactive-help";
+import LegacyServiceWorkerCleanup from "@/components/legacy-service-worker-cleanup";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="fr">
       <body>
+        <LegacyServiceWorkerCleanup />
         {children}
         <InteractiveHelp />
       </body>
