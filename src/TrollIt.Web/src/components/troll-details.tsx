@@ -26,14 +26,21 @@ function formatDuration(minutes: number) {
   return `${hours.toString().padStart(2, "0")}h${remainingMinutes.toString().padStart(2, "0")}`;
 }
 
+function parseFlyAge(age: string) {
+  const match = age.match(/-?\d+(?:[.,]\d+)?/);
+  return match ? Number.parseFloat(match[0].replace(",", ".")) : Number.NEGATIVE_INFINITY;
+}
+
 function FlyList({ flies }: { flies: TrollFly[] }) {
   if (!flies.length) {
     return <p className="talent-empty">Aucune mouche enregistrée.</p>;
   }
 
+  const sortedFlies = [...flies].sort((a, b) => parseFlyAge(b.age) - parseFlyAge(a.age));
+
   return (
     <div className="talent-grid">
-      {flies.map((fly, index) => (
+      {sortedFlies.map((fly, index) => (
         <article className="talent-card" key={`${fly.id}-${index}`}>
           <strong>{fly.name || fly.type}</strong>
           <dl>
