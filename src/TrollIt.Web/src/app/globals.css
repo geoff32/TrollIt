@@ -667,6 +667,9 @@ section.script-call-usage > :last-child { margin-bottom: 11px; }
   .profile-heading { flex-direction: column; }
   .profile-heading h2, .welcome-row h1, .side-card h3 { overflow-wrap: anywhere; }
   .profile-heading-actions { justify-items: start; }
+  .vital-stats { grid-template-columns: 1fr; }
+  .vital-stat-action-row { flex-direction: column; align-items: flex-start; }
+  .vital-stat-action-row > .vital-stat-dla { text-align: left; }
   .script-call-usage-grid, .script-call-limit-fields { grid-template-columns: 1fr; }
   .characteristics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-situation-actions .situation-status-badges { justify-content: flex-start; }
