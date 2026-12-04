@@ -11,7 +11,7 @@ export default function MigrationPage() {
     <main className="auth-layout">
       <section className="auth-aside">
         <Link className="brand" href="/">
-          <span className="brand-mark">T</span>
+          <img className="brand-icon" src="/icon.svg" alt="" width={34} height={34} />
           <span>Troll<span className="brand-light">It</span></span>
         </Link>
         <div className="aside-copy">

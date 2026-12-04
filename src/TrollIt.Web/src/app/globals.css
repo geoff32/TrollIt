@@ -22,6 +22,7 @@ button, input { font: inherit; }
 .auth-aside::after { position: absolute; content: ""; width: 530px; height: 530px; left: -150px; bottom: -240px; border: 1px solid #9bbd6530; border-radius: 50%; box-shadow: 0 0 0 45px #9bbd6508, 0 0 0 95px #9bbd6505; pointer-events: none; }
 .brand { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 11px; width: fit-content; color: #f0f2e9; font: 800 21px "Manrope", sans-serif; letter-spacing: -1.2px; }
 .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px 10px 10px 3px; background: var(--accent); color: #172010; font-size: 19px; }
+.brand-icon { display: block; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; }
 .brand-light { color: var(--accent); }
 .aside-copy { position: relative; z-index: 1; max-width: 470px; margin: auto 0; padding: 70px 0; }
 .eyebrow { color: #a4b58b; font-size: 10px; font-weight: 700; letter-spacing: 1.65px; }
