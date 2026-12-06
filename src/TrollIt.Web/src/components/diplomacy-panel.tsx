@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { readJson } from "@/lib/read-json";
 import type {
   PublicGuildDiplomacyRelation,
   TrollDiplomacy,
@@ -34,7 +35,7 @@ export default function DiplomacyPanel() {
   const loadDiplomacy = useCallback(async () => {
     const response = await fetch("/api/troll-diplomacy", { cache: "no-store" });
     if (!response.ok) throw new Error(await responseError(response));
-    const diplomacy = (await response.json()) as TrollDiplomacy;
+    const diplomacy = await readJson<TrollDiplomacy>(response, { guildRelations: [], customRelations: [] } as unknown as TrollDiplomacy);
     setGuildRelations(diplomacy.guildRelations);
     setCustomRelations(diplomacy.customRelations);
   }, []);

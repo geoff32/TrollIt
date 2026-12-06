@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SharedGroupProfile, TrollGroup } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
+import { readJson } from "@/lib/read-json";
 import TrollDetails from "@/components/troll-details";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
@@ -35,11 +36,11 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
 
         const groupsResponse = await fetch("/api/groups", { cache: "no-store" });
         if (!groupsResponse.ok) throw new Error(await responseError(groupsResponse));
-        const groups = (await groupsResponse.json()) as TrollGroup[];
+        const groups = await readJson<TrollGroup[]>(groupsResponse, []);
         const profilesByGroup = await Promise.all(groups.map(async (group) => {
           const response = await fetch(`/api/groups/${group.id}/profiles`, { cache: "no-store" });
           if (!response.ok) throw new Error(await responseError(response));
-          return (await response.json()) as SharedGroupProfile[];
+          return readJson<SharedGroupProfile[]>(response, []);
         }));
         const matchingProfile = profilesByGroup.flat().find((candidate) =>
           candidate.trollId === Number(trollId),

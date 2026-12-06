@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { TrollView, TrollViewEntity } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
+import { readJson } from "@/lib/read-json";
 import { CategoryIcon } from "@/components/troll-category-icon";
 
 const categoryDetails: Record<TrollViewEntity["category"], { label: string }> = {
@@ -144,7 +145,8 @@ export default function TrollViewMap({
     try {
       const response = await fetch(refreshUrl, { method: "POST" });
       if (!response.ok) throw new Error(await responseError(response));
-      const refreshedView = await response.json() as TrollView;
+      const refreshedView = await readJson<TrollView | null>(response, null);
+      if (!refreshedView) throw new Error("Impossible de rafraîchir la vue.");
       setView(refreshedView);
       const defaultDepthRange = getDefaultDepthRange(refreshedView.origin.n);
       setDepthMin(defaultDepthRange.min);
@@ -180,7 +182,7 @@ export default function TrollViewMap({
     fetch(viewUrl, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await responseError(response));
-        return response.json() as Promise<TrollView | null>;
+        return readJson<TrollView | null>(response, null);
       })
       .then((storedView) => {
         if (active) {
@@ -216,7 +218,7 @@ export default function TrollViewMap({
     fetch(guildsUrl, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await responseError(response));
-        return response.json() as Promise<string[]>;
+        return readJson<string[]>(response, []);
       })
       .then((directory) => {
         if (active) setGuilds(directory);

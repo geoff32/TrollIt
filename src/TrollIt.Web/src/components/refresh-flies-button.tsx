@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { TrollFly } from "@/lib/current-user";
+import { readJson } from "@/lib/read-json";
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
@@ -30,10 +31,10 @@ export default function RefreshFliesButton({
         body: JSON.stringify(trollId === undefined ? {} : { trollId }),
       });
       if (!response.ok) throw new Error(await responseError(response));
-      const result = (await response.json()) as {
-        flies: TrollFly[];
-        fliesRetrievedAt: string;
-      };
+      const result = await readJson<{ flies: TrollFly[]; fliesRetrievedAt: string }>(
+        response,
+        { flies: [], fliesRetrievedAt: "" },
+      );
       await onRefreshed?.(result.flies, result.fliesRetrievedAt);
       setMessage("Mouches actualisées.");
     } catch (refreshError) {

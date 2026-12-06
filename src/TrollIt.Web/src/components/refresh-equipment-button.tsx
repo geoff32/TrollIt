@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { TrollEquipment } from "@/lib/current-user";
+import { readJson } from "@/lib/read-json";
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
@@ -30,10 +31,10 @@ export default function RefreshEquipmentButton({
         body: JSON.stringify(trollId === undefined ? {} : { trollId }),
       });
       if (!response.ok) throw new Error(await responseError(response));
-      const result = (await response.json()) as {
-        equipment: TrollEquipment[];
-        equipmentRetrievedAt: string;
-      };
+      const result = await readJson<{ equipment: TrollEquipment[]; equipmentRetrievedAt: string }>(
+        response,
+        { equipment: [], equipmentRetrievedAt: "" },
+      );
       await onRefreshed?.(result.equipment, result.equipmentRetrievedAt);
       setMessage("Équipement actualisé.");
     } catch (refreshError) {

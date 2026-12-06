@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { TrollBonusMalus } from "@/lib/current-user";
+import { readJson } from "@/lib/read-json";
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
@@ -30,7 +31,7 @@ export default function RefreshBonusMalusesButton({
         body: JSON.stringify(trollId === undefined ? {} : { trollId }),
       });
       if (!response.ok) throw new Error(await responseError(response));
-      const bonusMaluses = (await response.json()) as TrollBonusMalus[];
+      const bonusMaluses = await readJson<TrollBonusMalus[]>(response, []);
       await onRefreshed?.(bonusMaluses);
       setMessage("Bonus et malus actualisés.");
     } catch (refreshError) {

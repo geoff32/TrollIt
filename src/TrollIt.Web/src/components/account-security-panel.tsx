@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { readJson } from "@/lib/read-json";
 
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
@@ -14,7 +15,7 @@ async function postJson(url: string, body: unknown) {
     body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error(await responseError(response));
-  return (await response.json()) as { message: string };
+  return readJson<{ message: string }>(response, { message: "" });
 }
 
 export default function AccountSecurityPanel() {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { readJson } from "@/lib/read-json";
 import type {
   SharedGroupProfile,
   TrollGroupFavorite,
@@ -48,9 +49,9 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
     if (!response.ok) throw new Error(await responseError(response));
     if (!huntingResponse.ok) throw new Error(await responseError(huntingResponse));
     if (!favoriteResponse.ok) throw new Error(await responseError(favoriteResponse));
-    const memberships = (await response.json()) as TrollGroup[];
-    const huntingMemberships = (await huntingResponse.json()) as TrollHuntingGroup[];
-    const currentFavorite = (await favoriteResponse.json()) as TrollGroupFavorite | null;
+    const memberships = await readJson<TrollGroup[]>(response, []);
+    const huntingMemberships = await readJson<TrollHuntingGroup[]>(huntingResponse, []);
+    const currentFavorite = await readJson<TrollGroupFavorite | null>(favoriteResponse, null);
     setGroups(memberships);
     setHuntingGroups(huntingMemberships);
     setFavorite(currentFavorite);
@@ -70,13 +71,13 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
       ]);
       if (!profileResponse.ok) throw new Error(await responseError(profileResponse));
       if (!memberResponse.ok) throw new Error(await responseError(memberResponse));
-      loadedProfiles[group.id] = (await profileResponse.json()) as SharedGroupProfile[];
-      loadedMembers[group.id] = (await memberResponse.json()) as TrollGroupMember[];
+      loadedProfiles[group.id] = await readJson<SharedGroupProfile[]>(profileResponse, []);
+      loadedMembers[group.id] = await readJson<TrollGroupMember[]>(memberResponse, []);
 
       if (group.role !== "member") {
         const invitationResponse = await fetch(`/api/groups/${group.id}/invitations`, { cache: "no-store" });
         if (!invitationResponse.ok) throw new Error(await responseError(invitationResponse));
-        loadedInvitations[group.id] = (await invitationResponse.json()) as TrollGroupInvitation[];
+        loadedInvitations[group.id] = await readJson<TrollGroupInvitation[]>(invitationResponse, []);
       }
     }));
     setProfiles(loadedProfiles);

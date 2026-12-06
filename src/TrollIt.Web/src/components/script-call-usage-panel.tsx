@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import type { TrollScriptCallUsage } from "@/lib/current-user";
+import { readJson } from "@/lib/read-json";
 
 type LimitField = keyof TrollScriptCallUsage["limits"];
 
@@ -44,10 +45,10 @@ export default function ScriptCallUsagePanel({
     void fetch(url, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await responseError(response));
-        return (await response.json()) as TrollScriptCallUsage;
+        return readJson<TrollScriptCallUsage | null>(response, null);
       })
       .then((result) => {
-        if (!active) return;
+        if (!active || !result) return;
         setUsage(result);
         setLimits(result.limits);
       })
@@ -77,7 +78,8 @@ export default function ScriptCallUsagePanel({
         body: JSON.stringify(limits),
       });
       if (!response.ok) throw new Error(await responseError(response));
-      const result = (await response.json()) as TrollScriptCallUsage;
+      const result = await readJson<TrollScriptCallUsage | null>(response, null);
+      if (!result) throw new Error("Réponse vide du serveur.");
       setUsage(result);
       setLimits(result.limits);
       setMessage("Les limites de votre profil ont été enregistrées.");

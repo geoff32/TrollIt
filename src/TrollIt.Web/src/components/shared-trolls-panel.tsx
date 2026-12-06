@@ -12,6 +12,7 @@ import type {
   TrollProfile,
 } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
+import { readJson } from "@/lib/read-json";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 import TrollSituationConditions from "@/components/troll-situation-conditions";
 
@@ -126,15 +127,15 @@ export default function SharedTrollsPanel({
         if (!groupsResponse.ok) throw new Error(await responseError(groupsResponse));
         if (!huntingGroupsResponse.ok) throw new Error(await responseError(huntingGroupsResponse));
         if (!favoriteResponse.ok) throw new Error(await responseError(favoriteResponse));
-        const groups = (await groupsResponse.json()) as TrollGroup[];
-        const loadedHuntingGroups = (await huntingGroupsResponse.json()) as TrollHuntingGroup[];
-        const favorite = (await favoriteResponse.json()) as TrollGroupFavorite | null;
+        const groups = await readJson<TrollGroup[]>(groupsResponse, []);
+        const loadedHuntingGroups = await readJson<TrollHuntingGroup[]>(huntingGroupsResponse, []);
+        const favorite = await readJson<TrollGroupFavorite | null>(favoriteResponse, null);
         const sharedTrolls = new Map<string, SharedTroll>();
 
         await Promise.all(groups.map(async (group) => {
           const profilesResponse = await fetch(`/api/groups/${group.id}/profiles`, { cache: "no-store" });
           if (!profilesResponse.ok) throw new Error(await responseError(profilesResponse));
-          const profiles = (await profilesResponse.json()) as SharedGroupProfile[];
+          const profiles = await readJson<SharedGroupProfile[]>(profilesResponse, []);
 
           profiles.forEach((profile) => {
             const profileUserId = typeof profile.userId === "string" ? profile.userId : null;

@@ -17,6 +17,7 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
         string TrollNumber,
         string DisplayName,
         string PasswordHash,
+        string RestrictedPasswordProtected,
         DateTime CreatedAt)
     {
         public UserAccount ToAccount() =>
