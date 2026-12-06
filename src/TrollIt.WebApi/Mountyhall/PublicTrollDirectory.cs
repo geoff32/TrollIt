@@ -100,6 +100,15 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
                                 : null)
                         .Where(title => !string.IsNullOrWhiteSpace(title))
                         .Distinct(StringComparer.OrdinalIgnoreCase);
+                    var sharesPerspectiveGuild = perspectiveGuildIds.Overlaps(GetGuildIds(troll.Guildes));
+                    var diplomaticRelation = GetCustomDirectDiplomaticRelation(entity.Id, customRelations)
+                        ?? diplomacy?.Trolls.GetValueOrDefault(entity.Id)
+                        ?? (sharesPerspectiveGuild ? "ally" : null)
+                        ?? GetCustomDiplomaticRelation(entity.Id, troll, customRelations)
+                        ?? (diplomacy is null
+                            ? entity.DiplomaticRelation
+                            : GetDiplomaticRelation(entity.Id, troll, diplomacy));
+
                     return entity with
                     {
                         Name = string.IsNullOrWhiteSpace(entity.Name) ? troll.Nom : entity.Name,
@@ -109,10 +118,7 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
                             ? level
                             : null,
                         GuildName = guildNames is null ? null : string.Join(", ", guildNames),
-                        DiplomaticRelation = GetCustomDiplomaticRelation(entity.Id, troll, customRelations)
-                            ?? (diplomacy is null
-                                ? entity.DiplomaticRelation
-                                : GetDiplomaticRelation(entity.Id, troll, diplomacy))
+                        DiplomaticRelation = diplomaticRelation
                     };
                 })
                 .ToArray()
