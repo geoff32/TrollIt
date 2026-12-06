@@ -215,12 +215,14 @@ export default function InteractiveHelp() {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
+        aria-label="Aide interactive"
         onClick={() => {
           setStepIndex(0);
           setIsOpen(true);
         }}
       >
-        <span aria-hidden="true">?</span> Aide interactive
+        <span aria-hidden="true">?</span>
+        <span className="interactive-help-label" aria-hidden="true">Aide interactive</span>
       </button>
       {isOpen && step && (
         <section className="interactive-help-card" role="dialog" aria-modal="false" aria-labelledby="interactive-help-title">
