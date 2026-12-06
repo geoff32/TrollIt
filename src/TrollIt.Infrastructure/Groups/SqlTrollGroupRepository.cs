@@ -70,12 +70,9 @@ public sealed class SqlTrollGroupRepository(
     {
         await using var connection = CreateConnection();
         var rows = await connection.QueryAsync<MembershipRow>(new CommandDefinition(
-            """
-            SELECT GroupId, UserId, Role
-            FROM dbo.TrollGroupMembers
-            WHERE UserId = @UserId;
-            """,
+            "dbo.TrollGroupMembers_GetForUser",
             new { UserId = userId },
+            commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
 
         return new GroupMembershipSnapshot(rows.Select(row => new GroupMembership(
@@ -110,8 +107,9 @@ public sealed class SqlTrollGroupRepository(
     {
         await using var connection = CreateConnection();
         return await connection.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(
-            "SELECT GroupId FROM dbo.TrollGroupInvitations WHERE InviteCodeHash = @InviteCodeHash;",
+            "dbo.TrollGroupInvitations_FindGroupId",
             new { InviteCodeHash = HashInviteCode(inviteCode) },
+            commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
     }
 
@@ -133,11 +131,9 @@ public sealed class SqlTrollGroupRepository(
     {
         await using var connection = CreateConnection();
         var rows = await connection.QueryAsync<(Guid GroupId, Guid UserId)>(new CommandDefinition(
-            """
-            SELECT GroupId, UserId FROM dbo.TrollGroupMembers
-            WHERE GroupId IN (SELECT GroupId FROM dbo.TrollGroupMembers WHERE UserId = @ViewerUserId);
-            """,
+            "dbo.TrollGroupMembers_GetForViewerGroups",
             new { ViewerUserId = viewerUserId },
+            commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
 
         return rows
@@ -380,26 +376,17 @@ public sealed class SqlTrollGroupRepository(
         IDbTransaction? transaction,
         CancellationToken cancellationToken)
     {
-        var name = await connection.QuerySingleOrDefaultAsync<string?>(
+        using var results = await connection.QueryMultipleAsync(
             new CommandDefinition(
-                "SELECT Name FROM dbo.TrollGroups WITH (UPDLOCK, HOLDLOCK) WHERE Id = @GroupId;",
+                "dbo.TrollGroups_Load",
                 new { GroupId = groupId },
                 transaction,
+                commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
 
-        var memberships = await connection.QueryAsync<LoadedMembershipRow>(
-            new CommandDefinition(
-                "SELECT UserId, Role FROM dbo.TrollGroupMembers WITH (UPDLOCK, HOLDLOCK) WHERE GroupId = @GroupId;",
-                new { GroupId = groupId },
-                transaction,
-                cancellationToken: cancellationToken));
-
-        var invitations = await connection.QueryAsync<InvitationRow>(
-            new CommandDefinition(
-                "SELECT Id, InviteCodeHash, CreatedAt, ExpiresAt FROM dbo.TrollGroupInvitations WHERE GroupId = @GroupId;",
-                new { GroupId = groupId },
-                transaction,
-                cancellationToken: cancellationToken));
+        var name = await results.ReadSingleOrDefaultAsync<string>();
+        var memberships = (await results.ReadAsync<LoadedMembershipRow>()).AsList();
+        var invitations = (await results.ReadAsync<InvitationRow>()).AsList();
 
         if (name is null)
         {

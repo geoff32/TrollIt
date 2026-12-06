@@ -102,3 +102,5 @@ Sur une base existante, appliquer aussi la procédure `002` mise à jour avant d
 déployer l'API.
 Sur une base existante, appliquer les procédures `018`, `033` et `035` avant la
 migration : les scripts de création Aspire ne sont pas rejoués automatiquement.
+Sur une base existante, appliquer aussi les procédures `037` à `047` : elles remplacent
+les requêtes SQL inline des repositories de groupes et de groupes de chasse.

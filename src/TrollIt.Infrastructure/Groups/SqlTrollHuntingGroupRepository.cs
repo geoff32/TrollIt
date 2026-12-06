@@ -91,30 +91,20 @@ public sealed class SqlTrollHuntingGroupRepository(
         Guid huntingGroupId,
         CancellationToken cancellationToken)
     {
-        var header = await connection.QuerySingleOrDefaultAsync<HuntingGroupHeaderRow>(new CommandDefinition(
-            """
-            SELECT Id, Name, Type, CreatedByUserId, CreatedAt
-            FROM dbo.TrollHuntingGroups WITH (UPDLOCK, HOLDLOCK)
-            WHERE Id = @Id;
-            """,
-            new { Id = huntingGroupId },
+        using var results = await connection.QueryMultipleAsync(new CommandDefinition(
+            "dbo.TrollHuntingGroups_Load",
+            new { HuntingGroupId = huntingGroupId },
             transaction,
+            commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
+
+        var header = await results.ReadSingleOrDefaultAsync<HuntingGroupHeaderRow>();
+        var sharingGroupId = (await results.ReadAsync<Guid>()).Cast<Guid?>().FirstOrDefault();
+        var trollUserIds = (await results.ReadAsync<Guid>()).AsList();
         if (header is null)
         {
             return null;
         }
-
-        var sharingGroupId = (await connection.QueryAsync<Guid>(new CommandDefinition(
-            "SELECT GroupId FROM dbo.TrollHuntingGroupGroups WHERE HuntingGroupId = @Id;",
-            new { Id = huntingGroupId },
-            transaction,
-            cancellationToken: cancellationToken))).Cast<Guid?>().FirstOrDefault();
-        var trollUserIds = await connection.QueryAsync<Guid>(new CommandDefinition(
-            "SELECT UserId FROM dbo.TrollHuntingGroupTrolls WHERE HuntingGroupId = @Id;",
-            new { Id = huntingGroupId },
-            transaction,
-            cancellationToken: cancellationToken));
 
         return HuntingGroup.Restore(
             header.Id,
@@ -134,13 +124,10 @@ public sealed class SqlTrollHuntingGroupRepository(
         CancellationToken cancellationToken)
     {
         var rows = await connection.QueryAsync<MembershipRow>(new CommandDefinition(
-            """
-            SELECT GroupId, UserId, Role
-            FROM dbo.TrollGroupMembers WITH (UPDLOCK, HOLDLOCK)
-            WHERE UserId = @UserId OR UserId IN @TrollUserIds;
-            """,
-            new { UserId = userId, TrollUserIds = trollUserIds.ToArray() },
+            "dbo.TrollGroupMembers_GetForUserAndTrolls",
+            new { UserId = userId, TrollUserIdsJson = JsonSerializer.Serialize(trollUserIds) },
             transaction,
+            commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
 
         return new GroupMembershipSnapshot(rows.Select(row => new GroupMembership(
@@ -161,9 +148,10 @@ public sealed class SqlTrollHuntingGroupRepository(
         }
 
         await connection.ExecuteAsync(new CommandDefinition(
-            "INSERT INTO dbo.TrollHuntingGroupGroups (HuntingGroupId, GroupId) VALUES (@HuntingGroupId, @GroupId);",
+            "dbo.TrollHuntingGroups_AddLink",
             new { HuntingGroupId = group.Id, GroupId = sharingGroupId },
             transaction,
+            commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
     }
 
@@ -176,9 +164,10 @@ public sealed class SqlTrollHuntingGroupRepository(
         foreach (var trollUserId in group.TrollUserIds)
         {
             await connection.ExecuteAsync(new CommandDefinition(
-                "INSERT INTO dbo.TrollHuntingGroupTrolls (HuntingGroupId, UserId) VALUES (@HuntingGroupId, @UserId);",
+                "dbo.TrollHuntingGroups_AddTroll",
                 new { HuntingGroupId = group.Id, UserId = trollUserId },
                 transaction,
+                commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
         }
     }
@@ -205,19 +194,17 @@ public sealed class SqlTrollHuntingGroupRepository(
         public async Task AddAsync(HuntingGroup group, CancellationToken cancellationToken)
         {
             await connection.ExecuteAsync(new CommandDefinition(
-                """
-                INSERT INTO dbo.TrollHuntingGroups (Id, Name, Type, CreatedByUserId, CreatedAt)
-                VALUES (@Id, @Name, @Type, @CreatedByUserId, @CreatedAt);
-                """,
+                "dbo.TrollHuntingGroups_Create",
                 new
                 {
-                    group.Id,
+                    Id = group.Id,
                     group.Name,
                     Type = group.Type.ToStorageValue(),
                     CreatedByUserId = group.CreatedByUserId,
-                    group.CreatedAt
+                    CreatedAt = group.CreatedAt
                 },
                 transaction,
+                commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
             await InsertLinkAsync(connection, transaction, group, cancellationToken);
             await InsertTrollsAsync(connection, transaction, group, cancellationToken);
@@ -227,13 +214,10 @@ public sealed class SqlTrollHuntingGroupRepository(
         public async Task SaveAsync(HuntingGroup group, CancellationToken cancellationToken)
         {
             await connection.ExecuteAsync(new CommandDefinition(
-                """
-                UPDATE dbo.TrollHuntingGroups SET Name = @Name WHERE Id = @Id;
-                DELETE FROM dbo.TrollHuntingGroupGroups WHERE HuntingGroupId = @Id;
-                DELETE FROM dbo.TrollHuntingGroupTrolls WHERE HuntingGroupId = @Id;
-                """,
+                "dbo.TrollHuntingGroups_Update",
                 new { Id = group.Id, group.Name },
                 transaction,
+                commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
             await InsertLinkAsync(connection, transaction, group, cancellationToken);
             await InsertTrollsAsync(connection, transaction, group, cancellationToken);
@@ -243,9 +227,10 @@ public sealed class SqlTrollHuntingGroupRepository(
         public async Task RemoveAsync(HuntingGroup group, CancellationToken cancellationToken)
         {
             await connection.ExecuteAsync(new CommandDefinition(
-                "DELETE FROM dbo.TrollHuntingGroups WHERE Id = @Id;",
+                "dbo.TrollHuntingGroups_Delete",
                 new { Id = group.Id },
                 transaction,
+                commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
             Touched.Add(group);
         }
