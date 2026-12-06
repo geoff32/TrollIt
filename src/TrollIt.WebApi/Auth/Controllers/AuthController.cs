@@ -244,6 +244,94 @@ public sealed class AuthController(
     }
 
     [Authorize]
+    [HttpPost("password")]
+    public async Task<IActionResult> ChangePassword(
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!string.Equals(request.NewPassword, request.PasswordConfirmation, StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Les mots de passe ne correspondent pas." });
+        }
+
+        var user = await FindCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword)
+            == PasswordVerificationResult.Failed)
+        {
+            return Unauthorized(new { message = "Le mot de passe TrollIt actuel est incorrect." });
+        }
+
+        var passwordHash = passwordHasher.HashPassword(user, request.NewPassword);
+        if (!await users.UpdatePasswordAsync(
+                user.Id,
+                passwordHash,
+                user.RestrictedPasswordProtected,
+                null,
+                cancellationToken))
+        {
+            return Unauthorized();
+        }
+
+        return Ok(new { message = "Votre mot de passe TrollIt a été modifié." });
+    }
+
+    [Authorize]
+    [HttpPost("restricted-password")]
+    public async Task<IActionResult> UpdateRestrictedPassword(
+        UpdateRestrictedPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var user = await FindCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            await trollProfiles.GetProfileAsync(user.TrollNumber, request.RestrictedPassword, cancellationToken);
+        }
+        catch (InvalidTrollCredentialsException)
+        {
+            return Unauthorized(new { message = "Le mot de passe restreint MountyHall est incorrect." });
+        }
+        catch (TrollScriptCallLimitExceededException exception)
+        {
+            return TooManyRequests(exception);
+        }
+
+        if (!await users.UpdatePasswordAsync(
+                user.Id,
+                user.PasswordHash,
+                restrictedPasswordProtector.Protect(request.RestrictedPassword),
+                null,
+                cancellationToken))
+        {
+            return Unauthorized();
+        }
+
+        return Ok(new { message = "Le mot de passe restreint MountyHall a été mis à jour." });
+    }
+
+    private async Task<UserRecord?> FindCurrentUserAsync(CancellationToken cancellationToken)
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var trollNumber = User.FindFirstValue("troll_number");
+        if (!Guid.TryParse(id, out var userId) || trollNumber is null)
+        {
+            return null;
+        }
+
+        var user = await users.FindByTrollNumberAsync(trollNumber, cancellationToken);
+        return user?.Id == userId ? user : null;
+    }
+
+    [Authorize]
     [HttpGet("me")]
     public IActionResult Me()
     {

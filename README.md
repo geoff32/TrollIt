@@ -56,6 +56,9 @@ l'équipe de MountyHall.
 - **Mot de passe oublié** : réinitialisation du mot de passe TrollIt après
   vérification du numéro de troll et de son mot de passe restreint MountyHall,
   qui est également mis à jour dans TrollIt après validation.
+- **Sécurité du compte** : depuis le profil, modification du mot de passe
+  TrollIt (mot de passe actuel requis) ou remplacement du mot de passe
+  restreint MountyHall, vérifié auprès de MountyHall avant enregistrement.
 
 ## Architecture
 

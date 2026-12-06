@@ -57,4 +57,22 @@ public sealed class ResetPasswordRequest
     public required string PasswordConfirmation { get; init; }
 }
 
+public sealed class ChangePasswordRequest
+{
+    [Required, StringLength(128)]
+    public required string CurrentPassword { get; init; }
+
+    [Required, StringLength(128, MinimumLength = 12)]
+    public required string NewPassword { get; init; }
+
+    [Required, StringLength(128)]
+    public required string PasswordConfirmation { get; init; }
+}
+
+public sealed class UpdateRestrictedPasswordRequest
+{
+    [Required, StringLength(128)]
+    public required string RestrictedPassword { get; init; }
+}
+
 public sealed record AuthenticatedUser(Guid Id, string TrollNumber, string DisplayName);

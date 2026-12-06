@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import AccountSecurityPanel from "@/components/account-security-panel";
 import DashboardHeader from "@/components/dashboard-header";
 import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
 import { getCurrentUser } from "@/lib/current-user";
@@ -23,6 +24,9 @@ export default async function ProfileAdministrationPage() {
         <section className="troll-profile-card">
           <span className="eyebrow">TROLL N° {user.trollNumber}</span>
           <ScriptCallUsagePanel editable />
+        </section>
+        <section className="troll-profile-card">
+          <AccountSecurityPanel />
         </section>
         <footer className="dashboard-footer">Un outil communautaire indépendant pour les aventuriers de MountyHall.</footer>
       </main>

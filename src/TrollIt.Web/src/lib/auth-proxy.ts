@@ -12,6 +12,8 @@ export async function proxyAuth(
     | "migration"
     | "login"
     | "reset-password"
+    | "password"
+    | "restricted-password"
     | "me"
     | "logout"
     | "diplomacy"

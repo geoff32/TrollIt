@@ -73,6 +73,8 @@ const helpByPage: Record<string, HelpStep[]> = {
   "/profil": [
     { title: "Compteurs d’appels", description: "Consultez les appels aux scripts publics effectués sur les dernières 24 heures.", target: ".script-call-usage" },
     { title: "Définir des limites", description: "Vous pouvez réduire les plafonds par catégorie, sans dépasser les maxima MountyHall : 24 dynamiques, 10 statiques et 4 appels SP_Appels.", target: ".script-call-limits-form" },
+    { title: "Modifier le mot de passe TrollIt", description: "Saisissez le mot de passe TrollIt actuel, puis le nouveau (12 caractères minimum) et confirmez-le. Le mot de passe restreint MountyHall n’est pas modifié.", target: ".account-security" },
+    { title: "Mettre à jour le mot de passe restreint", description: "Générez un nouveau code dans MountyHall (Options, Options Trõll). TrollIt le vérifie auprès de MountyHall avant de l’enregistrer à la place de l’ancien.", target: ".account-security" },
   ],
   "/aide": [
     { title: "Sommaire", description: "Accédez directement aux explications sur les fonctions principales de TrollIt.", target: ".help-nav" },

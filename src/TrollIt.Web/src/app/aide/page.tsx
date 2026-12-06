@@ -49,6 +49,7 @@ export default async function HelpPage() {
               <p>Utilisez un mot de passe restreint dédié aux scripts publics, jamais votre mot de passe principal MountyHall. TrollIt vérifie les informations à l&apos;inscription avec le profil public du troll.</p>
               <p>En cas d&apos;oubli du mot de passe TrollIt, utilisez le lien <strong>Mot de passe oublié ?</strong> sur la page de connexion. Le numéro de troll et son mot de passe restreint MountyHall permettent de choisir un nouveau mot de passe TrollIt. Après vérification auprès de MountyHall, le mot de passe restreint fourni remplace également celui enregistré dans TrollIt.</p>
               <p>La connexion utilise le numéro du troll et le mot de passe TrollIt. Cliquez sur <strong>Quitter</strong> dans la barre supérieure pour fermer la session.</p>
+              <p>Depuis <strong>Profil</strong>, la section <strong>Sécurité · Accès</strong> permet de modifier le mot de passe TrollIt en saisissant le mot de passe actuel, ou de remplacer le mot de passe restreint MountyHall. Le nouveau mot de passe restreint est vérifié auprès de MountyHall avant d&apos;être enregistré. Ces deux actions sont réservées à la session connectée.</p>
             </section>
 
             <section id="tableau-de-bord">
