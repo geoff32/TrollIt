@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type {
   SharedGroupProfile,
+  TrollCharacteristic,
   TrollGroup,
   TrollGroupFavorite,
   TrollHuntingGroup,
+  TrollProfile,
 } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
@@ -31,6 +34,34 @@ interface SharedTroll {
   exhaustion: { value: number; bonusMalus: number };
   groups: string[];
   groupIds: string[];
+  isOwn: boolean;
+}
+
+function buildOwnSharedTroll(profile: TrollProfile, userId: string): SharedTroll {
+  const { characteristics: c, situation: s } = profile;
+  const sum = (characteristic: TrollCharacteristic) =>
+    characteristic.value + characteristic.bonusMalus + characteristic.magicalBonusMalus;
+  return {
+    userId: userId.toLowerCase(),
+    trollId: profile.trollId,
+    name: profile.name,
+    race: profile.race,
+    shortRaceName: profile.shortRaceName,
+    level: profile.level,
+    actionPoints: s.actionPoints,
+    dla: s.dla,
+    situation: s,
+    retrievedAt: profile.retrievedAt,
+    turnDurationMinutes: sum(c.delay) + sum(c.weight),
+    position: { x: s.x, y: s.y, n: s.n },
+    currentHealth: sum(c.currentHealth),
+    maximumHealth: sum(c.maximumHealth),
+    concentration: sum(c.concentration),
+    exhaustion: s.exhaustion,
+    groups: [],
+    groupIds: [],
+    isOwn: true,
+  };
 }
 
 async function responseError(response: Response) {
@@ -58,10 +89,13 @@ function formatDlaDate(date: Date) {
 export default function SharedTrollsPanel({
   userId,
   trollNumber,
+  ownProfile,
 }: {
   userId: string;
   trollNumber: string;
+  ownProfile: TrollProfile | null;
 }) {
+  const router = useRouter();
   const [trolls, setTrolls] = useState<SharedTroll[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -140,6 +174,7 @@ export default function SharedTrollsPanel({
               exhaustion: profile.exhaustion,
               groups: [],
               groupIds: [],
+              isOwn: false,
             };
             troll.groups.push(group.name);
             troll.groupIds.push(group.id);
@@ -174,7 +209,11 @@ export default function SharedTrollsPanel({
 
   function reloadSharedTrolls() {
     setReloadKey((key) => key + 1);
+    router.refresh();
   }
+
+  const ownTroll = ownProfile ? buildOwnSharedTroll(ownProfile, userId) : null;
+  const allTrolls = ownTroll ? [ownTroll, ...trolls] : trolls;
 
   const availabilityWindowMinutes =
     (Number(availabilityHours) || 0) * 60 + (Number(availabilityMinutes) || 0);
@@ -186,9 +225,10 @@ export default function SharedTrollsPanel({
       ? huntingGroupFilter?.name
       : undefined;
   const now = Date.now();
-  const filteredTrolls = trolls.filter((troll) => {
-    if (filterType === "group" && !troll.groupIds.includes(filterId)) return false;
-    if ((filterType === "sharedHuntingGroup" || filterType === "privateHuntingGroup") &&
+  const filteredTrolls = allTrolls.filter((troll) => {
+    if (!troll.isOwn && filterType === "group" && !troll.groupIds.includes(filterId)) return false;
+    if (!troll.isOwn &&
+        (filterType === "sharedHuntingGroup" || filterType === "privateHuntingGroup") &&
         !huntingGroupFilter?.trollUserIds.some((id) => id.toLowerCase() === troll.userId)) return false;
     if (trollNumberSearch && !String(troll.trollId).includes(trollNumberSearch.trim())) return false;
     if (raceSearch && troll.race !== raceSearch) return false;
@@ -206,7 +246,7 @@ export default function SharedTrollsPanel({
     }
     return true;
   });
-  const races = [...new Set(trolls.map((troll) => troll.race))].sort((first, second) =>
+  const races = [...new Set(allTrolls.map((troll) => troll.race))].sort((first, second) =>
     first.localeCompare(second, "fr"),
   );
 
@@ -219,12 +259,12 @@ export default function SharedTrollsPanel({
         </div>
         {!loading && !error && (
           <p className="muted">
-            {filteredTrolls.length} / {trolls.length} troll{trolls.length > 1 ? "s" : ""}
+            {filteredTrolls.length} / {allTrolls.length} troll{allTrolls.length > 1 ? "s" : ""}
             {selectedFilterLabel ? ` · Filtre : ${selectedFilterLabel}` : ""}
           </p>
         )}
       </div>
-      {!loading && !error && trolls.length > 0 && (
+      {!loading && !error && allTrolls.length > 0 && (
         <div className="shared-troll-search-toggle-row">
           <button
             type="button"
@@ -241,7 +281,7 @@ export default function SharedTrollsPanel({
       {error && <p className="form-error" role="alert">{error}</p>}
       {loading ? (
         <p className="muted" role="status">Chargement des partages…</p>
-      ) : !error && trolls.length === 0 ? (
+      ) : !error && allTrolls.length === 0 ? (
         <p className="muted">Aucun profil de troll n’est actuellement partagé avec vous via vos groupes.</p>
       ) : !error ? (
         <>
@@ -466,7 +506,10 @@ export default function SharedTrollsPanel({
                     </button>
                   </div>
                   <div className="shared-troll-profile-actions">
-                    <RefreshTrollProfileButton trollId={troll.trollId} onRefreshed={reloadSharedTrolls} />
+                    <RefreshTrollProfileButton
+                      trollId={troll.isOwn ? undefined : troll.trollId}
+                      onRefreshed={reloadSharedTrolls}
+                    />
                   </div>
                 </div>
               </article>
