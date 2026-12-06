@@ -3,6 +3,7 @@ import RefreshBonusMalusesButton from "@/components/refresh-bonus-maluses-button
 import RefreshEquipmentButton from "@/components/refresh-equipment-button";
 import RefreshFliesButton from "@/components/refresh-flies-button";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
+import { getTimeReserveMinutes } from "@/lib/troll-timing";
 
 type TrollCharacteristicKey = Exclude<keyof TrollProfile["characteristics"], "injuryPenaltyMinutes">;
 
@@ -130,9 +131,10 @@ function formatCharacteristic(
     const totalWeight = weight.value + weight.bonusMalus + weight.magicalBonusMalus;
     const rawDuration = characteristic.value;
     const injuryPenalty = characteristics.injuryPenaltyMinutes;
+    const timeReserve = getTimeReserveMinutes(rawDuration);
     const adjustedDuration = Math.max(
       rawDuration,
-      rawDuration + characteristic.bonusMalus + characteristic.magicalBonusMalus + totalWeight + injuryPenalty,
+      rawDuration + characteristic.bonusMalus + characteristic.magicalBonusMalus - timeReserve + totalWeight + injuryPenalty,
     );
     const weightLabel = "Poids";
     return (
@@ -142,6 +144,7 @@ function formatCharacteristic(
           {formatDuration(rawDuration)}
           {" · "}{formatDurationBonus(characteristic.bonusMalus, "Bonus/malus physique")}
           {" · "}{formatDurationBonus(characteristic.magicalBonusMalus, "Bonus/malus magique")}
+          {" · "}{formatDurationBonus(-timeReserve, "Réserve de temps")}
           {" · "}{formatDurationBonus(injuryPenalty, "Blessure")}
           {" · "}
           <span

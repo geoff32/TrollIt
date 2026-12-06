@@ -5,17 +5,18 @@ type Category = TrollViewEntity["category"];
 const paths: Record<Category, React.ReactNode> = {
   troll: (
     <>
-      <circle cx="12" cy="11" r="5" />
-      <path d="M7 9 L3.5 6.5 L6.5 13" />
-      <path d="M17 9 L20.5 6.5 L17.5 13" />
-      <path d="M9.5 13.5 q2.5 2 5 0" />
+      <circle cx="12" cy="11.5" r="6.5" />
+      <path d="M6 9 L1.5 5.5 L5.5 14" />
+      <path d="M18 9 L22.5 5.5 L18.5 14" />
+      <path d="M8.5 15 q3.5 3 7 0" />
     </>
   ),
   monstre: (
     <>
-      <path d="M3 9 q4 -4 9 0 q5 -4 9 0 q-2 6 -9 11 q-7 -5 -9 -11z" />
-      <circle cx="9" cy="10" r="0.8" fill="currentColor" />
-      <circle cx="15" cy="10" r="0.8" fill="currentColor" />
+      <path d="M4 13 V8 a8 8 0 0 1 16 0 v5 z" />
+      <path d="M8 13 v4.5 h8 v-4.5" />
+      <circle cx="9" cy="9.5" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="9.5" r="1.4" fill="currentColor" />
     </>
   ),
   tresor: (
