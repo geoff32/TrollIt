@@ -18,7 +18,9 @@ BEGIN
         FROM dbo.Users WITH (UPDLOCK, HOLDLOCK)
         WHERE NormalizedTrollNumber = @TrollNumber;
 
-        IF @ExistingId IS NULL
+        DECLARE @Created BIT = CASE WHEN @ExistingId IS NULL THEN 1 ELSE 0 END;
+
+        IF @Created = 1
         BEGIN
             INSERT INTO dbo.Users
                 (Id, TrollNumber, NormalizedTrollNumber, DisplayName, PasswordHash, RestrictedPasswordProtected, CreatedAt)
@@ -30,7 +32,7 @@ BEGIN
             SET @Id = @ExistingId;
         END;
 
-        SELECT Id, TrollNumber, DisplayName, PasswordHash, RestrictedPasswordProtected, CreatedAt
+        SELECT @Created AS Created, Id, TrollNumber, DisplayName, PasswordHash, RestrictedPasswordProtected, CreatedAt
         FROM dbo.Users WHERE Id = @Id;
 
         COMMIT TRANSACTION;

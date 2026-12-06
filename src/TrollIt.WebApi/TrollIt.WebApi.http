@@ -1,11 +1,334 @@
 @TrollIt.WebApi_HostAddress = http://localhost:5093
+@trollNumber = 123456
+@password = ChangeMe-Password-123
+@restrictedPassword = ChangeMe-Restricted
+@groupId = 00000000-0000-0000-0000-000000000000
+@invitationId = 00000000-0000-0000-0000-000000000000
+@memberUserId = 00000000-0000-0000-0000-000000000000
+@huntingGroupId = 00000000-0000-0000-0000-000000000000
+@trollId = 123456
+
+### OpenAPI
 
 GET {{TrollIt.WebApi_HostAddress}}/openapi/v1.json
 Accept: application/json
 
-###
+### Auth - migration (compte importé depuis TacticalTool)
 
-GET {{TrollIt.WebApi_HostAddress}}/weatherforecast/
+POST {{TrollIt.WebApi_HostAddress}}/api/auth/migration
+Content-Type: application/json
+
+{
+  "trollNumber": "{{trollNumber}}",
+  "restrictedPassword": "{{restrictedPassword}}",
+  "password": "{{password}}",
+  "passwordConfirmation": "{{password}}"
+}
+
+### Auth - register
+
+POST {{TrollIt.WebApi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "trollNumber": "{{trollNumber}}",
+  "restrictedPassword": "{{restrictedPassword}}",
+  "password": "{{password}}",
+  "passwordConfirmation": "{{password}}"
+}
+
+### Auth - login
+
+POST {{TrollIt.WebApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "trollNumber": "{{trollNumber}}",
+  "password": "{{password}}"
+}
+
+### Auth - reset password
+
+POST {{TrollIt.WebApi_HostAddress}}/api/auth/reset-password
+Content-Type: application/json
+
+{
+  "trollNumber": "{{trollNumber}}",
+  "restrictedPassword": "{{restrictedPassword}}",
+  "newPassword": "{{password}}",
+  "passwordConfirmation": "{{password}}"
+}
+
+### Auth - change password (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/auth/password
+Content-Type: application/json
+
+{
+  "currentPassword": "{{password}}",
+  "newPassword": "{{password}}",
+  "passwordConfirmation": "{{password}}"
+}
+
+### Auth - update restricted password (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/auth/restricted-password
+Content-Type: application/json
+
+{
+  "restrictedPassword": "{{restrictedPassword}}"
+}
+
+### Auth - me (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/auth/me
 Accept: application/json
+
+### Auth - logout (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/auth/logout
+
+### Troll profile - get (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/trolls/profile
+Accept: application/json
+
+### Troll profile - refresh (authentifié, TrollId optionnel)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/trolls/profile/refresh
+Content-Type: application/json
+
+{
+  "trollId": {{trollId}}
+}
+
+### Troll profile - refresh bonus/maluses (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/trolls/profile/bonus-maluses/refresh
+Content-Type: application/json
+
+{
+  "trollId": {{trollId}}
+}
+
+### Troll profile - refresh flies (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/trolls/profile/flies/refresh
+Content-Type: application/json
+
+{
+  "trollId": {{trollId}}
+}
+
+### Troll profile - refresh equipment (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/trolls/profile/equipment/refresh
+Content-Type: application/json
+
+{
+  "trollId": {{trollId}}
+}
+
+### Troll view - get (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/trolls/view
+Accept: application/json
+
+### Troll view - guildes publiques (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/trolls/view/guilds
+Accept: application/json
+
+### Troll view - refresh (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/trolls/view/refresh
+
+### Troll view - vue partagée (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/trolls/view/shared/{{trollId}}
+Accept: application/json
+
+### Troll view - refresh vue partagée (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/trolls/view/shared/{{trollId}}/refresh
+
+### Script calls - usage du troll courant (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/trolls/scripts
+Accept: application/json
+
+### Script calls - usage d'un troll partagé (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/trolls/scripts/{{trollId}}
+Accept: application/json
+
+### Script calls - mise à jour des limites (authentifié)
+
+PUT {{TrollIt.WebApi_HostAddress}}/api/trolls/scripts
+Content-Type: application/json
+
+{
+  "dynamicLimit": 12,
+  "staticLimit": 5,
+  "counterLimit": 2
+}
+
+### Troll diplomacy - get (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/trolls/diplomacy
+Accept: application/json
+
+### Troll diplomacy - remplacement (authentifié)
+
+PUT {{TrollIt.WebApi_HostAddress}}/api/trolls/diplomacy
+Content-Type: application/json
+
+{
+  "relations": [
+    {
+      "targetType": "T",
+      "targetId": 123456,
+      "relation": "ally"
+    },
+    {
+      "targetType": "G",
+      "targetId": 42,
+      "relation": "enemy"
+    }
+  ]
+}
+
+### Groups - liste des groupes (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/groups
+Accept: application/json
+
+### Groups - création (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/groups
+Content-Type: application/json
+
+{
+  "name": "Mon groupe"
+}
+
+### Groups - rejoindre avec un code d'invitation (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/groups/join
+Content-Type: application/json
+
+{
+  "inviteCode": "ABCDEFGHIJKLMNOP"
+}
+
+### Groups - profils des membres (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/profiles
+Accept: application/json
+
+### Groups - membres (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/members
+Accept: application/json
+
+### Groups - invitations (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/invitations
+Accept: application/json
+
+### Groups - créer une invitation (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/invitations
+
+### Groups - supprimer une invitation (authentifié)
+
+DELETE {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/invitations/{{invitationId}}
+
+### Groups - retirer un membre (authentifié)
+
+DELETE {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/members/{{memberUserId}}
+
+### Groups - quitter le groupe (authentifié)
+
+DELETE {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/leave
+
+### Groups - changer le rôle d'un membre (authentifié)
+
+PATCH {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/members/{{memberUserId}}/role
+Content-Type: application/json
+
+{
+  "role": "member"
+}
+
+### Groups - renommer (authentifié)
+
+PATCH {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}
+Content-Type: application/json
+
+{
+  "name": "Nouveau nom"
+}
+
+### Groups - supprimer (authentifié)
+
+DELETE {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}
+
+### Groups - transférer la propriété (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/groups/{{groupId}}/transfer-ownership
+Content-Type: application/json
+
+{
+  "newOwnerUserId": "{{memberUserId}}"
+}
+
+### Hunting groups - liste (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/groups/hunting
+Accept: application/json
+
+### Hunting groups - création (authentifié)
+
+POST {{TrollIt.WebApi_HostAddress}}/api/groups/hunting
+Content-Type: application/json
+
+{
+  "sharingGroupId": "{{groupId}}",
+  "trollUserIds": ["{{memberUserId}}"]
+}
+
+### Hunting groups - mise à jour (authentifié)
+
+PUT {{TrollIt.WebApi_HostAddress}}/api/groups/hunting/{{huntingGroupId}}
+Content-Type: application/json
+
+{
+  "sharingGroupId": "{{groupId}}",
+  "trollUserIds": ["{{memberUserId}}"]
+}
+
+### Hunting groups - suppression (authentifié)
+
+DELETE {{TrollIt.WebApi_HostAddress}}/api/groups/hunting/{{huntingGroupId}}
+
+### Groups - favori courant (authentifié)
+
+GET {{TrollIt.WebApi_HostAddress}}/api/groups/favorite
+Accept: application/json
+
+### Groups - définir le favori (authentifié)
+
+PUT {{TrollIt.WebApi_HostAddress}}/api/groups/favorite
+Content-Type: application/json
+
+{
+  "type": "group",
+  "id": "{{groupId}}"
+}
+
+### Groups - supprimer le favori (authentifié)
+
+DELETE {{TrollIt.WebApi_HostAddress}}/api/groups/favorite
 
 ###

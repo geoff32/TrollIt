@@ -1,4 +1,6 @@
+using TrollIt.Domain.Profiles;
 using System.ComponentModel.DataAnnotations;
+using TrollIt.WebApi.Profiles;
 
 namespace TrollIt.WebApi.Groups;
 
@@ -42,16 +44,14 @@ public sealed record SharedGroupProfile(
     int ActionPoints,
     double Dla,
     DateTime RetrievedAt,
-    TrollPosition Position,
-    TrollIt.Infrastructure.Profiles.TrollExhaustion Exhaustion,
-    TrollIt.Infrastructure.Profiles.TrollCharacteristics Characteristics,
-    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollTalent> Spells,
-    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollTalent> Skills,
-    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollFly> Flies,
+    PositionResponse Position,
+    TrollExhaustion Exhaustion,
+    TrollCharacteristics Characteristics,
+    IReadOnlyList<TrollTalent> Spells,
+    IReadOnlyList<TrollTalent> Skills,
+    IReadOnlyList<TrollFlyResponse> Flies,
     DateTime? FliesRetrievedAt,
-    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollBonusMalus> BonusMaluses,
-    IReadOnlyList<TrollIt.Infrastructure.Profiles.TrollEquipment> Equipment,
+    IReadOnlyList<TrollBonusMalus> BonusMaluses,
+    IReadOnlyList<TrollEquipmentResponse> Equipment,
     DateTime? EquipmentRetrievedAt,
-    TrollIt.Infrastructure.Profiles.TrollSituation Situation);
-
-public sealed record TrollPosition(int X, int Y, int N);
+    TrollSituationResponse Situation);

@@ -7,11 +7,6 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    IF ISJSON(@ViewJson) <> 1
-    BEGIN
-        ;THROW 50006, 'Troll view must be valid JSON.', 1;
-    END;
-
     BEGIN TRY
         BEGIN TRANSACTION;
 

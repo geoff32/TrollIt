@@ -97,7 +97,7 @@ class ImportMigrationTests(unittest.TestCase):
                 cookie = response.headers["Set-Cookie"].split(";", 1)[0]
             requests.clear()
             request = Request(
-                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/auth/profile/refresh",
+                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/trolls/profile/refresh",
                 data=b"{}", headers={"Content-Type": "application/json", "Cookie": cookie},
                 method="POST",
             )
@@ -134,23 +134,23 @@ class ImportMigrationTests(unittest.TestCase):
                 with urlopen(request, timeout=10) as response:
                     return json.load(response)
 
-            flies = authenticated_post("/api/auth/profile/flies/refresh")
+            flies = authenticated_post("/api/trolls/profile/flies/refresh")
             self.assertEqual(len(flies["flies"]), 1)
             self.assertEqual(flies["flies"][0]["id"], "42")
             get_profile = Request(
-                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/auth/profile",
+                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/trolls/profile",
                 headers={"Cookie": cookie},
             )
             with urlopen(get_profile, timeout=10) as response:
                 before = json.load(response)
             requests.clear()
-            refreshed = authenticated_post("/api/auth/profile/refresh")
+            refreshed = authenticated_post("/api/trolls/profile/refresh")
             self.assertEqual(requests, ["/SP_Profil4.php"])
             self.assertEqual(refreshed["flies"], before["flies"])
             self.assertEqual(refreshed["fliesRetrievedAt"], before["fliesRetrievedAt"])
             self.assertIsNotNone(before["fliesRetrievedAt"])
             requests.clear()
-            again = authenticated_post("/api/auth/profile/refresh")
+            again = authenticated_post("/api/trolls/profile/refresh")
             self.assertEqual(requests, ["/SP_Profil4.php"])
             self.assertEqual(again["flies"], before["flies"])
             self.assertEqual(again["fliesRetrievedAt"], before["fliesRetrievedAt"])

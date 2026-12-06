@@ -227,7 +227,7 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
 export async function getCurrentTrollProfile(): Promise<TrollProfile | null> {
   const cookieHeader = (await cookies()).toString();
   const response = await fetch(
-    `${process.env.TROLLIT_API_URL ?? "http://localhost:5093"}/api/auth/profile`,
+    `${process.env.TROLLIT_API_URL ?? "http://localhost:5093"}/api/trolls/profile`,
     {
       headers: { cookie: cookieHeader },
       cache: "no-store",

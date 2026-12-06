@@ -8,16 +8,6 @@ BEGIN
 
     BEGIN TRANSACTION;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.TrollGroups WITH (UPDLOCK, HOLDLOCK) WHERE Id = @GroupId)
-        THROW 50004, 'The group does not exist.', 1;
-
-    IF NOT EXISTS
-    (
-        SELECT 1 FROM dbo.TrollGroupMembers WITH (UPDLOCK, HOLDLOCK)
-        WHERE GroupId = @GroupId AND UserId = @UserId AND Role = N'owner'
-    )
-        THROW 50003, 'Only the group owner can delete the group.', 1;
-
     DELETE huntingTrolls
     FROM dbo.TrollHuntingGroupTrolls AS huntingTrolls
     INNER JOIN dbo.TrollHuntingGroupGroups AS targetLink

@@ -5,38 +5,39 @@ import {
 
 const apiBaseUrl = process.env.TROLLIT_API_URL ?? "http://localhost:5093";
 
-export async function proxyAuth(
-  request: Request,
-  action:
-    | "register"
-    | "migration"
-    | "login"
-    | "reset-password"
-    | "password"
-    | "restricted-password"
-    | "me"
-    | "logout"
-    | "diplomacy"
-    | "profile/refresh"
-    | "profile/bonus-maluses/refresh"
-    | "profile/flies/refresh"
-    | "profile/equipment/refresh"
-    | "script-calls"
-    | `script-calls/${string}`
-    | "guilds"
-    | "view"
-    | "view/refresh"
-    | `view/shared/${string}`
-    | `view/shared/${string}/refresh`,
-) {
-  const startedAt = performance.now();
-  const headers = new Headers();
-  const cookie = request.headers.get("cookie");
-  if (cookie) headers.set("cookie", cookie);
+type AuthAction =
+  | "register"
+  | "migration"
+  | "login"
+  | "reset-password"
+  | "password"
+  | "restricted-password"
+  | "me"
+  | "logout";
+
+export function proxyAuth(request: Request, action: AuthAction) {
+  const extraHeaders = new Headers();
   if (action === "migration") {
     const migrationKey = request.headers.get("x-trollit-migration-key");
-    if (migrationKey) headers.set("x-trollit-migration-key", migrationKey);
+    if (migrationKey) extraHeaders.set("x-trollit-migration-key", migrationKey);
   }
+  return forwardToApi(request, `/api/auth/${action}`, action, extraHeaders);
+}
+
+export function proxyApi(request: Request, upstreamPath: string) {
+  return forwardToApi(request, upstreamPath, upstreamPath);
+}
+
+async function forwardToApi(
+  request: Request,
+  upstreamPath: string,
+  telemetryLabel: string,
+  extraHeaders: Headers = new Headers(),
+) {
+  const startedAt = performance.now();
+  const headers = new Headers(extraHeaders);
+  const cookie = request.headers.get("cookie");
+  if (cookie) headers.set("cookie", cookie);
 
   let body: string | undefined;
   if (request.method !== "GET") {
@@ -46,7 +47,7 @@ export async function proxyAuth(
 
   let upstream: Response;
   try {
-    upstream = await fetch(`${apiBaseUrl}/api/auth/${action}`, {
+    upstream = await fetch(`${apiBaseUrl}${upstreamPath}`, {
       method: request.method,
       headers,
       body,
@@ -56,16 +57,16 @@ export async function proxyAuth(
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "TimeoutError") {
-      recordAuthProxyRequest(action, 504, performance.now() - startedAt);
+      recordAuthProxyRequest(telemetryLabel, 504, performance.now() - startedAt);
       return Response.json(
         { message: "Le service met trop de temps à répondre. Veuillez réessayer." },
         { status: 504 },
       );
     }
-    recordAuthProxyException(action, performance.now() - startedAt);
+    recordAuthProxyException(telemetryLabel, performance.now() - startedAt);
     throw error;
   }
-  recordAuthProxyRequest(action, upstream.status, performance.now() - startedAt);
+  recordAuthProxyRequest(telemetryLabel, upstream.status, performance.now() - startedAt);
   const responseHeaders = new Headers();
   const contentType = upstream.headers.get("content-type");
   if (contentType) responseHeaders.set("content-type", contentType);

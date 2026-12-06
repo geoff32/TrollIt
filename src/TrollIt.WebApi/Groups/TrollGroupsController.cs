@@ -1,15 +1,29 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TrollIt.Infrastructure.Groups;
+using TrollIt.Domain.Groups;
+using TrollIt.Application.Groups;
+using TrollIt.Application.Groups.UseCases;
+using TrollIt.WebApi.Profiles;
 
 namespace TrollIt.WebApi.Groups;
 
 [ApiController]
 [Authorize]
 [Route("api/groups")]
-public sealed class TrollGroupsController(ITrollGroupRepository groups) : ControllerBase
+public sealed class TrollGroupsController(
+    GetTrollGroupsUseCase getGroups,
+    CreateTrollGroupUseCase createGroup,
+    GetTrollGroupProfilesUseCase getProfiles,
+    GetTrollGroupMembersUseCase getMembers,
+    ManageTrollGroupInvitationsUseCase invitations,
+    ManageTrollGroupMembershipUseCase membership,
+    ManageTrollGroupUseCase manageGroup,
+    SetTrollGroupMemberRoleUseCase setMemberRole,
+    JoinTrollGroupUseCase joinGroup) : ControllerBase
 {
+    private const string GroupNameMessage = "Le nom du groupe doit contenir entre 2 et 64 caractères.";
+
     [HttpGet]
     public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
     {
@@ -18,7 +32,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
             return Unauthorized();
         }
 
-        return Ok(await groups.GetForUserAsync(userId, cancellationToken));
+        return Ok(await getGroups.GetForUserAsync(userId, cancellationToken));
     }
 
     [HttpPost]
@@ -26,19 +40,20 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
         CreateGroupRequest request,
         CancellationToken cancellationToken)
     {
-        var name = request.Name.Trim();
-        if (name.Length is < 2 or > 64)
-        {
-            return BadRequest(new { message = "Le nom du groupe doit contenir entre 2 et 64 caractères." });
-        }
-
         if (!TryGetUserId(out var userId))
         {
             return Unauthorized();
         }
 
-        var group = await groups.CreateAsync(userId, name, cancellationToken);
-        return Created("/api/groups", group);
+        try
+        {
+            var group = await createGroup.CreateAsync(userId, request.Name, cancellationToken);
+            return Created("/api/groups", group);
+        }
+        catch (InvalidGroupNameException)
+        {
+            return BadRequest(new ApiMessage(GroupNameMessage));
+        }
     }
 
     [HttpPost("join")]
@@ -53,12 +68,12 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            await groups.JoinAsync(userId, request.InviteCode, cancellationToken);
+            await joinGroup.JoinAsync(userId, request.InviteCode, cancellationToken);
             return NoContent();
         }
         catch (GroupInvitationNotFoundException)
         {
-            return NotFound(new { message = "Ce code d’invitation est invalide ou expiré." });
+            return NotFound(new ApiMessage("Ce code d’invitation est invalide ou expiré."));
         }
     }
 
@@ -72,7 +87,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            var profiles = await groups.GetProfilesAsync(groupId, userId, cancellationToken);
+            var profiles = await getProfiles.GetAsync(groupId, userId, cancellationToken);
             return Ok(profiles.Select(groupProfile => new SharedGroupProfile(
                 groupProfile.UserId,
                 groupProfile.Profile.TrollId,
@@ -83,20 +98,20 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
                 groupProfile.Profile.Situation.ActionPoints,
                 groupProfile.Profile.Situation.Dla,
                 groupProfile.Profile.RetrievedAt,
-                new TrollPosition(
-                    groupProfile.Profile.Situation.X,
-                    groupProfile.Profile.Situation.Y,
-                    groupProfile.Profile.Situation.N),
+                new PositionResponse(
+                    groupProfile.Profile.Situation.Position.X,
+                    groupProfile.Profile.Situation.Position.Y,
+                    groupProfile.Profile.Situation.Position.N),
                 groupProfile.Profile.Situation.Exhaustion,
                 groupProfile.Profile.Characteristics,
                 groupProfile.Profile.Spells,
                 groupProfile.Profile.Skills,
-                groupProfile.Profile.Flies,
+                groupProfile.Profile.Flies.Select(TrollFlyResponse.From).ToArray(),
                 groupProfile.Profile.FliesRetrievedAt,
                 groupProfile.Profile.BonusMaluses,
-                groupProfile.Profile.Equipment,
+                groupProfile.Profile.Equipment.Select(TrollEquipmentResponse.From).ToArray(),
                 groupProfile.Profile.EquipmentRetrievedAt,
-                groupProfile.Profile.Situation)));
+                TrollSituationResponse.From(groupProfile.Profile.Situation))));
         }
         catch (GroupAccessDeniedException)
         {
@@ -114,7 +129,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            return Ok(await groups.GetMembersAsync(groupId, userId, cancellationToken));
+            return Ok(await getMembers.GetAsync(groupId, userId, cancellationToken));
         }
         catch (GroupAccessDeniedException)
         {
@@ -132,7 +147,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            return Ok(await groups.GetInvitationsAsync(groupId, userId, cancellationToken));
+            return Ok(await invitations.GetAsync(groupId, userId, cancellationToken));
         }
         catch (GroupAccessDeniedException)
         {
@@ -150,7 +165,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            return Ok(await groups.CreateInvitationAsync(groupId, userId, cancellationToken));
+            return Ok(await invitations.CreateAsync(groupId, userId, cancellationToken));
         }
         catch (GroupAccessDeniedException)
         {
@@ -175,12 +190,16 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            await groups.DeleteInvitationAsync(groupId, invitationId, userId, cancellationToken);
+            await invitations.DeleteAsync(groupId, invitationId, userId, cancellationToken);
             return NoContent();
         }
         catch (GroupAccessDeniedException)
         {
             return Forbid();
+        }
+        catch (GroupInvitationNotFoundException)
+        {
+            return NotFound(new ApiMessage("L’invitation n’existe pas."));
         }
     }
 
@@ -197,7 +216,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            await groups.RemoveMemberAsync(groupId, memberUserId, userId, cancellationToken);
+            await membership.RemoveMemberAsync(groupId, memberUserId, userId, cancellationToken);
             return NoContent();
         }
         catch (GroupAccessDeniedException)
@@ -220,7 +239,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            await groups.LeaveAsync(groupId, userId, cancellationToken);
+            await membership.LeaveAsync(groupId, userId, cancellationToken);
             return NoContent();
         }
         catch (GroupAccessDeniedException)
@@ -240,11 +259,6 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
         SetGroupMemberRoleRequest request,
         CancellationToken cancellationToken)
     {
-        if (request.Role is not ("member" or "administrator"))
-        {
-            return BadRequest(new { message = "Le rôle doit être « membre » ou « administrateur »." });
-        }
-
         if (!TryGetUserId(out var userId))
         {
             return Unauthorized();
@@ -252,8 +266,12 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            await groups.SetMemberRoleAsync(groupId, memberUserId, userId, request.Role, cancellationToken);
+            await setMemberRole.SetRoleAsync(groupId, memberUserId, userId, request.Role, cancellationToken);
             return NoContent();
+        }
+        catch (InvalidGroupRoleException exception)
+        {
+            return BadRequest(new ApiMessage(exception.Message));
         }
         catch (GroupAccessDeniedException)
         {
@@ -271,12 +289,6 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
         RenameGroupRequest request,
         CancellationToken cancellationToken)
     {
-        var name = request.Name.Trim();
-        if (name.Length is < 2 or > 64)
-        {
-            return BadRequest(new { message = "Le nom du groupe doit contenir entre 2 et 64 caractères." });
-        }
-
         if (!TryGetUserId(out var userId))
         {
             return Unauthorized();
@@ -284,8 +296,12 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            await groups.RenameAsync(groupId, userId, name, cancellationToken);
+            await manageGroup.RenameAsync(groupId, userId, request.Name, cancellationToken);
             return NoContent();
+        }
+        catch (InvalidGroupNameException)
+        {
+            return BadRequest(new ApiMessage(GroupNameMessage));
         }
         catch (GroupAccessDeniedException)
         {
@@ -307,7 +323,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            await groups.DeleteAsync(groupId, userId, cancellationToken);
+            await manageGroup.DeleteAsync(groupId, userId, cancellationToken);
             return NoContent();
         }
         catch (GroupAccessDeniedException)
@@ -333,7 +349,7 @@ public sealed class TrollGroupsController(ITrollGroupRepository groups) : Contro
 
         try
         {
-            await groups.TransferOwnershipAsync(groupId, request.NewOwnerUserId, userId, cancellationToken);
+            await membership.TransferOwnershipAsync(groupId, request.NewOwnerUserId, userId, cancellationToken);
             return NoContent();
         }
         catch (GroupAccessDeniedException)

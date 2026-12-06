@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using TrollIt.Application;
 using TrollIt.Infrastructure;
-using TrollIt.Infrastructure.Auth;
-using TrollIt.WebApi.Mountyhall;
 using TrollIt.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,8 +10,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddMemoryCache();
-builder.Services.AddHttpClient<PublicTrollDirectory>();
-builder.Services.AddSingleton<IPasswordHasher<UserRecord>, PasswordHasher<UserRecord>>();
 var dataProtection = builder.Services.AddDataProtection().SetApplicationName("TrollIt");
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
 if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
@@ -21,6 +18,7 @@ if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
 }
 builder.Services.AddInfrastructure();
+builder.Services.AddApplication();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {

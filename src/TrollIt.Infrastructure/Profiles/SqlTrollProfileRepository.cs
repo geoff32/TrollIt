@@ -1,3 +1,4 @@
+using TrollIt.Domain.Profiles;
 using System.Data;
 using System.Text.Json;
 using Dapper;
@@ -53,9 +54,9 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
                 ProfileRace = profile.Race,
                 ProfileShortRaceName = profile.ShortRaceName,
                 ProfileLevel = profile.Level,
-                ProfileX = profile.Situation.X,
-                ProfileY = profile.Situation.Y,
-                ProfileN = profile.Situation.N,
+                ProfileX = profile.Situation.Position.X,
+                ProfileY = profile.Situation.Position.Y,
+                ProfileN = profile.Situation.Position.N,
                 ProfileDla = profile.Situation.Dla,
                 ProfileActionPoints = profile.Situation.ActionPoints,
                 ExhaustionValue = profile.Situation.Exhaustion.Value,

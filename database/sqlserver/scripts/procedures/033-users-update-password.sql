@@ -9,7 +9,7 @@ BEGIN
 
     UPDATE dbo.Users
     SET PasswordHash = @PasswordHash,
-        RestrictedPasswordProtected = @RestrictedPasswordProtected,
+        RestrictedPasswordProtected = COALESCE(@RestrictedPasswordProtected, RestrictedPasswordProtected),
         DisplayName = COALESCE(@DisplayName, DisplayName)
     WHERE Id = @UserId;
 

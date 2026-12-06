@@ -201,8 +201,8 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
       </details>
 
       <TrollViewMap
-        viewUrl={`/api/auth/view/shared/${profile.trollId}`}
-        refreshUrl={`/api/auth/view/shared/${profile.trollId}/refresh`}
+        viewUrl={`/api/troll-view/shared/${profile.trollId}`}
+        refreshUrl={`/api/troll-view/shared/${profile.trollId}/refresh`}
         heading={`Vue de ${profile.name}`}
       />
 

@@ -2,7 +2,10 @@ using System.Security.Claims;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TrollIt.Infrastructure.Groups;
+using TrollIt.Domain.Groups;
+using TrollIt.Application.Groups;
+using TrollIt.Application.Groups.Ports;
+using TrollIt.Application.Groups.UseCases;
 
 namespace TrollIt.WebApi.Groups;
 
@@ -10,9 +13,17 @@ namespace TrollIt.WebApi.Groups;
 [Authorize]
 [Route("api/groups")]
 public sealed class TrollHuntingGroupsController(
-    ITrollGroupRepository groups,
-    ITrollHuntingGroupRepository huntingGroups) : ControllerBase
+    GetTrollGroupFavoriteUseCase getFavorite,
+    ITrollHuntingGroupRepository huntingGroups,
+    CreateTrollHuntingGroupUseCase createHuntingGroup,
+    UpdateTrollHuntingGroupUseCase updateHuntingGroup,
+    DeleteTrollHuntingGroupUseCase deleteHuntingGroup,
+    SetTrollGroupFavoriteUseCase setFavorite) : ControllerBase
 {
+    private static readonly string GroupNameMessage =
+        $"Le nom du groupe doit contenir entre {GroupName.MinLength} et {GroupName.MaxLength} caractères.";
+    private const string PrivateCreatorMessage = "Un groupe de chasse privé ne peut pas inclure son créateur.";
+
     [HttpGet("hunting")]
     public async Task<IActionResult> GetHuntingGroups(CancellationToken cancellationToken)
     {
@@ -26,26 +37,36 @@ public sealed class TrollHuntingGroupsController(
         CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        if (!IsValid(request.Name, request.GroupIds, request.TrollUserIds, userId, out var name))
-            return BadRequest(new { message = "Indiquez un nom et des trolls valides, hors de votre profil." });
 
         try
         {
-            var id = await huntingGroups.CreateAsync(
+            var id = await createHuntingGroup.CreateAsync(
                 userId,
-                name,
-                request.GroupIds,
+                request.Name,
+                request.SharingGroupId,
                 request.TrollUserIds,
                 cancellationToken);
-            return Created("/api/groups/hunting", new { id, name });
+            return Created("/api/groups/hunting", new CreatedHuntingGroupResponse(id, request.Name.Trim()));
+        }
+        catch (InvalidHuntingGroupSelectionException exception)
+        {
+            return BadRequest(new ApiMessage(exception.Message));
         }
         catch (GroupAccessDeniedException)
         {
             return Forbid();
         }
+        catch (InvalidGroupNameException)
+        {
+            return BadRequest(new ApiMessage(GroupNameMessage));
+        }
+        catch (PrivateHuntingGroupCreatorException)
+        {
+            return BadRequest(new ApiMessage(PrivateCreatorMessage));
+        }
         catch (InvalidHuntingGroupException)
         {
-            return BadRequest(new { message = "Les trolls doivent appartenir au groupe de partage ou déjà partager leur profil avec vous." });
+            return BadRequest(new ApiMessage("Les trolls doivent appartenir au groupe de partage ou déjà partager leur profil avec vous."));
         }
     }
 
@@ -56,31 +77,41 @@ public sealed class TrollHuntingGroupsController(
         CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        if (!IsValid(request.Name, request.GroupIds, request.TrollUserIds, userId, out var name))
-            return BadRequest(new { message = "Indiquez un nom et des trolls valides, hors de votre profil." });
 
         try
         {
-            await huntingGroups.UpdateAsync(
+            await updateHuntingGroup.UpdateAsync(
                 huntingGroupId,
                 userId,
-                name,
-                request.GroupIds,
+                request.Name,
+                request.SharingGroupId,
                 request.TrollUserIds,
                 cancellationToken);
             return NoContent();
+        }
+        catch (InvalidHuntingGroupSelectionException exception)
+        {
+            return BadRequest(new ApiMessage(exception.Message));
         }
         catch (GroupAccessDeniedException)
         {
             return Forbid();
         }
+        catch (InvalidGroupNameException)
+        {
+            return BadRequest(new ApiMessage(GroupNameMessage));
+        }
         catch (GroupNotFoundException)
         {
             return NotFound();
         }
+        catch (PrivateHuntingGroupCreatorException)
+        {
+            return BadRequest(new ApiMessage(PrivateCreatorMessage));
+        }
         catch (InvalidHuntingGroupException)
         {
-            return BadRequest(new { message = "Les trolls doivent appartenir au groupe de partage ou déjà partager leur profil avec vous." });
+            return BadRequest(new ApiMessage("Les trolls doivent appartenir au groupe de partage ou déjà partager leur profil avec vous."));
         }
     }
 
@@ -93,7 +124,7 @@ public sealed class TrollHuntingGroupsController(
 
         try
         {
-            await huntingGroups.DeleteAsync(huntingGroupId, userId, cancellationToken);
+            await deleteHuntingGroup.DeleteAsync(huntingGroupId, userId, cancellationToken);
             return NoContent();
         }
         catch (GroupAccessDeniedException)
@@ -110,7 +141,7 @@ public sealed class TrollHuntingGroupsController(
     public async Task<IActionResult> GetFavorite(CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        return new JsonResult(await groups.GetFavoriteAsync(userId, cancellationToken));
+        return Ok(await getFavorite.GetAsync(userId, cancellationToken));
     }
 
     [HttpPut("favorite")]
@@ -119,21 +150,19 @@ public sealed class TrollHuntingGroupsController(
         CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        if (request.Type is not ("group" or "sharedHuntingGroup" or "privateHuntingGroup"))
-            return BadRequest(new { message = "Le type de favori doit être « group », « sharedHuntingGroup » ou « privateHuntingGroup »." });
 
         try
         {
-            await groups.SetFavoriteAsync(userId, request.Type, request.Id, cancellationToken);
+            await setFavorite.SetAsync(userId, request.Type, request.Id, cancellationToken);
             return NoContent();
+        }
+        catch (InvalidGroupFavoriteTypeException exception)
+        {
+            return BadRequest(new ApiMessage(exception.Message));
         }
         catch (GroupAccessDeniedException)
         {
             return Forbid();
-        }
-        catch (InvalidHuntingGroupException)
-        {
-            return BadRequest(new { message = "Le favori est invalide." });
         }
     }
 
@@ -141,39 +170,20 @@ public sealed class TrollHuntingGroupsController(
     public async Task<IActionResult> ClearFavorite(CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        await groups.SetFavoriteAsync(userId, null, null, cancellationToken);
+        await setFavorite.ClearAsync(userId, cancellationToken);
         return NoContent();
     }
 
     private bool TryGetUserId(out Guid userId) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
-
-    private static bool IsValid(
-        string? value,
-        IReadOnlyList<Guid>? groupIds,
-        IReadOnlyList<Guid>? trollUserIds,
-        Guid userId,
-        out string name)
-    {
-        name = value?.Trim() ?? string.Empty;
-        return name.Length is >= 2 and <= 64
-            && groupIds is not null
-            && groupIds.All(id => id != Guid.Empty)
-            && groupIds.Distinct().Count() == groupIds.Count
-            && trollUserIds is not null
-            && (groupIds.Count > 0 || !trollUserIds.Contains(userId))
-            && trollUserIds.All(id => id != Guid.Empty)
-            && trollUserIds.Distinct().Count() == trollUserIds.Count;
-    }
 }
 
 public sealed class CreateTrollHuntingGroupRequest
 {
-    [Required, StringLength(64, MinimumLength = 2)]
+    [Required, StringLength(GroupName.MaxLength, MinimumLength = GroupName.MinLength)]
     public required string Name { get; init; }
 
-    [Required]
-    public required IReadOnlyList<Guid> GroupIds { get; init; }
+    public Guid? SharingGroupId { get; init; }
 
     [Required]
     public required IReadOnlyList<Guid> TrollUserIds { get; init; }
@@ -181,11 +191,10 @@ public sealed class CreateTrollHuntingGroupRequest
 
 public sealed class UpdateTrollHuntingGroupRequest
 {
-    [Required, StringLength(64, MinimumLength = 2)]
+    [Required, StringLength(GroupName.MaxLength, MinimumLength = GroupName.MinLength)]
     public required string Name { get; init; }
 
-    [Required]
-    public required IReadOnlyList<Guid> GroupIds { get; init; }
+    public Guid? SharingGroupId { get; init; }
 
     [Required]
     public required IReadOnlyList<Guid> TrollUserIds { get; init; }
@@ -199,3 +208,5 @@ public sealed class TrollGroupFavoriteRequest
     [Required]
     public required Guid Id { get; init; }
 }
+
+public sealed record CreatedHuntingGroupResponse(Guid Id, string Name);

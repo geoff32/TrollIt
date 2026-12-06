@@ -10,12 +10,6 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        IF NOT EXISTS (SELECT 1 FROM dbo.TrollProfiles WHERE UserId = @UserId)
-            THROW 50003, 'Troll profile was not found.', 1;
-
-        IF ISJSON(@EquipmentPayload) <> 1
-            THROW 50004, 'The equipment payload is invalid.', 1;
-
         DELETE FROM dbo.TrollProfileEquipment WHERE UserId = @UserId;
 
         UPDATE dbo.TrollProfileEquipmentSnapshots

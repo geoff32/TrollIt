@@ -9,9 +9,6 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        IF NOT EXISTS (SELECT 1 FROM dbo.TrollProfiles WHERE UserId = @UserId)
-            THROW 50003, 'Troll profile was not found.', 1;
-
         DELETE FROM dbo.TrollProfileBonusMaluses WHERE UserId = @UserId;
 
         INSERT INTO dbo.TrollProfileBonusMaluses

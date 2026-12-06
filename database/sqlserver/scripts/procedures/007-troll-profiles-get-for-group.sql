@@ -5,13 +5,6 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS
-    (
-        SELECT 1 FROM dbo.TrollGroupMembers
-        WHERE GroupId = @GroupId AND UserId = @ViewerUserId
-    )
-        THROW 50002, 'The user is not a member of this group.', 1;
-
     SELECT profiles.UserId, profiles.TrollId, profiles.Name, profiles.Race, profiles.ShortRaceName,
            profiles.Level, profiles.X, profiles.Y, profiles.N, profiles.Dla, profiles.ActionPoints,
            profiles.ExhaustionValue, profiles.ExhaustionBonusMalus, profiles.DodgeAttempts,

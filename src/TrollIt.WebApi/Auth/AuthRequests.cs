@@ -76,3 +76,8 @@ public sealed class UpdateRestrictedPasswordRequest
 }
 
 public sealed record AuthenticatedUser(Guid Id, string TrollNumber, string DisplayName);
+
+public sealed record ImportMigrationAccountResponse(
+    AuthenticatedUser User,
+    bool AccountExisting,
+    bool? ProfileAvailable);

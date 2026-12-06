@@ -23,7 +23,7 @@ export default function RefreshTrollProfileButton({
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/auth/profile/refresh", {
+      const response = await fetch("/api/troll-profile/refresh", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(trollId === undefined ? {} : { trollId }),

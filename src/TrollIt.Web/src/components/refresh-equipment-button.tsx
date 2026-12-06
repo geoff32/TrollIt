@@ -24,7 +24,7 @@ export default function RefreshEquipmentButton({
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/auth/profile/equipment/refresh", {
+      const response = await fetch("/api/troll-profile/equipment/refresh", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(trollId === undefined ? {} : { trollId }),

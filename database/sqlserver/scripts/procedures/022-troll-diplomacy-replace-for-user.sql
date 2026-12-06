@@ -6,11 +6,6 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    IF ISJSON(@RelationsJson) <> 1
-    BEGIN
-        ;THROW 50006, 'Troll diplomacy must be valid JSON.', 1;
-    END;
-
     BEGIN TRY
         BEGIN TRANSACTION;
 

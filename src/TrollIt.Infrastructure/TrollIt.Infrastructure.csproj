@@ -12,4 +12,9 @@
         <PackageReference Include="Microsoft.Data.SqlClient" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="..\TrollIt.Application\TrollIt.Application.csproj" />
+        <ProjectReference Include="..\TrollIt.Domain\TrollIt.Domain.csproj" />
+    </ItemGroup>
+
 </Project>

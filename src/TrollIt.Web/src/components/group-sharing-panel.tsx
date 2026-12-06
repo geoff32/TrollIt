@@ -214,7 +214,7 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
       const name = type === "shared" ? sharedHuntingGroupName : privateHuntingGroupName;
       await request("/api/groups/hunting", "POST", {
         name,
-        groupIds: type === "shared" ? [sharedHuntingGroupId] : [],
+        sharingGroupId: type === "shared" ? sharedHuntingGroupId : null,
         trollUserIds: [],
       });
       if (type === "shared") setSharedHuntingGroupName("");
@@ -232,7 +232,7 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
     await runAction(async () => {
       await request(`/api/groups/hunting/${huntingGroupId}`, "PUT", {
         name,
-        groupIds,
+        sharingGroupId: groupIds[0] ?? null,
         trollUserIds,
       });
       await loadGroups();

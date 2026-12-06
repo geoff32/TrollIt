@@ -3,29 +3,55 @@ using System.Text.Json;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Data.SqlClient;
-using TrollIt.Infrastructure.Profiles;
+using TrollIt.Application.Auth;
+using TrollIt.Application.Auth.Ports;
+using TrollIt.Domain.Auth;
+using TrollIt.Domain.Profiles;
 
 namespace TrollIt.Infrastructure.Auth;
 
-public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepository
+public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepository, IRestrictedPasswordStore
 {
-    public async Task<UserRecord?> FindByTrollNumberAsync(
-        string normalizedTrollNumber,
-        CancellationToken cancellationToken)
+    private sealed record UserRow(
+        Guid Id,
+        string TrollNumber,
+        string DisplayName,
+        string PasswordHash,
+        DateTime CreatedAt)
+    {
+        public UserAccount ToAccount() =>
+            UserAccount.Restore(Id, TrollIt.Domain.Auth.TrollNumber.Parse(TrollNumber), DisplayName, PasswordHash, CreatedAt);
+    }
+
+    public async Task<string?> FindProtectedAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var connection = CreateConnection();
-        return await connection.QuerySingleOrDefaultAsync<UserRecord>(
+        return await connection.QuerySingleOrDefaultAsync<string>(
             new CommandDefinition(
-                "dbo.Users_GetByNormalizedTrollNumber",
-                new { NormalizedTrollNumber = normalizedTrollNumber },
+                "dbo.Users_GetRestrictedPasswordProtected",
+                new { UserId = userId },
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
     }
 
+    public async Task<UserAccount?> FindByTrollNumberAsync(
+        TrollNumber trollNumber,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        var row = await connection.QuerySingleOrDefaultAsync<UserRow>(
+            new CommandDefinition(
+                "dbo.Users_GetByNormalizedTrollNumber",
+                new { NormalizedTrollNumber = trollNumber.Value },
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken));
+        return row?.ToAccount();
+    }
+
     public async Task CreateAsync(
-        UserRecord user,
-        string normalizedTrollNumber,
+        UserAccount user,
         TrollProfile profile,
+        string restrictedPasswordProtected,
         CancellationToken cancellationToken)
     {
         await using var connection = CreateConnection();
@@ -37,11 +63,11 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                     new
                     {
                         user.Id,
-                        user.TrollNumber,
-                        NormalizedTrollNumber = normalizedTrollNumber,
+                        TrollNumber = user.TrollNumber.Value,
+                        NormalizedTrollNumber = user.TrollNumber.Value,
                         user.DisplayName,
                         user.PasswordHash,
-                        user.RestrictedPasswordProtected,
+                        RestrictedPasswordProtected = restrictedPasswordProtected,
                         user.CreatedAt,
                         ProfileCharacteristicsJson = SerializeCharacteristics(profile.Characteristics),
                         ProfileSpellsJson = SerializeTalents(profile.Spells),
@@ -54,9 +80,9 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                         ProfileRace = profile.Race,
                         ProfileShortRaceName = profile.ShortRaceName,
                         ProfileLevel = profile.Level,
-                        ProfileX = profile.Situation.X,
-                        ProfileY = profile.Situation.Y,
-                        ProfileN = profile.Situation.N,
+                        ProfileX = profile.Situation.Position.X,
+                        ProfileY = profile.Situation.Position.Y,
+                        ProfileN = profile.Situation.Position.N,
                         ProfileDla = profile.Situation.Dla,
                         ProfileActionPoints = profile.Situation.ActionPoints,
                         ExhaustionValue = profile.Situation.Exhaustion.Value,
@@ -83,11 +109,10 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
         }
     }
 
-    public async Task<bool> UpdatePasswordAsync(
-        Guid userId,
-        string passwordHash,
-        string restrictedPasswordProtected,
-        string? displayName,
+    public async Task<bool> UpdateAsync(
+        UserAccount user,
+        bool updateDisplayName,
+        string? restrictedPasswordProtected,
         CancellationToken cancellationToken)
     {
         await using var connection = CreateConnection();
@@ -96,32 +121,48 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                 "dbo.Users_UpdatePassword",
                 new
                 {
-                    UserId = userId,
-                    PasswordHash = passwordHash,
+                    UserId = user.Id,
+                    user.PasswordHash,
                     RestrictedPasswordProtected = restrictedPasswordProtected,
-                    DisplayName = displayName
+                    DisplayName = updateDisplayName ? user.DisplayName : null
                 },
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
     }
 
-    public async Task<UserRecord> ImportAsync(UserRecord user, CancellationToken cancellationToken)
+    public async Task<ImportUserResult> ImportAsync(
+        UserAccount user,
+        string restrictedPasswordProtected,
+        CancellationToken cancellationToken)
     {
         await using var connection = CreateConnection();
-        return await connection.QuerySingleAsync<UserRecord>(
+        var row = await connection.QuerySingleAsync<ImportUserRow>(
             new CommandDefinition(
                 "dbo.Users_ImportIfMissing",
                 new
                 {
                     user.Id,
-                    user.TrollNumber,
+                    TrollNumber = user.TrollNumber.Value,
                     user.DisplayName,
                     user.PasswordHash,
-                    user.RestrictedPasswordProtected,
+                    RestrictedPasswordProtected = restrictedPasswordProtected,
                     user.CreatedAt
                 },
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
+        return new ImportUserResult(row.ToAccount(), row.Created);
+    }
+
+    private sealed record ImportUserRow(
+        bool Created,
+        Guid Id,
+        string TrollNumber,
+        string DisplayName,
+        string PasswordHash,
+        DateTime CreatedAt)
+    {
+        public UserAccount ToAccount() =>
+            UserAccount.Restore(Id, TrollIt.Domain.Auth.TrollNumber.Parse(TrollNumber), DisplayName, PasswordHash, CreatedAt);
     }
 
     private SqlConnection CreateConnection()

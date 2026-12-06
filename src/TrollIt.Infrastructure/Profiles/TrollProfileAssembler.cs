@@ -1,3 +1,5 @@
+using TrollIt.Domain.Map;
+using TrollIt.Domain.Profiles;
 namespace TrollIt.Infrastructure.Profiles;
 
 internal sealed record TrollProfileRow(
@@ -159,9 +161,7 @@ internal static class TrollProfileAssembler
             profile.ShortRaceName,
             profile.Level,
             new TrollSituation(
-                profile.X,
-                profile.Y,
-                profile.N,
+                new MapPosition(profile.X, profile.Y, profile.N),
                 profile.Dla,
                 profile.ActionPoints,
                 new TrollExhaustion(profile.ExhaustionValue, profile.ExhaustionBonusMalus),

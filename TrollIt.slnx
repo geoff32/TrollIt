@@ -1,6 +1,13 @@
 <Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/TrollIt.Application.Tests/TrollIt.Application.Tests.csproj" />
+    <Project Path="tests/TrollIt.Domain.Tests/TrollIt.Domain.Tests.csproj" />
+  </Folder>
   <Project Path="src/TrollIt.WebApi/TrollIt.WebApi.csproj" />
   <Project Path="src\TrollIt.AppHost\TrollIt.AppHost.csproj" />
+  <Project Path="src\TrollIt.Application\TrollIt.Application.csproj" />
+  <Project Path="src\TrollIt.Domain\TrollIt.Domain.csproj" />
   <Project Path="src\TrollIt.Infrastructure\TrollIt.Infrastructure.csproj" />
   <Project Path="src\TrollIt.ServiceDefaults\TrollIt.ServiceDefaults.csproj" />
 </Solution>

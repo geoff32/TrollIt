@@ -95,9 +95,9 @@ function getMonsterLevelRange(view: TrollView) {
 }
 
 export default function TrollViewMap({
-  viewUrl = "/api/auth/view",
-  refreshUrl = "/api/auth/view/refresh",
-  guildsUrl = "/api/auth/guilds",
+  viewUrl = "/api/troll-view",
+  refreshUrl = "/api/troll-view/refresh",
+  guildsUrl = "/api/troll-view/guilds",
   heading = "Autour de vous",
 }: {
   viewUrl?: string;

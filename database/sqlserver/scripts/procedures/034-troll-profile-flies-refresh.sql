@@ -14,12 +14,6 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        IF NOT EXISTS (SELECT 1 FROM dbo.TrollProfiles WHERE UserId = @UserId)
-            THROW 50003, 'Troll profile was not found.', 1;
-
-        IF ISJSON(@FliesJson) <> 1
-            THROW 50004, 'The fly payload is invalid.', 1;
-
         DELETE FROM dbo.TrollProfileFlies WHERE UserId = @UserId;
 
         UPDATE dbo.TrollProfileFlySnapshots

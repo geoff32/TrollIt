@@ -1,8 +1,7 @@
 CREATE OR ALTER PROCEDURE dbo.TrollGroups_Join
     @UserId UNIQUEIDENTIFIER,
-    @InviteCodeHash CHAR(64),
-    @JoinedAt DATETIME2,
-    @Now DATETIME2
+    @GroupId UNIQUEIDENTIFIER,
+    @JoinedAt DATETIME2
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -10,14 +9,6 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
-
-        DECLARE @GroupId UNIQUEIDENTIFIER;
-        SELECT @GroupId = GroupId
-        FROM dbo.TrollGroupInvitations WITH (UPDLOCK, HOLDLOCK)
-        WHERE InviteCodeHash = @InviteCodeHash AND ExpiresAt > @Now;
-
-        IF @GroupId IS NULL
-            THROW 50001, 'The invitation code is invalid.', 1;
 
         IF NOT EXISTS
         (
