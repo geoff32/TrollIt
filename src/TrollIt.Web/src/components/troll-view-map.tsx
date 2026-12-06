@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { TrollView, TrollViewEntity } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
+import { CategoryIcon } from "@/components/troll-category-icon";
 
-const categoryDetails: Record<TrollViewEntity["category"], { label: string; icon: string }> = {
-  troll: { label: "Trolls", icon: "🧌" },
-  monstre: { label: "Monstres", icon: "🐉" },
-  tresor: { label: "Trésors", icon: "💎" },
-  lieu: { label: "Lieux", icon: "🏰" },
-  champignon: { label: "Champignons", icon: "🍄" },
+const categoryDetails: Record<TrollViewEntity["category"], { label: string }> = {
+  troll: { label: "Trolls" },
+  monstre: { label: "Monstres" },
+  tresor: { label: "Trésors" },
+  lieu: { label: "Lieux" },
+  champignon: { label: "Champignons" },
 };
 const categoryOrder: Record<TrollViewEntity["category"], number> = {
   monstre: 0,
@@ -763,7 +764,7 @@ export default function TrollViewMap({
       </summary>
       <div className="troll-view-legend" aria-label="Catégories affichées">
         {Object.entries(categoryDetails).map(([category, details]) => (
-          <span key={category}><span aria-hidden="true">{details.icon}</span> {details.label}</span>
+          <span key={category}><CategoryIcon category={category as TrollViewEntity["category"]} /> {details.label}</span>
         ))}
         {view?.entities.some((entity) => entity.diplomaticRelation === "ally") && (
           <span className="troll-map-legend-ally">● Alliés</span>
@@ -1221,6 +1222,7 @@ export default function TrollViewMap({
               </div>
               <div
                 className={`troll-map-plot${dragStart.current ? " troll-map-plot--dragging" : ""}`}
+                style={{ "--map-cells": radius * 2 } as React.CSSProperties}
                 onPointerDown={startDragging}
                 onPointerMove={dragMap}
                 onPointerUp={stopDragging}
@@ -1285,7 +1287,7 @@ export default function TrollViewMap({
                     >
                       <span className="troll-map-group-icons" aria-hidden="true">
                         {categories.slice(0, 3).map((category) => (
-                          <span key={category}>{categoryDetails[category].icon}</span>
+                          <span key={category}><CategoryIcon category={category} /></span>
                         ))}
                       </span>
                       {location.entities.length > 1 && (
@@ -1384,7 +1386,7 @@ export default function TrollViewMap({
                       key={`${entity.category}-${entity.id}-${index}`}
                     >
                       <span>
-                        {details.icon} {getEntityName(entity)} · {details.label} #{entity.id}
+                        <CategoryIcon category={entity.category} /> {getEntityName(entity)} · {details.label} #{entity.id}
                         {monsterLevel != null && ` · Niveau ${monsterLevel}`}
                       </span>
                       {isSearchMatch && <small className="troll-map-search-match-label">Correspond à la recherche</small>}
