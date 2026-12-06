@@ -602,6 +602,9 @@ section.script-call-usage > :last-child { margin-bottom: 11px; }
 .troll-map-diplomacy-tag { width: fit-content; padding: 2px 5px; border: 1px solid; border-radius: 3px; font-size: 9px; font-weight: 700; }
 .troll-map-diplomacy-tag--ally { border-color: #74b577; color: #9bd19d; }
 .troll-map-diplomacy-tag--enemy { border-color: #c56a63; color: #e89a93; }
+.troll-map-tooltip-item .troll-map-diplomacy-tag { flex-basis: auto; padding: 1px 4px; font-size: 8px; line-height: 1.3; }
+.troll-map-tooltip-item .troll-map-diplomacy-tag--ally { color: #9bd19d; }
+.troll-map-tooltip-item .troll-map-diplomacy-tag--enemy { color: #e89a93; }
 .troll-map-search-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
 .troll-map-search-pagination button { padding: 5px 9px; border: 1px solid #3a4433; border-radius: 4px; background: #20271d; color: #d7e5c8; font: inherit; cursor: pointer; }
 .troll-map-search-pagination button:hover:not(:disabled), .troll-map-search-pagination button:focus-visible { border-color: var(--accent); outline: none; }
@@ -614,7 +617,9 @@ section.script-call-usage > :last-child { margin-bottom: 11px; }
 .troll-map-tooltip-item { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-top: 4px; border-top: 1px solid #394333; overflow-wrap: anywhere; }
 .troll-map-tooltip-item--search-match { margin: 2px -4px 0; padding: 5px 4px; border: 1px solid #8e7936; border-radius: 4px; background: #e8cf6918; color: #fff0a3; }
 .troll-map-tooltip-item--search-match small.troll-map-search-match-label { color: #e8cf69; font-weight: 600; }
+.troll-map-tooltip-item .troll-map-search-match-label { flex-basis: auto; font-size: 8px; line-height: 1.3; }
 .troll-map-race-tag { padding: 2px 5px; font-size: 10px; }
+.troll-map-details-guild { color: #aeb8a4; }
 .troll-map-tooltip-item small { flex-basis: 100%; color: #aeb8a4; }
 .troll-map-details-panel { position: fixed; z-index: 1000; display: grid; width: min(340px, calc(100vw - 24px)); max-height: min(420px, 60vh); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; padding: 9px 11px; border: 1px solid #53634b; border-radius: 5px; background: #20271d; color: #e9ebdf; box-shadow: 0 7px 20px #0008; font-size: 10px; line-height: 1.35; }
 .troll-map-details-heading { position: sticky; top: -9px; z-index: 1; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 0 0 7px; background: #20271d; }

@@ -1373,7 +1373,6 @@ export default function TrollViewMap({
               <section className="troll-map-details-level" key={level} aria-label={`Niveau ${level}`}>
                 <strong>N {level}</strong>
                 {entities.map((entity, index) => {
-                  const details = categoryDetails[entity.category];
                   const monsterLevel = entity.category === "monstre"
                     ? entity.level
                     : null;
@@ -1386,10 +1385,15 @@ export default function TrollViewMap({
                       key={`${entity.category}-${entity.id}-${index}`}
                     >
                       <span>
-                        <CategoryIcon category={entity.category} /> {getEntityName(entity)} · {details.label} #{entity.id}
-                        {monsterLevel != null && ` · Niveau ${monsterLevel}`}
+                        <CategoryIcon category={entity.category} /> {getEntityName(entity)} · {entity.id}
+                        {monsterLevel != null && (
+                          <span className="troll-map-details-guild"> · Niveau {monsterLevel}</span>
+                        )}
+                        {entity.category === "troll" && entity.guildName && (
+                          <span className="troll-map-details-guild"> · {entity.guildName}</span>
+                        )}
                       </span>
-                      {isSearchMatch && <small className="troll-map-search-match-label">Correspond à la recherche</small>}
+                      {isSearchMatch && <small className="troll-map-search-match-label">Recherché</small>}
                       {entity.category === "troll" && entity.shortRaceName && (
                         <span
                           className="shared-troll-tag troll-map-race-tag"
@@ -1400,9 +1404,6 @@ export default function TrollViewMap({
                         >
                           {entity.shortRaceName}{entity.level != null ? ` ${entity.level}` : ""}
                         </span>
-                      )}
-                      {entity.category === "troll" && entity.guildName && (
-                        <small>Guilde : {entity.guildName}</small>
                       )}
                       {entity.category === "troll" && entity.diplomaticRelation && (
                         <small className={`troll-map-diplomacy-tag troll-map-diplomacy-tag--${entity.diplomaticRelation}`}>
