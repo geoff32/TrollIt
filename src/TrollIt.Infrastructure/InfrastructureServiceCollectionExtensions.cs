@@ -49,7 +49,14 @@ public static class InfrastructureServiceCollectionExtensions
         });
         services.AddTransient<ITrollProfileGateway>(serviceProvider =>
             serviceProvider.GetRequiredService<ITrollProfileService>());
-        services.AddHttpClient<IPublicTrollDirectory, PublicTrollDirectory>();
+        services.AddHttpClient<IPublicTrollDirectory, PublicTrollDirectory>((serviceProvider, client) =>
+        {
+            var publicFtpBaseUrl = serviceProvider
+                .GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()[
+                    "Mountyhall:PublicFtpBaseUrl"]
+                ?? "https://ftp.mountyhall.com/";
+            client.BaseAddress = new Uri(publicFtpBaseUrl, UriKind.Absolute);
+        });
         services.AddHttpClient<ITrollViewService, MountyhallViewService>((serviceProvider, client) =>
         {
             var publicScriptBaseUrl = serviceProvider

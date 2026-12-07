@@ -12,10 +12,17 @@ var dataProtectionKeysPath = Path.Combine(
     builder.AppHostDirectory,
     ".aspire",
     "data-protection-keys");
+var mountyhallMock = builder.AddDotnetProject("trollit-mountyhall-mock", "../../tools/TrollIt.MountyhallMock")
+    .WithHttpsEndpoint(name: "https");
+var mountyhallMockUrl = mountyhallMock.GetEndpoint("https");
+
 var webApi = builder.AddDotnetProject("trollit-webapi", "../TrollIt.WebApi")
     .WithReference(database)
     .WithEnvironment("DataProtection__KeysPath", dataProtectionKeysPath)
-    .WaitFor(database);
+    .WithEnvironment("Mountyhall__PublicScriptBaseUrl", ReferenceExpression.Create($"{mountyhallMockUrl}/"))
+    .WithEnvironment("Mountyhall__PublicFtpBaseUrl", ReferenceExpression.Create($"{mountyhallMockUrl}/"))
+    .WaitFor(database)
+    .WaitFor(mountyhallMock);
 
 #pragma warning disable ASPIRECERTIFICATES001
 builder.AddNextJsApp("trollit-web", "../TrollIt.Web")

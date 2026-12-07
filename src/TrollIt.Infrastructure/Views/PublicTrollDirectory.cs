@@ -12,15 +12,26 @@ namespace TrollIt.Infrastructure.Views;
 
 public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache memoryCache) : IPublicTrollDirectory
 {
-    private static readonly Uri TrollsSource = new("https://ftp.mountyhall.com/Public_Trolls3.json");
-    private static readonly Uri GuildsSource = new("https://ftp.mountyhall.com/Public_Guildes.json");
-    private static readonly Uri DiplomacySource = new("https://ftp.mountyhall.com/Public_Diplomatie.json");
+    private static readonly Uri TrollsSource = new("Public_Trolls3.json", UriKind.Relative);
+    private static readonly Uri GuildsSource = new("Public_Guildes.json", UriKind.Relative);
+    private static readonly Uri DiplomacySource = new("Public_Diplomatie.json", UriKind.Relative);
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         NumberHandling = JsonNumberHandling.AllowReadingFromString
     };
     private const string TrollsCacheKey = "mountyhall-public-trolls";
+    private static readonly Dictionary<string, string> ShortRaceNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Kastar"] = "K",
+        ["Skrim"] = "S",
+        ["Durakuir"] = "D",
+        ["Tomawak"] = "T",
+        ["Nkrwapu"] = "N",
+        ["Kauriass"] = "A",
+        ["Kroneck"] = "O",
+        ["Skivark"] = "V",
+    };
     private const string GuildsCacheKey = "mountyhall-public-guilds";
     private const string DiplomacyCacheKey = "mountyhall-public-diplomacy";
 
@@ -119,7 +130,7 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
                     {
                         Name = string.IsNullOrWhiteSpace(entity.Name) ? troll.Nom : entity.Name,
                         Race = race,
-                        ShortRaceName = string.IsNullOrEmpty(race) ? null : race[..1].ToUpperInvariant(),
+                        ShortRaceName = string.IsNullOrEmpty(race) ? null : GetShortRaceName(race),
                         Level = int.TryParse(troll.Niveau, NumberStyles.Integer, CultureInfo.InvariantCulture, out var level)
                             ? level
                             : null,
@@ -391,7 +402,11 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
                 group => group.Key,
                 group => GetStrongestRelation(group.Select(entry => (DiplomacyRelationKind?)entry.Relation)));
 
+    private static string? GetShortRaceName(string race) =>
+        ShortRaceNames.GetValueOrDefault(race);
+
     private static DiplomacyRelationKind? ParseDiplomaticRelation(string? level) =>
+
         int.TryParse(level, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedLevel)
             ? parsedLevel <= 4 ? DiplomacyRelationKind.Ally : DiplomacyRelationKind.Enemy
             : (DiplomacyRelationKind?)null;
