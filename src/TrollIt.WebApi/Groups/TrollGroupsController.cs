@@ -15,6 +15,7 @@ public sealed class TrollGroupsController(
     GetTrollGroupsUseCase getGroups,
     CreateTrollGroupUseCase createGroup,
     GetTrollGroupProfilesUseCase getProfiles,
+    GetSharedTrollProfilesUseCase getSharedTrolls,
     GetTrollGroupMembersUseCase getMembers,
     ManageTrollGroupInvitationsUseCase invitations,
     ManageTrollGroupMembershipUseCase membership,
@@ -77,6 +78,36 @@ public sealed class TrollGroupsController(
         }
     }
 
+    [HttpGet("shared-trolls")]
+    public async Task<IActionResult> GetSharedTrolls(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var sharedTrolls = await getSharedTrolls.GetAsync(userId, cancellationToken);
+        return Ok(sharedTrolls.Select(SharedTrollResponse.From));
+    }
+
+    [HttpGet("shared-trolls/{trollId:int}")]
+    public async Task<IActionResult> GetSharedTroll(int trollId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var sharedTroll = (await getSharedTrolls.GetAsync(userId, cancellationToken))
+            .FirstOrDefault(troll => troll.Profile.TrollId == trollId);
+        if (sharedTroll is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(SharedGroupProfile.From(sharedTroll.UserId, sharedTroll.Profile));
+    }
+
     [HttpGet("{groupId:guid}/profiles")]
     public async Task<IActionResult> GetProfiles(Guid groupId, CancellationToken cancellationToken)
     {
@@ -88,30 +119,7 @@ public sealed class TrollGroupsController(
         try
         {
             var profiles = await getProfiles.GetAsync(groupId, userId, cancellationToken);
-            return Ok(profiles.Select(groupProfile => new SharedGroupProfile(
-                groupProfile.UserId,
-                groupProfile.Profile.TrollId,
-                groupProfile.Profile.Name,
-                groupProfile.Profile.Race,
-                groupProfile.Profile.ShortRaceName,
-                groupProfile.Profile.Level,
-                groupProfile.Profile.Situation.ActionPoints,
-                groupProfile.Profile.Situation.Dla,
-                groupProfile.Profile.RetrievedAt,
-                new PositionResponse(
-                    groupProfile.Profile.Situation.Position.X,
-                    groupProfile.Profile.Situation.Position.Y,
-                    groupProfile.Profile.Situation.Position.N),
-                groupProfile.Profile.Situation.Exhaustion,
-                groupProfile.Profile.Characteristics,
-                groupProfile.Profile.Spells,
-                groupProfile.Profile.Skills,
-                groupProfile.Profile.Flies.Select(TrollFlyResponse.From).ToArray(),
-                groupProfile.Profile.FliesRetrievedAt,
-                groupProfile.Profile.BonusMaluses,
-                groupProfile.Profile.Equipment.Select(TrollEquipmentResponse.From).ToArray(),
-                groupProfile.Profile.EquipmentRetrievedAt,
-                TrollSituationResponse.From(groupProfile.Profile.Situation))));
+            return Ok(profiles.Select(groupProfile => SharedGroupProfile.From(groupProfile.UserId, groupProfile.Profile)));
         }
         catch (GroupAccessDeniedException)
         {

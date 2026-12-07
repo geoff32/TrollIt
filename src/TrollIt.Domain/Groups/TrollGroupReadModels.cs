@@ -21,6 +21,13 @@ public sealed record TrollGroupMember(Guid UserId, string DisplayName, string Tr
 
 public sealed record TrollGroupProfile(Guid UserId, TrollProfile Profile);
 
+/// <summary>A troll visible to the viewer: either shared with the viewer's groups, or the viewer's own profile.</summary>
+public sealed record SharedTrollProfile(
+    Guid UserId,
+    TrollProfile Profile,
+    IReadOnlyList<TrollGroupSummary> Groups,
+    bool IsOwn);
+
 public sealed record TrollGroupInvitation(Guid Id, DateTime CreatedAt, DateTime ExpiresAt, string InviteCode);
 
 public sealed record CreatedTrollGroupInvitation(Guid Id, string InviteCode, DateTime ExpiresAt);

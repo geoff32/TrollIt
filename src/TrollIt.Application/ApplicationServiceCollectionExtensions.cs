@@ -43,6 +43,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddTransient<CreateTrollGroupUseCase>();
         services.AddTransient<GetTrollGroupFavoriteUseCase>();
         services.AddTransient<GetTrollGroupProfilesUseCase>();
+        services.AddTransient<GetSharedTrollProfilesUseCase>();
         services.AddTransient<GetTrollGroupMembersUseCase>();
         services.AddTransient<ManageTrollGroupInvitationsUseCase>();
         services.AddTransient<ManageTrollGroupMembershipUseCase>();

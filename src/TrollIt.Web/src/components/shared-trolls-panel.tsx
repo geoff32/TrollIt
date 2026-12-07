@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
   SharedGroupProfile,
-  TrollCharacteristic,
   TrollGroup,
   TrollGroupFavorite,
   TrollHuntingGroup,
-  TrollProfile,
 } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
 import { readJson } from "@/lib/read-json";
@@ -38,33 +36,6 @@ interface SharedTroll {
   isOwn: boolean;
 }
 
-function buildOwnSharedTroll(profile: TrollProfile, userId: string): SharedTroll {
-  const { characteristics: c, situation: s } = profile;
-  const sum = (characteristic: TrollCharacteristic) =>
-    characteristic.value + characteristic.bonusMalus + characteristic.magicalBonusMalus;
-  return {
-    userId: userId.toLowerCase(),
-    trollId: profile.trollId,
-    name: profile.name,
-    race: profile.race,
-    shortRaceName: profile.shortRaceName,
-    level: profile.level,
-    actionPoints: s.actionPoints,
-    dla: s.dla,
-    situation: s,
-    retrievedAt: profile.retrievedAt,
-    turnDurationMinutes: sum(c.delay) + sum(c.weight),
-    position: { x: s.x, y: s.y, n: s.n },
-    currentHealth: sum(c.currentHealth),
-    maximumHealth: sum(c.maximumHealth),
-    concentration: sum(c.concentration),
-    exhaustion: s.exhaustion,
-    groups: [],
-    groupIds: [],
-    isOwn: true,
-  };
-}
-
 async function responseError(response: Response) {
   const result = await response.json().catch(() => null);
   return result?.message ?? "Une erreur est survenue. Veuillez réessayer.";
@@ -90,11 +61,9 @@ function formatDlaDate(date: Date) {
 export default function SharedTrollsPanel({
   userId,
   trollNumber,
-  ownProfile,
 }: {
   userId: string;
   trollNumber: string;
-  ownProfile: TrollProfile | null;
 }) {
   const router = useRouter();
   const [trolls, setTrolls] = useState<SharedTroll[]>([]);
@@ -130,58 +99,9 @@ export default function SharedTrollsPanel({
         const groups = await readJson<TrollGroup[]>(groupsResponse, []);
         const loadedHuntingGroups = await readJson<TrollHuntingGroup[]>(huntingGroupsResponse, []);
         const favorite = await readJson<TrollGroupFavorite | null>(favoriteResponse, null);
-        const sharedTrolls = new Map<string, SharedTroll>();
-
-        await Promise.all(groups.map(async (group) => {
-          const profilesResponse = await fetch(`/api/groups/${group.id}/profiles`, { cache: "no-store" });
-          if (!profilesResponse.ok) throw new Error(await responseError(profilesResponse));
-          const profiles = await readJson<SharedGroupProfile[]>(profilesResponse, []);
-
-          profiles.forEach((profile) => {
-            const profileUserId = typeof profile.userId === "string" ? profile.userId : null;
-            const isCurrentUser = profileUserId
-              ? profileUserId.toLowerCase() === userId.toLowerCase()
-              : String(profile.trollId) === trollNumber;
-            if (isCurrentUser) return;
-
-            const key = profileUserId?.toLowerCase() ?? String(profile.trollId);
-            const troll = sharedTrolls.get(key) ?? {
-              userId: key,
-              trollId: profile.trollId,
-              name: profile.name,
-              race: profile.race,
-              shortRaceName: profile.shortRaceName,
-              level: profile.level,
-              actionPoints: profile.actionPoints,
-              dla: profile.dla,
-              situation: profile.situation,
-              retrievedAt: profile.retrievedAt,
-              turnDurationMinutes: profile.characteristics.delay.value +
-                profile.characteristics.delay.bonusMalus +
-                profile.characteristics.delay.magicalBonusMalus +
-                profile.characteristics.weight.value +
-                profile.characteristics.weight.bonusMalus +
-                profile.characteristics.weight.magicalBonusMalus,
-              position: profile.position,
-              currentHealth: profile.characteristics.currentHealth.value +
-                profile.characteristics.currentHealth.bonusMalus +
-                profile.characteristics.currentHealth.magicalBonusMalus,
-              maximumHealth: profile.characteristics.maximumHealth.value +
-                profile.characteristics.maximumHealth.bonusMalus +
-                profile.characteristics.maximumHealth.magicalBonusMalus,
-              concentration: profile.characteristics.concentration.value +
-                profile.characteristics.concentration.bonusMalus +
-                profile.characteristics.concentration.magicalBonusMalus,
-              exhaustion: profile.exhaustion,
-              groups: [],
-              groupIds: [],
-              isOwn: false,
-            };
-            troll.groups.push(group.name);
-            troll.groupIds.push(group.id);
-            sharedTrolls.set(key, troll);
-          });
-        }));
+        const sharedTrollsResponse = await fetch("/api/groups/shared-trolls", { cache: "no-store" });
+        if (!sharedTrollsResponse.ok) throw new Error(await responseError(sharedTrollsResponse));
+        const loadedSharedTrolls = await readJson<SharedTroll[]>(sharedTrollsResponse, []);
 
         if (active) {
           setSharingGroups(groups);
@@ -189,8 +109,8 @@ export default function SharedTrollsPanel({
           setSelectedGroupFilter((current) => current === null
             ? favorite ? `${favorite.type}:${favorite.id}` : ""
             : current);
-          setTrolls([...sharedTrolls.values()].sort((first, second) =>
-            first.name.localeCompare(second.name, "fr"),
+          setTrolls(loadedSharedTrolls.sort((first, second) =>
+            Number(second.isOwn) - Number(first.isOwn) || first.name.localeCompare(second.name, "fr"),
           ));
         }
       } catch (loadError) {
@@ -213,8 +133,7 @@ export default function SharedTrollsPanel({
     router.refresh();
   }
 
-  const ownTroll = ownProfile ? buildOwnSharedTroll(ownProfile, userId) : null;
-  const allTrolls = ownTroll ? [ownTroll, ...trolls] : trolls;
+  const allTrolls = trolls;
 
   const availabilityWindowMinutes =
     (Number(availabilityHours) || 0) * 60 + (Number(availabilityMinutes) || 0);

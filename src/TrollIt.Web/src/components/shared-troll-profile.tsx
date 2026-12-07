@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { SharedGroupProfile, TrollGroup } from "@/lib/current-user";
+import type { SharedGroupProfile } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
-import { readJson } from "@/lib/read-json";
 import TrollDetails from "@/components/troll-details";
 import RefreshTrollProfileButton from "@/components/refresh-troll-profile-button";
 import ScriptCallUsagePanel from "@/components/script-call-usage-panel";
@@ -34,21 +33,13 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
           throw new Error("Le numéro de troll demandé est invalide.");
         }
 
-        const groupsResponse = await fetch("/api/groups", { cache: "no-store" });
-        if (!groupsResponse.ok) throw new Error(await responseError(groupsResponse));
-        const groups = await readJson<TrollGroup[]>(groupsResponse, []);
-        const profilesByGroup = await Promise.all(groups.map(async (group) => {
-          const response = await fetch(`/api/groups/${group.id}/profiles`, { cache: "no-store" });
-          if (!response.ok) throw new Error(await responseError(response));
-          return readJson<SharedGroupProfile[]>(response, []);
-        }));
-        const matchingProfile = profilesByGroup.flat().find((candidate) =>
-          candidate.trollId === Number(trollId),
-        );
-
-        if (!matchingProfile) {
+        const response = await fetch(`/api/groups/shared-trolls/${Number(trollId)}`, { cache: "no-store" });
+        if (response.status === 404) {
           throw new Error("Ce troll ne partage plus son profil avec vos groupes.");
         }
+        if (!response.ok) throw new Error(await responseError(response));
+        const matchingProfile = (await response.json()) as SharedGroupProfile;
+
         if (active) setProfile(matchingProfile);
       } catch (loadError) {
         if (active) {
