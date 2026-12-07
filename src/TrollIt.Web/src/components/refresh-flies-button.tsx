@@ -25,7 +25,7 @@ export default function RefreshFliesButton({
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/troll-profile/flies/refresh", {
+      const response = await fetch("/api/trolls/profile/flies/refresh", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(trollId === undefined ? {} : { trollId }),

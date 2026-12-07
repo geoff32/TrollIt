@@ -33,7 +33,7 @@ export default function DiplomacyPanel() {
   const [working, setWorking] = useState(false);
 
   const loadDiplomacy = useCallback(async () => {
-    const response = await fetch("/api/troll-diplomacy", { cache: "no-store" });
+    const response = await fetch("/api/trolls/diplomacy", { cache: "no-store" });
     if (!response.ok) throw new Error(await responseError(response));
     const diplomacy = await readJson<TrollDiplomacy>(response, { guildRelations: [], customRelations: [] } as unknown as TrollDiplomacy);
     setGuildRelations(diplomacy.guildRelations);
@@ -52,7 +52,7 @@ export default function DiplomacyPanel() {
     setWorking(true);
     setError("");
     try {
-      const response = await fetch("/api/troll-diplomacy", {
+      const response = await fetch("/api/trolls/diplomacy", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ relations }),

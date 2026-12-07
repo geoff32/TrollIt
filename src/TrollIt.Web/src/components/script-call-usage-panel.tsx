@@ -40,8 +40,8 @@ export default function ScriptCallUsagePanel({
   useEffect(() => {
     let active = true;
     const url = trollId === undefined
-      ? "/api/script-calls"
-      : `/api/script-calls/${trollId}`;
+      ? "/api/trolls/scripts"
+      : `/api/trolls/scripts/${trollId}`;
     void fetch(url, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await responseError(response));
@@ -72,7 +72,7 @@ export default function ScriptCallUsagePanel({
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/script-calls", {
+      const response = await fetch("/api/trolls/scripts", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(limits),

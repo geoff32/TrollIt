@@ -25,7 +25,7 @@ export default function RefreshBonusMalusesButton({
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/troll-profile/bonus-maluses/refresh", {
+      const response = await fetch("/api/trolls/profile/bonus-maluses/refresh", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(trollId === undefined ? {} : { trollId }),
