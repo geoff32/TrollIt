@@ -7,7 +7,7 @@ namespace TrollIt.WebApi.Groups;
 
 public sealed class CreateGroupRequest
 {
-    [Required, StringLength(64, MinimumLength = 2)]
+    [Required, StringLength(GroupName.MaxLength, MinimumLength = GroupName.MinLength)]
     public required string Name { get; init; }
 }
 
@@ -19,7 +19,7 @@ public sealed class JoinGroupRequest
 
 public sealed class RenameGroupRequest
 {
-    [Required, StringLength(64, MinimumLength = 2)]
+    [Required, StringLength(GroupName.MaxLength, MinimumLength = GroupName.MinLength)]
     public required string Name { get; init; }
 }
 

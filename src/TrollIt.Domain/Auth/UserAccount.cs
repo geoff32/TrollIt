@@ -52,9 +52,10 @@ public sealed record UserAccount
             createdAt);
     }
 
-    public UserAccount ChangePassword(bool currentPasswordMatches, string newPasswordHash)
+    /// <param name="currentPasswordMatches">Verification of the current password, evaluated by the aggregate before any change.</param>
+    public UserAccount ChangePassword(Func<bool> currentPasswordMatches, string newPasswordHash)
     {
-        if (!currentPasswordMatches)
+        if (!currentPasswordMatches())
         {
             throw new InvalidCurrentPasswordException();
         }

@@ -13,7 +13,7 @@ BEGIN
     WHERE GroupId = @GroupId;
 
     SELECT Id, InviteCodeHash, CreatedAt, ExpiresAt
-    FROM dbo.TrollGroupInvitations
+    FROM dbo.TrollGroupInvitations WITH (UPDLOCK, HOLDLOCK)
     WHERE GroupId = @GroupId;
 END;
 GO

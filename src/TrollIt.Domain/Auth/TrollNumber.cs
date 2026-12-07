@@ -20,5 +20,9 @@ public readonly record struct TrollNumber
         return new TrollNumber(normalized);
     }
 
+    /// <summary>Converts a MountyHall troll identifier (int) into the troll number used as the account login.</summary>
+    public static TrollNumber FromMountyHallTrollId(int trollId) =>
+        Parse(trollId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
     public override string ToString() => Value;
 }

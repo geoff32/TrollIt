@@ -30,11 +30,19 @@ public sealed class UserAccountTests
 
     [Fact]
     public void ChangePassword_WithCorrectCurrentPassword_ReplacesHash() =>
-        Assert.Equal("hash-2", Account().ChangePassword(true, "hash-2").PasswordHash);
+        Assert.Equal("hash-2", Account().ChangePassword(() => true, "hash-2").PasswordHash);
 
     [Fact]
     public void ChangePassword_WithWrongCurrentPassword_IsRejected() =>
-        Assert.Throws<InvalidCurrentPasswordException>(() => Account().ChangePassword(false, "hash-2"));
+        Assert.Throws<InvalidCurrentPasswordException>(() => Account().ChangePassword(() => false, "hash-2"));
+
+    [Fact]
+    public void ChangePassword_WithWrongCurrentPassword_KeepsExistingHash()
+    {
+        var account = Account();
+        Assert.Throws<InvalidCurrentPasswordException>(() => account.ChangePassword(() => false, "hash-2"));
+        Assert.NotEqual("hash-2", account.PasswordHash);
+    }
 
     [Fact]
     public void ResetPassword_AdoptsProfileNameOnlyWhenProvided()

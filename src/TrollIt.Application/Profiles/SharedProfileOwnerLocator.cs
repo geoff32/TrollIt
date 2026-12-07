@@ -13,7 +13,7 @@ public sealed class SharedProfileOwnerLocator(IUserRepository users, ISharedProf
         Guid viewerUserId,
         CancellationToken cancellationToken)
     {
-        var owner = await users.FindByTrollNumberAsync(TrollNumber.Parse(trollId.ToString()), cancellationToken);
+        var owner = await users.FindByTrollNumberAsync(TrollNumber.FromMountyHallTrollId(trollId), cancellationToken);
         if (owner is null)
         {
             return null;

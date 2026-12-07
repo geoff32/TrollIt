@@ -77,9 +77,9 @@ Frontend (`src/TrollIt.Web`) is a conformist consumer of the WebApi JSON contrac
 
 ### 3.1 User (Identity & Access) – Aggregate root
 - **Identity:** `Id` (Guid).
-- **Attributes:** `TrollNumber` (unique login), `DisplayName`, `PasswordHash`, `RestrictedPasswordProtected`, `CreatedAt`.
-- **Implementation:** `TrollIt.Domain.Auth.UserAccount`. Hashing and verification stay in the application layer (`IPasswordHasher<UserAccount>`), and the aggregate stores the results.
-- **Behaviour:** `Register`, `AssignPassword`, `ChangePassword` (requires current-password check), `ResetPassword`, `ChangeRestrictedPassword`. Login, logout, and migration remain orchestrated by `AuthController`.
+- **Attributes:** `TrollNumber` (unique login), `DisplayName`, `PasswordHash`, `CreatedAt`. The restricted password is stored separately, protected, by the persistence layer.
+- **Implementation:** `TrollIt.Domain.Auth.UserAccount`. Hashing and verification stay in the application layer (`IAccountPasswordHasher`). The aggregate receives a verification delegate, so it decides when the check runs, and stores the resulting hashes.
+- **Behaviour:** `Register`, `ChangePassword(Func<bool> currentPasswordMatches, string newPasswordHash)`, `ResetPassword`. Login, logout, and migration remain orchestrated by `AuthController`.
 - Owns no other domain collections directly.
 
 ### 3.2 TrollProfile (Troll Profile) – Aggregate root (snapshot)
@@ -160,7 +160,9 @@ Roles (ordered by privilege): **owner** > **administrator** > **member**.
 | Joining by an unknown code is rejected before any write. | Application: `JoinTrollGroupUseCase` (lookup, throws `GroupInvitationNotFoundException`); Domain: `TrollGroup.Join`. |
 | Hunting group selections contain no empty or duplicate IDs. | Domain: `HuntingGroup.Create` / `Update` (`InvalidHuntingGroupSelectionException`). |
 | Joining twice is idempotent (no duplicate membership). | `TrollGroups_Join`. |
-| Group name: 2–64 characters after trimming. | `TrollGroupsController`, `GroupRequests.cs`. |
+| Group name: 2–64 characters after trimming. | Domain: `GroupName.Normalize` (`GroupName.MinLength` / `MaxLength`). WebApi request DataAnnotations use the same constants (`GroupRequests.cs`). |
+| Group state is read and written in one transaction. `TrollGroups_Load` takes `UPDLOCK, HOLDLOCK` on the group, members and invitations before the Domain method runs. | SQL: `040-troll-groups-load.sql`; Infrastructure: `SqlTrollGroupRepository.ExecuteAggregateOperationAsync`. |
+| Deleting a group removes hunting groups linked only to it. The procedure `TrollGroups_Delete` does this explicitly, in one transaction: it removes the troll and hunting group rows first, then the links to the group, then the group. The FK `FK_TrollHuntingGroupGroups_Groups` has no `ON DELETE CASCADE` (migration `018-remove-group-link-cascade.sql`), so no link is removed implicitly. | SQL: `014-troll-groups-delete.sql`, `018-remove-group-link-cascade.sql`; Domain: `TrollGroup.Delete` raises `GroupDeleted`. |
 
 ### 5.2 Hunting group aggregate (TrollHuntingGroup)
 | Invariant | Enforced in |
@@ -180,7 +182,7 @@ Persistence note: `SqlTrollHuntingGroupRepository` runs the Domain checks for cr
 | Invariant | Enforced in |
 |---|---|
 | One account per `TrollNumber` (`UserAlreadyExistsException`). | `IUserRepository`, `AuthController` (register). |
-| Troll number is trimmed and non-empty; a password change requires the current password; restricted password is never empty. | `UserAccount`. |
+| Troll number is trimmed and non-empty (`TrollNumber.Parse`). A MountyHall troll id converts to a troll number only through `TrollNumber.FromMountyHallTrollId`. A password change requires the current password, checked by the aggregate before any change (`UserAccount.ChangePassword`). | `TrollNumber`, `UserAccount`. |
 | A troll's MountyHall credentials must be valid to register or change restricted password. | `AuthController` (`InvalidTrollCredentialsException`). |
 | Restricted password is stored only protected (data protection, purpose `TrollIt.MountyHallRestrictedPassword.v1`). | `AuthController`. |
 
@@ -200,19 +202,20 @@ Persistence note: `SqlTrollHuntingGroupRepository` runs the Domain checks for cr
 
 ---
 
-## 6. Domain Events (implicit)
+## 6. Domain Events
 
-The code does not publish events. The following occurrences are business-significant and are candidates for explicit domain events:
+Aggregates raise events; the repository dispatches them through `IDomainEventDispatcher` after the transaction commits, then clears them.
+
+**Implemented (raised by the Domain):**
+- `TrollGroup`: `GroupCreated`, `GroupRenamed`, `GroupDeleted`, `GroupInvitationIssued`, `GroupInvitationRevoked`, `GroupMemberJoined`, `GroupMemberRemoved`, `GroupMemberRoleChanged`, `GroupOwnershipTransferred`.
+- `HuntingGroup`: `HuntingGroupCreated`, `HuntingGroupUpdated`, `HuntingGroupDeleted`.
+
+**Current consumer:** `LoggingDomainEventDispatcher` only logs them. No subscriber reacts yet.
+
+**Candidates (not raised yet, add only when a consumer exists):**
 
 | Event | Trigger | Consumers (potential) |
 |---|---|---|
-| `GroupCreated` | `TrollGroups_Create` | Membership, notifications. |
-| `MemberJoinedGroup` | `TrollGroups_Join` (new row only) | Notifications, hunting-group visibility. |
-| `MemberRemovedFromGroup` | `TrollGroups_RemoveMember` / `Leave` | Cleanup of hunting groups (today done inline in SQL). |
-| `MemberRoleChanged` | `TrollGroups_SetMemberRole` | Authorisation caches. |
-| `GroupOwnershipTransferred` | `TrollGroups_TransferOwnership` | Notifications. |
-| `GroupInvitationCreated` / `GroupInvitationDeleted` | Invitation procedures | Notifications, audit. |
-| `HuntingGroupChanged` | Create / Update / Delete | Hunting views. |
 | `TrollProfileRefreshed` | `TrollProfiles_Refresh` | Cache invalidation of group views. |
 | `ScriptCallLimitReached` | Quota refused (51001) | Alerting. |
 | `DiplomacyReplaced` | `ReplaceForUserAsync` | Map enrichment. |
@@ -261,5 +264,7 @@ The code does not publish events. The following occurrences are business-signifi
 - Test the domain rules with `tests/TrollIt.Domain.Tests` (xUnit v3, run with `dotnet test`; `global.json` selects the Microsoft.Testing.Platform runner).
 - Keep **TrollProfile** as a read-model snapshot (immutable value objects already in place). Do not make it an aggregate with behaviour unless refresh rules need enforcement.
 - Separate **MountyHall integration** (HTTP scripts, quota) from the domain: `TrollScriptCallCounter` is an infrastructure concern wrapped around external calls.
-- Introduce domain events (§6) only where a real consumer exists.
+- Introduce further domain events (§6) only where a real consumer exists.
+- Time: use cases obtain the current instant from the injected `TimeProvider`, never `DateTime.UtcNow`, so tests can control it.
+- MountyHall troll ids (int) and TrollIt troll numbers (string login) are the same MountyHall identifier. Convert them only with `TrollNumber.FromMountyHallTrollId`.
 - Do not model the **Monster Reference** as an aggregate; keep it a read-only reference service.

@@ -16,7 +16,8 @@ public sealed class RefreshTrollProfileUseCase(
     ITrollProfileStore profileStore,
     ITrollProfileDetailsStore detailsStore,
     IRestrictedPasswordProtector restrictedPasswordProtector,
-    IRestrictedPasswordStore restrictedPasswordStore)
+    IRestrictedPasswordStore restrictedPasswordStore,
+    TimeProvider timeProvider)
 {
     public async Task<TrollProfile?> RefreshProfileAsync(
         Guid viewerUserId,
@@ -60,7 +61,7 @@ public sealed class RefreshTrollProfileUseCase(
         var owner = await ownerResolver.ResolveAsync(viewerUserId, viewerTrollNumber, trollId, cancellationToken);
         var flies = await trollProfiles.GetFliesAsync(owner.TrollNumber.Value, await UnprotectAsync(owner, cancellationToken), cancellationToken);
 
-        var retrievedAt = DateTime.UtcNow;
+        var retrievedAt = timeProvider.GetUtcNow().UtcDateTime;
         await EnsureProfileExistsAsync(owner.Id, cancellationToken);
         await detailsStore.SaveFliesAsync(owner.Id, flies, retrievedAt, cancellationToken);
         return new RefreshedFlies(flies, retrievedAt);
@@ -75,7 +76,7 @@ public sealed class RefreshTrollProfileUseCase(
         var owner = await ownerResolver.ResolveAsync(viewerUserId, viewerTrollNumber, trollId, cancellationToken);
         var equipment = await trollProfiles.GetEquipmentAsync(owner.TrollNumber.Value, await UnprotectAsync(owner, cancellationToken), cancellationToken);
 
-        var retrievedAt = DateTime.UtcNow;
+        var retrievedAt = timeProvider.GetUtcNow().UtcDateTime;
         await EnsureProfileExistsAsync(owner.Id, cancellationToken);
         await detailsStore.SaveEquipmentAsync(owner.Id, equipment, retrievedAt, cancellationToken);
         return new RefreshedEquipment(equipment, retrievedAt);

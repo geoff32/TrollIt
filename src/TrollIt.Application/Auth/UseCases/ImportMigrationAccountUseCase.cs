@@ -19,7 +19,8 @@ public sealed class ImportMigrationAccountUseCase(
     ITrollProfileGateway trollProfiles,
     ITrollProfileStore trollProfileStore,
     IAccountPasswordHasher passwordHasher,
-    IRestrictedPasswordProtector restrictedPasswordProtector)
+    IRestrictedPasswordProtector restrictedPasswordProtector,
+    TimeProvider timeProvider)
 {
     public async Task<ImportMigrationAccountResult> ExecuteAsync(
         ImportMigrationAccountCommand command,
@@ -58,7 +59,7 @@ public sealed class ImportMigrationAccountUseCase(
             trollNumber,
             profile?.Name,
             passwordHasher.HashPassword(command.Password),
-            DateTime.UtcNow);
+            timeProvider.GetUtcNow().UtcDateTime);
         var imported = await users.ImportAsync(user, restrictedPasswordProtector.Protect(restrictedPassword), cancellationToken);
 
         if (imported.Created && profile is not null)

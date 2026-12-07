@@ -23,7 +23,7 @@ public sealed class ChangePasswordUseCase(IUserRepository users, IAccountPasswor
 
         var user = await CurrentAccount.RequireAsync(users, userId, trollNumber, cancellationToken);
         var changedUser = user.ChangePassword(
-            passwordHasher.PasswordMatches(user, command.CurrentPassword),
+            () => passwordHasher.PasswordMatches(user, command.CurrentPassword),
             passwordHasher.HashPassword(command.NewPassword));
 
         if (!await users.UpdateAsync(changedUser, false, null, cancellationToken))

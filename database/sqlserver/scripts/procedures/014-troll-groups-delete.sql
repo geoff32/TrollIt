@@ -41,6 +41,7 @@ BEGIN
             AND otherLinks.GroupId <> @GroupId
       );
 
+    DELETE FROM dbo.TrollHuntingGroupGroups WHERE GroupId = @GroupId;
     DELETE FROM dbo.TrollGroups WHERE Id = @GroupId;
     COMMIT TRANSACTION;
 END;
