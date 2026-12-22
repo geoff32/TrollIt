@@ -4,7 +4,7 @@ BEGIN
     (
         Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_TrollGroups PRIMARY KEY,
         Name NVARCHAR(64) NOT NULL,
-        InviteCodeHash CHAR(64) NOT NULL,
+        InviteCodeHash VARCHAR(64) NOT NULL,
         CreatedByUserId UNIQUEIDENTIFIER NOT NULL,
         CreatedAt DATETIME2 NOT NULL,
         CONSTRAINT UQ_TrollGroups_InviteCodeHash UNIQUE (InviteCodeHash),

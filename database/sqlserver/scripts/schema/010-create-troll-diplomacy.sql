@@ -3,7 +3,7 @@ BEGIN
     CREATE TABLE dbo.TrollDiplomacy
     (
         UserId UNIQUEIDENTIFIER NOT NULL,
-        TargetType CHAR(1) NOT NULL,
+        TargetType VARCHAR(1) NOT NULL,
         TargetId INT NOT NULL,
         Relation VARCHAR(5) NOT NULL,
         CONSTRAINT PK_TrollDiplomacy PRIMARY KEY (UserId, TargetType, TargetId),

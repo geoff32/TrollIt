@@ -101,7 +101,17 @@ class ApiClient:
             ) from None
 
 
+def resolve_export_path(path: Path) -> Path:
+    if ".." in path.parts:
+        raise MigrationError("The export file path must not contain '..' segments.")
+    resolved = path.expanduser().resolve()
+    if resolved.suffix != ".json" or not resolved.is_file():
+        raise MigrationError("The export file must be an existing .json file.")
+    return resolved
+
+
 def load_export(path: Path) -> tuple[list[dict[str, str]], list[dict[str, Any]]]:
+    path = resolve_export_path(path)
     try:
         with path.open(encoding="utf-8") as export_file:
             data = json.load(export_file)
@@ -228,7 +238,7 @@ def import_export(
         temporary_password = secrets.token_urlsafe(32)
         result = client.request(
             "POST",
-            "api/auth/migration",
+            "api/migration",
             {
                 "trollNumber": troll_number,
                 "restrictedPassword": user["restrictedPassword"],

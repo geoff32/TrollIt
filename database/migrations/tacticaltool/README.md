@@ -100,7 +100,7 @@ python3 database/migrations/tacticaltool/import.py \
   --api-url https://trollit.example/
 ```
 
-The importer creates accounts through the secret-protected `POST /api/auth/migration`.
+The importer creates accounts through the secret-protected `POST /api/migration`.
 TrollIt fetches each current MountyHall profile and stores the restricted password
 using its own data-protection keys. It does not call `SP_Mouche.php` while
 creating migrated accounts; flies remain unfetched until a subsequent refresh.

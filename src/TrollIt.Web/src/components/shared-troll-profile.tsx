@@ -16,7 +16,60 @@ async function responseError(response: Response) {
   return result?.message ?? "Une erreur est survenue. Veuillez réessayer.";
 }
 
-export default function SharedTrollProfile({ trollId }: { trollId: string }) {
+function getHealthTone(healthPercentage: number) {
+  if (healthPercentage >= 100) return "full";
+  if (healthPercentage >= 75) return "high";
+  if (healthPercentage >= 50) return "medium";
+  return "low";
+}
+
+async function fetchSharedProfile(trollId: string) {
+  if (!/^\d+$/.test(trollId) || !Number.isSafeInteger(Number(trollId))) {
+    throw new Error("Le numéro de troll demandé est invalide.");
+  }
+
+  const response = await fetch(`/api/groups/shared-trolls/${Number(trollId)}`, { cache: "no-store" });
+  if (response.status === 404) {
+    throw new Error("Ce troll ne partage plus son profil avec vos groupes.");
+  }
+  if (!response.ok) throw new Error(await responseError(response));
+  return (await response.json()) as SharedGroupProfile;
+}
+
+function withProfileUpdate(patch: Partial<SharedGroupProfile>) {
+  return (current: SharedGroupProfile | null) => current ? { ...current, ...patch } : current;
+}
+
+function getSharedProfileStats(profile: SharedGroupProfile) {
+  const currentHealth = profile.characteristics.currentHealth;
+  const maximumHealth = profile.characteristics.maximumHealth;
+  const currentHealthTotal = currentHealth.value + currentHealth.bonusMalus + currentHealth.magicalBonusMalus;
+  const maximumHealthTotal = maximumHealth.value + maximumHealth.bonusMalus + maximumHealth.magicalBonusMalus;
+  const healthPercentage = maximumHealthTotal > 0
+    ? Math.max(0, Math.min(100, (currentHealthTotal / maximumHealthTotal) * 100))
+    : 0;
+  const turnDurationMinutes = getTurnDurationMinutes(profile.characteristics);
+  const estimatedNextDla = profile.dla + turnDurationMinutes * 60;
+  const hasEstimatedNextDla = Number.isFinite(profile.dla) && profile.dla > 0 &&
+    Number.isFinite(turnDurationMinutes) && Number.isFinite(estimatedNextDla);
+
+  return {
+    currentHealthTotal,
+    maximumHealthTotal,
+    healthPercentage,
+    healthTone: getHealthTone(healthPercentage),
+    actionAvailable: profile.actionPoints > 0 ||
+      (Number.isFinite(profile.dla) && profile.dla > 0 && profile.dla * 1000 <= Date.now()),
+    dlaLabel: Number.isFinite(profile.dla) && profile.dla > 0 ? formatDla(profile.dla) : "Indisponible",
+    nextDlaLabel: hasEstimatedNextDla ? formatDla(estimatedNextDla) : "Indisponible",
+    concentration: Math.max(0, Math.min(100,
+      profile.characteristics.concentration.value +
+      profile.characteristics.concentration.bonusMalus +
+      profile.characteristics.concentration.magicalBonusMalus)),
+  };
+}
+
+export default function SharedTrollProfile({ trollId }: Readonly<{ trollId: string }>) {
   const [profile, setProfile] = useState<SharedGroupProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -29,16 +82,7 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
       setLoading(true);
       setError("");
       try {
-        if (!/^\d+$/.test(trollId) || !Number.isSafeInteger(Number(trollId))) {
-          throw new Error("Le numéro de troll demandé est invalide.");
-        }
-
-        const response = await fetch(`/api/groups/shared-trolls/${Number(trollId)}`, { cache: "no-store" });
-        if (response.status === 404) {
-          throw new Error("Ce troll ne partage plus son profil avec vos groupes.");
-        }
-        if (!response.ok) throw new Error(await responseError(response));
-        const matchingProfile = (await response.json()) as SharedGroupProfile;
+        const matchingProfile = await fetchSharedProfile(trollId);
 
         if (active) setProfile(matchingProfile);
       } catch (loadError) {
@@ -68,30 +112,16 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
     );
   }
 
-  const currentHealth = profile.characteristics.currentHealth;
-  const maximumHealth = profile.characteristics.maximumHealth;
-  const currentHealthTotal = currentHealth.value + currentHealth.bonusMalus + currentHealth.magicalBonusMalus;
-  const maximumHealthTotal = maximumHealth.value + maximumHealth.bonusMalus + maximumHealth.magicalBonusMalus;
-  const healthPercentage = maximumHealthTotal > 0
-    ? Math.max(0, Math.min(100, (currentHealthTotal / maximumHealthTotal) * 100))
-    : 0;
-  const healthTone = healthPercentage >= 100
-    ? "full"
-    : healthPercentage >= 75
-      ? "high"
-      : healthPercentage >= 50
-        ? "medium"
-        : "low";
-  const actionAvailable = profile.actionPoints > 0 ||
-    (Number.isFinite(profile.dla) && profile.dla > 0 && profile.dla * 1000 <= Date.now());
-  const turnDurationMinutes = getTurnDurationMinutes(profile.characteristics);
-  const estimatedNextDla = profile.dla + turnDurationMinutes * 60;
-  const hasEstimatedNextDla = Number.isFinite(profile.dla) && profile.dla > 0 &&
-    Number.isFinite(turnDurationMinutes) && Number.isFinite(estimatedNextDla);
-  const concentration = Math.max(0, Math.min(100,
-    profile.characteristics.concentration.value +
-    profile.characteristics.concentration.bonusMalus +
-    profile.characteristics.concentration.magicalBonusMalus));
+  const {
+    currentHealthTotal,
+    maximumHealthTotal,
+    healthPercentage,
+    healthTone,
+    actionAvailable,
+    dlaLabel,
+    nextDlaLabel,
+    concentration,
+  } = getSharedProfileStats(profile);
 
   return (
     <section className="troll-profile-card" aria-labelledby="shared-troll-profile-heading">
@@ -113,7 +143,11 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
         <summary className="profile-section-summary">
           <span className="eyebrow">PROFIL · SITUATION</span>
           <span className="muted profile-section-description">Santé, fatigue, concentration, points d’action et fin de DLA.</span>
-          <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+          <div
+            className="profile-section-meta"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
             <div className="profile-situation-actions">
               <TrollSituationConditions situation={profile.situation} />
               <RefreshTrollProfileButton
@@ -150,14 +184,10 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
               <strong>{profile.actionPoints} <small>PA</small></strong>
               <strong className="vital-stat-dla">
                 <small>Fin de DLA </small>
-                {Number.isFinite(profile.dla) && profile.dla > 0
-                  ? formatDla(profile.dla)
-                  : "Indisponible"}
+                {dlaLabel}
                 <br />
                 <small>
-                  Prochaine DLA estimée : {hasEstimatedNextDla
-                    ? formatDla(estimatedNextDla)
-                    : "Indisponible"}
+                  Prochaine DLA estimée : {nextDlaLabel}
                 </small>
               </strong>
             </div>
@@ -205,21 +235,15 @@ export default function SharedTrollProfile({ trollId }: { trollId: string }) {
         flies={profile.flies}
         fliesRetrievedAt={profile.fliesRetrievedAt}
         fliesTrollId={profile.trollId}
-        onFliesRefreshed={(flies, fliesRetrievedAt) => setProfile((current) =>
-          current ? { ...current, flies, fliesRetrievedAt } : current,
-        )}
+        onFliesRefreshed={(flies, fliesRetrievedAt) => setProfile(withProfileUpdate({ flies, fliesRetrievedAt }))}
         bonusMaluses={profile.bonusMaluses}
         bonusMalusTrollId={profile.trollId}
-        onBonusMalusesRefreshed={(bonusMaluses) => setProfile((current) =>
-          current ? { ...current, bonusMaluses } : current,
-        )}
+        onBonusMalusesRefreshed={(bonusMaluses) => setProfile(withProfileUpdate({ bonusMaluses }))}
         equipment={profile.equipment}
         equipmentRetrievedAt={profile.equipmentRetrievedAt}
         profileRetrievedAt={profile.retrievedAt}
         equipmentTrollId={profile.trollId}
-        onEquipmentRefreshed={(equipment, equipmentRetrievedAt) => setProfile((current) =>
-          current ? { ...current, equipment, equipmentRetrievedAt } : current,
-        )}
+        onEquipmentRefreshed={(equipment, equipmentRetrievedAt) => setProfile(withProfileUpdate({ equipment, equipmentRetrievedAt }))}
         includeCharacteristics={false}
         includeTalents={false}
         emptyTalentMessage="Aucun talent partagé."

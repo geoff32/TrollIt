@@ -16,6 +16,7 @@ internal sealed class MountyhallProfileService(
     private const string BonusMalusScriptName = "SP_Bonusmalus.php";
     private const string FlyScriptName = "SP_Mouche.php";
     private const string EquipmentScriptName = "SP_Equipement.php";
+    private const string ErrorResponsePrefix = "Erreur";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -42,7 +43,7 @@ internal sealed class MountyhallProfileService(
 
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (content.TrimStart().StartsWith("Erreur", StringComparison.OrdinalIgnoreCase))
+        if (content.TrimStart().StartsWith(ErrorResponsePrefix, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidTrollCredentialsException();
         }
@@ -81,7 +82,7 @@ internal sealed class MountyhallProfileService(
 
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (content.TrimStart().StartsWith("Erreur", StringComparison.OrdinalIgnoreCase))
+        if (content.TrimStart().StartsWith(ErrorResponsePrefix, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidTrollCredentialsException();
         }
@@ -113,7 +114,7 @@ internal sealed class MountyhallProfileService(
 
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (content.TrimStart().StartsWith("Erreur", StringComparison.OrdinalIgnoreCase))
+        if (content.TrimStart().StartsWith(ErrorResponsePrefix, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidTrollCredentialsException();
         }
@@ -145,7 +146,7 @@ internal sealed class MountyhallProfileService(
 
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (content.TrimStart().StartsWith("Erreur", StringComparison.OrdinalIgnoreCase))
+        if (content.TrimStart().StartsWith(ErrorResponsePrefix, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidTrollCredentialsException();
         }

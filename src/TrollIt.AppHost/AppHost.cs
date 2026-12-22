@@ -44,7 +44,7 @@ builder.AddNextJsApp("trollit-web", "../TrollIt.Web")
     .WaitFor(webApi)
     .WithOtlpExporter();
 
-builder.Build().Run();
+await builder.Build().RunAsync();
 
 static string CreateDatabaseScript(string databaseName)
 {

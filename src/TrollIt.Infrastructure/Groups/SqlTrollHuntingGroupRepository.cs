@@ -77,14 +77,6 @@ public sealed class SqlTrollHuntingGroupRepository(
         return await LoadAsync(connection, transaction, huntingGroupId, cancellationToken);
     }
 
-    private static async Task<HuntingGroup> RequireAsync(
-        SqlConnection connection,
-        DbTransaction transaction,
-        Guid huntingGroupId,
-        CancellationToken cancellationToken) =>
-        await LoadAsync(connection, transaction, huntingGroupId, cancellationToken)
-        ?? throw new GroupNotFoundException();
-
     private static async Task<HuntingGroup?> LoadAsync(
         SqlConnection connection,
         DbTransaction transaction,
@@ -116,62 +108,6 @@ public sealed class SqlTrollHuntingGroupRepository(
             trollUserIds);
     }
 
-    private static async Task<GroupMembershipSnapshot> LoadMembershipsAsync(
-        SqlConnection connection,
-        DbTransaction transaction,
-        Guid userId,
-        IReadOnlyCollection<Guid> trollUserIds,
-        CancellationToken cancellationToken)
-    {
-        var rows = await connection.QueryAsync<MembershipRow>(new CommandDefinition(
-            "dbo.TrollGroupMembers_GetForUserAndTrolls",
-            new { UserId = userId, TrollUserIdsJson = JsonSerializer.Serialize(trollUserIds) },
-            transaction,
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: cancellationToken));
-
-        return new GroupMembershipSnapshot(rows.Select(row => new GroupMembership(
-            row.GroupId,
-            row.UserId,
-            TrollGroupRoleStorageCodes.Parse(row.Role))));
-    }
-
-    private static async Task InsertLinkAsync(
-        SqlConnection connection,
-        DbTransaction transaction,
-        HuntingGroup group,
-        CancellationToken cancellationToken)
-    {
-        if (group.SharingGroupId is not { } sharingGroupId)
-        {
-            return;
-        }
-
-        await connection.ExecuteAsync(new CommandDefinition(
-            "dbo.TrollHuntingGroups_AddLink",
-            new { HuntingGroupId = group.Id, GroupId = sharingGroupId },
-            transaction,
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: cancellationToken));
-    }
-
-    private static async Task InsertTrollsAsync(
-        SqlConnection connection,
-        DbTransaction transaction,
-        HuntingGroup group,
-        CancellationToken cancellationToken)
-    {
-        foreach (var trollUserId in group.TrollUserIds)
-        {
-            await connection.ExecuteAsync(new CommandDefinition(
-                "dbo.TrollHuntingGroups_AddTroll",
-                new { HuntingGroupId = group.Id, UserId = trollUserId },
-                transaction,
-                commandType: CommandType.StoredProcedure,
-                cancellationToken: cancellationToken));
-        }
-    }
-
     private async Task DispatchAndClearAsync(HuntingGroup group, CancellationToken cancellationToken)
     {
         await eventDispatcher.DispatchAsync(group.DomainEvents, cancellationToken);
@@ -182,14 +118,27 @@ public sealed class SqlTrollHuntingGroupRepository(
     {
         public List<HuntingGroup> Touched { get; } = [];
 
-        public Task<HuntingGroup> RequireAsync(Guid huntingGroupId, CancellationToken cancellationToken) =>
-            SqlTrollHuntingGroupRepository.RequireAsync(connection, transaction, huntingGroupId, cancellationToken);
+        public async Task<HuntingGroup> RequireAsync(Guid huntingGroupId, CancellationToken cancellationToken) =>
+            await LoadAsync(connection, transaction, huntingGroupId, cancellationToken)
+            ?? throw new GroupNotFoundException();
 
-        public Task<GroupMembershipSnapshot> LoadMembershipsAsync(
+        public async Task<GroupMembershipSnapshot> LoadMembershipsAsync(
             Guid userId,
             IReadOnlyCollection<Guid> trollUserIds,
-            CancellationToken cancellationToken) =>
-            SqlTrollHuntingGroupRepository.LoadMembershipsAsync(connection, transaction, userId, trollUserIds, cancellationToken);
+            CancellationToken cancellationToken)
+        {
+            var rows = await connection.QueryAsync<MembershipRow>(new CommandDefinition(
+                "dbo.TrollGroupMembers_GetForUserAndTrolls",
+                new { UserId = userId, TrollUserIdsJson = JsonSerializer.Serialize(trollUserIds) },
+                transaction,
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken));
+
+            return new GroupMembershipSnapshot(rows.Select(row => new GroupMembership(
+                row.GroupId,
+                row.UserId,
+                TrollGroupRoleStorageCodes.Parse(row.Role))));
+        }
 
         public async Task AddAsync(HuntingGroup group, CancellationToken cancellationToken)
         {
@@ -206,8 +155,8 @@ public sealed class SqlTrollHuntingGroupRepository(
                 transaction,
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
-            await InsertLinkAsync(connection, transaction, group, cancellationToken);
-            await InsertTrollsAsync(connection, transaction, group, cancellationToken);
+            await InsertHuntingGroupLinkAsync(connection, transaction, group, cancellationToken);
+            await InsertHuntingGroupTrollsAsync(connection, transaction, group, cancellationToken);
             Touched.Add(group);
         }
 
@@ -219,8 +168,8 @@ public sealed class SqlTrollHuntingGroupRepository(
                 transaction,
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
-            await InsertLinkAsync(connection, transaction, group, cancellationToken);
-            await InsertTrollsAsync(connection, transaction, group, cancellationToken);
+            await InsertHuntingGroupLinkAsync(connection, transaction, group, cancellationToken);
+            await InsertHuntingGroupTrollsAsync(connection, transaction, group, cancellationToken);
             Touched.Add(group);
         }
 
@@ -233,6 +182,42 @@ public sealed class SqlTrollHuntingGroupRepository(
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
             Touched.Add(group);
+        }
+
+        private static async Task InsertHuntingGroupLinkAsync(
+            SqlConnection connection,
+            DbTransaction transaction,
+            HuntingGroup group,
+            CancellationToken cancellationToken)
+        {
+            if (group.SharingGroupId is not { } sharingGroupId)
+            {
+                return;
+            }
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                "dbo.TrollHuntingGroups_AddLink",
+                new { HuntingGroupId = group.Id, GroupId = sharingGroupId },
+                transaction,
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken));
+        }
+
+        private static async Task InsertHuntingGroupTrollsAsync(
+            SqlConnection connection,
+            DbTransaction transaction,
+            HuntingGroup group,
+            CancellationToken cancellationToken)
+        {
+            foreach (var trollUserId in group.TrollUserIds)
+            {
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "dbo.TrollHuntingGroups_AddTroll",
+                    new { HuntingGroupId = group.Id, UserId = trollUserId },
+                    transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+            }
         }
     }
 

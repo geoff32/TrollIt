@@ -40,7 +40,7 @@ const paths: Record<Category, React.ReactNode> = {
   ),
 };
 
-export function CategoryIcon({ category }: { category: Category }) {
+export function CategoryIcon({ category }: Readonly<{ category: Category }>) {
   return (
     <svg
       className={`troll-category-icon troll-category-icon--${category}`}

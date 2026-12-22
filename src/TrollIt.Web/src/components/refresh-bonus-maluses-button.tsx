@@ -12,10 +12,10 @@ async function responseError(response: Response) {
 export default function RefreshBonusMalusesButton({
   trollId,
   onRefreshed,
-}: {
+}: Readonly<{
   trollId?: number;
   onRefreshed?: (bonusMaluses: TrollBonusMalus[]) => void | Promise<void>;
-}) {
+}>) {
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -48,7 +48,7 @@ export default function RefreshBonusMalusesButton({
       <button type="button" className="profile-refresh-button" onClick={refreshBonusMaluses} disabled={working}>
         {working ? "↻ Actualisation…" : "↻ Actualiser les bonus/malus"}
       </button>
-      {message && <span className="profile-refresh-message" role="status">{message}</span>}
+      {message && <output className="profile-refresh-message">{message}</output>}
       {error && <span className="profile-refresh-error" role="alert">{error}</span>}
     </div>
   );

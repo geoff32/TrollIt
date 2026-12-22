@@ -6,7 +6,20 @@ function formatInteger(value: number) {
   return Math.round(value).toString();
 }
 
-export default function TrollSituationConditions({ situation }: { situation?: Situation }) {
+function getCamouflageLabel(camouflaged: boolean, invisible: boolean) {
+  if (camouflaged && invisible) return "camouflé et invisible";
+  return camouflaged ? "camouflé" : "invisible";
+}
+
+function getStatusIconClassName(icon: string) {
+  if (icon === "glue") return "situation-glue-icon";
+  if (icon === "grounded") return "situation-grounded-icon";
+  if (icon === "running") return "situation-running-icon";
+  if (icon === "levitating") return "situation-levitating-icon";
+  return undefined;
+}
+
+export default function TrollSituationConditions({ situation }: Readonly<{ situation?: Situation }>) {
   if (!situation) {
     return null;
   }
@@ -44,16 +57,8 @@ export default function TrollSituationConditions({ situation }: { situation?: Si
       {(situation.camouflaged || situation.invisible) && (
         <span
           className="situation-status-icon situation-status-badge"
-          data-tooltip={situation.camouflaged && situation.invisible
-            ? "camouflé et invisible"
-            : situation.camouflaged
-              ? "camouflé"
-              : "invisible"}
-          aria-label={situation.camouflaged && situation.invisible
-            ? "camouflé et invisible"
-            : situation.camouflaged
-              ? "camouflé"
-              : "invisible"}
+          data-tooltip={getCamouflageLabel(situation.camouflaged, situation.invisible)}
+          aria-label={getCamouflageLabel(situation.camouflaged, situation.invisible)}
           tabIndex={0}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -88,7 +93,7 @@ export default function TrollSituationConditions({ situation }: { situation?: Si
           <svg
             aria-hidden="true"
             viewBox={icon === "grounded" || icon === "levitating" ? "0 0 447 447" : "0 0 24 24"}
-            className={icon === "glue" ? "situation-glue-icon" : icon === "grounded" ? "situation-grounded-icon" : icon === "running" ? "situation-running-icon" : icon === "levitating" ? "situation-levitating-icon" : undefined}
+            className={getStatusIconClassName(icon)}
           >
                 {icon === "intangible" && (
                   <path d="M5 20V9a7 7 0 0 1 14 0v11l-3.5-2-3.5 2-3.5-2L5 20Z" />

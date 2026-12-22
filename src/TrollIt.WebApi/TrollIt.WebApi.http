@@ -15,7 +15,7 @@ Accept: application/json
 
 ### Auth - migration (compte importé depuis TacticalTool)
 
-POST {{TrollIt.WebApi_HostAddress}}/api/auth/migration
+POST {{TrollIt.WebApi_HostAddress}}/api/migration
 Content-Type: application/json
 
 {
@@ -25,9 +25,9 @@ Content-Type: application/json
   "passwordConfirmation": "{{password}}"
 }
 
-### Auth - register
+### Users - register
 
-POST {{TrollIt.WebApi_HostAddress}}/api/auth/register
+POST {{TrollIt.WebApi_HostAddress}}/api/users/register
 Content-Type: application/json
 
 {
@@ -61,7 +61,7 @@ Content-Type: application/json
 
 ### Auth - change password (authentifié)
 
-POST {{TrollIt.WebApi_HostAddress}}/api/auth/password
+POST {{TrollIt.WebApi_HostAddress}}/api/users/password
 Content-Type: application/json
 
 {
@@ -72,7 +72,7 @@ Content-Type: application/json
 
 ### Auth - update restricted password (authentifié)
 
-POST {{TrollIt.WebApi_HostAddress}}/api/auth/restricted-password
+POST {{TrollIt.WebApi_HostAddress}}/api/users/restricted-password
 Content-Type: application/json
 
 {
@@ -81,7 +81,7 @@ Content-Type: application/json
 
 ### Auth - me (authentifié)
 
-GET {{TrollIt.WebApi_HostAddress}}/api/auth/me
+GET {{TrollIt.WebApi_HostAddress}}/api/users/me
 Accept: application/json
 
 ### Auth - logout (authentifié)

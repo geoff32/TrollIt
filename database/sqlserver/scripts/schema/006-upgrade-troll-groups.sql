@@ -98,7 +98,7 @@ BEGIN
     (
         Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_TrollGroupInvitations PRIMARY KEY,
         GroupId UNIQUEIDENTIFIER NOT NULL,
-        InviteCodeHash CHAR(64) NOT NULL,
+        InviteCodeHash VARCHAR(64) NOT NULL,
         InviteCodeProtected NVARCHAR(512) NULL,
         CreatedAt DATETIME2 NOT NULL,
         ExpiresAt DATETIME2 NOT NULL,

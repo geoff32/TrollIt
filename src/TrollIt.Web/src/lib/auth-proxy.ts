@@ -5,23 +5,17 @@ import {
 
 const apiBaseUrl = process.env.TROLLIT_API_URL ?? "http://localhost:5093";
 
-type AuthAction =
-  | "register"
-  | "migration"
-  | "login"
-  | "reset-password"
-  | "password"
-  | "restricted-password"
-  | "me"
-  | "logout";
+type AuthAction = "login" | "reset-password" | "logout";
 
 export function proxyAuth(request: Request, action: AuthAction) {
+  return forwardToApi(request, `/api/auth/${action}`, action);
+}
+
+export function proxyMigration(request: Request) {
   const extraHeaders = new Headers();
-  if (action === "migration") {
-    const migrationKey = request.headers.get("x-trollit-migration-key");
-    if (migrationKey) extraHeaders.set("x-trollit-migration-key", migrationKey);
-  }
-  return forwardToApi(request, `/api/auth/${action}`, action, extraHeaders);
+  const migrationKey = request.headers.get("x-trollit-migration-key");
+  if (migrationKey) extraHeaders.set("x-trollit-migration-key", migrationKey);
+  return forwardToApi(request, "/api/migration", "migration", extraHeaders);
 }
 
 export function proxyApi(request: Request, upstreamPath: string) {

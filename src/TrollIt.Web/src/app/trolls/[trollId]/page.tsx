@@ -5,9 +5,9 @@ import { getCurrentUser } from "@/lib/current-user";
 
 export default async function SharedTrollPage({
   params,
-}: {
+}: Readonly<{
   params: Promise<{ trollId: string }>;
-}) {
+}>) {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   const { trollId } = await params;

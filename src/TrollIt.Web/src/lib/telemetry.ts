@@ -13,6 +13,16 @@ const proxyDuration = meter.createHistogram("trollit.auth.proxy.duration", {
   unit: "ms",
 });
 
+function getAuthProxySeverity(statusCode: number) {
+  if (statusCode >= 500) {
+    return { severityNumber: SeverityNumber.ERROR, severityText: "ERROR" };
+  }
+  if (statusCode >= 400) {
+    return { severityNumber: SeverityNumber.WARN, severityText: "WARN" };
+  }
+  return { severityNumber: SeverityNumber.INFO, severityText: "INFO" };
+}
+
 export function recordAuthProxyRequest(
   action: string,
   statusCode: number,
@@ -22,14 +32,7 @@ export function recordAuthProxyRequest(
     "trollit.auth.action": action,
     "http.response.status_code": statusCode,
   };
-  const severityNumber =
-    statusCode >= 500
-      ? SeverityNumber.ERROR
-      : statusCode >= 400
-        ? SeverityNumber.WARN
-        : SeverityNumber.INFO;
-  const severityText =
-    statusCode >= 500 ? "ERROR" : statusCode >= 400 ? "WARN" : "INFO";
+  const { severityNumber, severityText } = getAuthProxySeverity(statusCode);
 
   proxyRequests.add(1, attributes);
   proxyDuration.record(durationMs, attributes);

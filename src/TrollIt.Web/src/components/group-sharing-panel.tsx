@@ -21,10 +21,44 @@ async function responseError(response: Response) {
 }
 
 function roleLabel(role: TrollGroup["role"]) {
-  return role === "owner" ? "Propriétaire" : role === "administrator" ? "Administrateur" : "Membre";
+  if (role === "owner") return "Propriétaire";
+  if (role === "administrator") return "Administrateur";
+  return "Membre";
 }
 
-export default function GroupSharingPanel({ userId }: { userId: string }) {
+function getUniqueProfiles(
+  type: TrollHuntingGroup["type"],
+  selectedGroupId: string,
+  profiles: ProfilesByGroup,
+  userId: string,
+) {
+  const availableProfiles = type === "shared"
+    ? profiles[selectedGroupId] ?? []
+    : Object.values(profiles).flat();
+  const filteredAvailableProfiles = availableProfiles
+    .filter((profile) => type === "shared" || profile.userId.toLowerCase() !== userId.toLowerCase());
+  return [...new Map(
+    filteredAvailableProfiles.map((profile) => [profile.userId, profile]),
+  ).values()];
+}
+
+async function request(
+  path: string,
+  method: string,
+  body?: object,
+): Promise<Response> {
+  const response = await fetch(path, {
+    method,
+    ...(body ? {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    } : {}),
+  });
+  if (!response.ok) throw new Error(await responseError(response));
+  return response;
+}
+
+export default function GroupSharingPanel({ userId }: Readonly<{ userId: string }>) {
   const [groups, setGroups] = useState<TrollGroup[]>([]);
   const [huntingGroups, setHuntingGroups] = useState<TrollHuntingGroup[]>([]);
   const [favorite, setFavorite] = useState<TrollGroupFavorite | null>(null);
@@ -106,22 +140,6 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
     } finally {
       setWorking(false);
     }
-  }
-
-  async function request(
-    path: string,
-    method: string,
-    body?: object,
-  ): Promise<Response> {
-    const response = await fetch(path, {
-      method,
-      ...(body ? {
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      } : {}),
-    });
-    if (!response.ok) throw new Error(await responseError(response));
-    return response;
   }
 
   async function createGroup(event: FormEvent<HTMLFormElement>) {
@@ -407,7 +425,7 @@ export default function GroupSharingPanel({ userId }: { userId: string }) {
                     </div>
                   ))}
                 </div>
-                {isOwner && groupMembers.filter((member) => member.role !== "owner").length > 0 && (
+                {isOwner && groupMembers.some((member) => member.role !== "owner") && (
                   <form className="transfer-ownership-form" onSubmit={(event) => void transferOwnership(event, group.id)}>
                     <label htmlFor={`new-owner-${group.id}`}>Transférer la propriété</label>
                     <div className="group-form-row">
@@ -526,7 +544,7 @@ function HuntingGroupCard({
   onFavorite,
   onSave,
   onDelete,
-}: {
+}: Readonly<{
   huntingGroup: TrollHuntingGroup;
   userId: string;
   groups: TrollGroup[];
@@ -536,28 +554,19 @@ function HuntingGroupCard({
   onFavorite: () => void;
   onSave: (name: string, groupIds: string[], trollUserIds: string[]) => void;
   onDelete: () => void;
-}) {
+}>) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(huntingGroup.name);
-  const [groupIds, setGroupIds] = useState(huntingGroup.groups[0] ? [huntingGroup.groups[0].id] : []);
+  const [groupIds, setGroupIds] = useState(getInitialGroupIds(huntingGroup));
   const [trollUserIds, setTrollUserIds] = useState(huntingGroup.trollUserIds);
   const managerGroups = groups.filter((group) => group.role !== "member");
-  const availableProfiles = huntingGroup.type === "shared"
-    ? profiles[groupIds[0] ?? ""] ?? []
-    : Object.values(profiles).flat();
-  const filteredAvailableProfiles = availableProfiles
-    .filter((profile) =>
-      huntingGroup.type === "shared" || profile.userId.toLowerCase() !== userId.toLowerCase(),
-    );
-  const uniqueProfiles = [...new Map(
-    filteredAvailableProfiles.map((profile) => [profile.userId, profile]),
-  ).values()];
+  const uniqueProfiles = getUniqueProfiles(huntingGroup.type, groupIds[0] ?? "", profiles, userId);
   const favoriteType = huntingGroup.type === "shared" ? "sharedHuntingGroup" : "privateHuntingGroup";
   const isFavorite = favorite?.type === favoriteType && favorite.id === huntingGroup.id;
 
   function startEditing() {
     setName(huntingGroup.name);
-    setGroupIds(huntingGroup.groups[0] ? [huntingGroup.groups[0].id] : []);
+    setGroupIds(getInitialGroupIds(huntingGroup));
     setTrollUserIds(huntingGroup.trollUserIds);
     setEditing(true);
   }
@@ -593,12 +602,12 @@ function HuntingGroupCard({
       {editing ? (
         <div className="hunting-group-editor">
           <label>
-            Nom
+            {"Nom"}
             <input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={64} />
           </label>
           {huntingGroup.type === "shared" && (
             <label>
-              Groupe de partage
+              {"Groupe de partage"}
               <select
                 value={groupIds[0] ?? ""}
                 onChange={(event) => setGroupIds(event.target.value ? [event.target.value] : [])}
@@ -610,26 +619,12 @@ function HuntingGroupCard({
           )}
           <fieldset>
             <legend>{huntingGroup.type === "shared" ? "Membres du groupe de partage" : "Trolls qui partagent leur profil avec vous"}</legend>
-            {uniqueProfiles.length === 0 ? (
-                <p className="muted">
-                  {huntingGroup.type === "shared"
-                    ? "Aucun troll dans ce groupe de partage."
-                    : "Aucun troll ne partage son profil avec vous."}
-                </p>
-            ) : uniqueProfiles.map((profile) => (
-              <label key={profile.userId}>
-                <input
-                  type="checkbox"
-                  checked={trollUserIds.includes(profile.userId)}
-                  onChange={(event) => setTrollUserIds((current) =>
-                    event.target.checked
-                      ? [...current, profile.userId]
-                      : current.filter((id) => id !== profile.userId),
-                  )}
-                />
-                {profile.name} · {profile.trollId}
-              </label>
-            ))}
+            <ProfileCheckboxes
+              type={huntingGroup.type}
+              profiles={uniqueProfiles}
+              selectedUserIds={trollUserIds}
+              onToggle={setTrollUserIds}
+            />
           </fieldset>
           <div className="group-owner-actions">
             <button
@@ -647,12 +642,60 @@ function HuntingGroupCard({
         </div>
       ) : (
         <p className="hunting-group-trolls">
-          {huntingGroup.trollUserIds.map((userId) => {
-            const profile = uniqueProfiles.find((item) => item.userId === userId);
-            return profile ? `${profile.name} · ${profile.trollId}` : null;
-          }).filter(Boolean).join(", ") || "Aucun troll sélectionné."}
+          <HuntingGroupTrollNames trollUserIds={huntingGroup.trollUserIds} profiles={uniqueProfiles} />
         </p>
       )}
     </article>
   );
+}
+
+function getInitialGroupIds(huntingGroup: TrollHuntingGroup) {
+  return huntingGroup.groups[0] ? [huntingGroup.groups[0].id] : [];
+}
+
+function ProfileCheckboxes({
+  type,
+  profiles,
+  selectedUserIds,
+  onToggle,
+}: Readonly<{
+  type: TrollHuntingGroup["type"];
+  profiles: SharedGroupProfile[];
+  selectedUserIds: string[];
+  onToggle: (update: (current: string[]) => string[]) => void;
+}>) {
+  if (profiles.length === 0) {
+    return (
+      <p className="muted">
+        {type === "shared"
+          ? "Aucun troll dans ce groupe de partage."
+          : "Aucun troll ne partage son profil avec vous."}
+      </p>
+    );
+  }
+  return profiles.map((profile) => (
+    <label key={profile.userId}>
+      <input
+        type="checkbox"
+        checked={selectedUserIds.includes(profile.userId)}
+        onChange={(event) => onToggle((current) =>
+          event.target.checked
+            ? [...current, profile.userId]
+            : current.filter((id) => id !== profile.userId),
+        )}
+      />
+      {profile.name} · {profile.trollId}
+    </label>
+  ));
+}
+
+function HuntingGroupTrollNames({
+  trollUserIds,
+  profiles,
+}: Readonly<{ trollUserIds: string[]; profiles: SharedGroupProfile[] }>) {
+  const names = trollUserIds.flatMap((userId) => {
+    const profile = profiles.find((item) => item.userId === userId);
+    return profile ? [`${profile.name} · ${profile.trollId}`] : [];
+  });
+  return names.length > 0 ? names.join(", ") : "Aucun troll sélectionné.";
 }

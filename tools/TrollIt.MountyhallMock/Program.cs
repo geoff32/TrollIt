@@ -9,17 +9,18 @@ var data = MockData.Create();
 var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
 const string Password = "mock";
+const string PlainText = "text/plain";
 
 IResult Authorize(int? numero, string? password, Func<IResult> ok)
 {
     if (numero is null || !data.Trolls.ContainsKey(numero.Value))
     {
-        return Results.Text("Erreur : Troll inconnu", "text/plain", Encoding.UTF8);
+        return Results.Text("Erreur : Troll inconnu", PlainText, Encoding.UTF8);
     }
 
     return password == Password
         ? ok()
-        : Results.Text("Erreur : Mot de passe incorrect", "text/plain", Encoding.UTF8);
+        : Results.Text("Erreur : Mot de passe incorrect", PlainText, Encoding.UTF8);
 }
 
 app.MapGet("/SP_Profil4.php", (int? Numero, string? Motdepasse) =>
@@ -27,18 +28,18 @@ app.MapGet("/SP_Profil4.php", (int? Numero, string? Motdepasse) =>
 
 app.MapGet("/SP_Bonusmalus.php", (int? Numero, string? Motdepasse) =>
     Authorize(Numero, Motdepasse, () =>
-        Results.Text(string.Join('\n', data.BonusMalus(Numero!.Value)), "text/plain", Encoding.UTF8)));
+        Results.Text(string.Join('\n', data.BonusMalus(Numero!.Value)), PlainText, Encoding.UTF8)));
 
 app.MapGet("/SP_Equipement.php", (int? Numero, string? Motdepasse) =>
     Authorize(Numero, Motdepasse, () =>
-        Results.Text(string.Join('\n', data.Equipment(Numero!.Value)), "text/plain", Encoding.UTF8)));
+        Results.Text(string.Join('\n', data.Equipment(Numero!.Value)), PlainText, Encoding.UTF8)));
 
 app.MapGet("/SP_Mouche.php", (int? Numero, string? Motdepasse) =>
     Authorize(Numero, Motdepasse, () =>
-        Results.Text(string.Join('\n', data.Flies(Numero!.Value)), "text/plain", Encoding.UTF8)));
+        Results.Text(string.Join('\n', data.Flies(Numero!.Value)), PlainText, Encoding.UTF8)));
 
 app.MapGet("/SP_Vue2.php", (int? Numero, string? Motdepasse) =>
-    Authorize(Numero, Motdepasse, () => Results.Text(data.View(Numero!.Value), "text/plain", Encoding.UTF8)));
+    Authorize(Numero, Motdepasse, () => Results.Text(data.View(Numero!.Value), PlainText, Encoding.UTF8)));
 
 // Flux publics (FTP) : mêmes noms de fichiers que ftp.mountyhall.com.
 app.MapGet("/Public_Trolls3.json", () => Results.Json(data.PublicTrolls(), jsonOptions));
@@ -47,9 +48,9 @@ app.MapGet("/Public_Diplomatie.json", () => Results.Json(data.PublicDiplomacy(),
 
 app.MapGet("/", () => Results.Text(
     $"Mock Mountyhall. Mot de passe commun : '{Password}'. Trolls : {string.Join(", ", data.Trolls.Keys)}",
-    "text/plain", Encoding.UTF8));
+    PlainText, Encoding.UTF8));
 
-app.Run();
+await app.RunAsync();
 
 namespace TrollIt.MountyhallMock
 {
@@ -233,7 +234,7 @@ namespace TrollIt.MountyhallMock
             return sb.ToString();
         }
 
-        private static IReadOnlyList<Entity> RandomElements(Random random, int firstId, int count, string[] names) =>
+        private static Entity[] RandomElements(Random random, int firstId, int count, string[] names) =>
             Enumerable.Range(0, count)
                 .Select(i => new Entity(
                     firstId + i,

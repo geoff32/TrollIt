@@ -66,6 +66,9 @@ public sealed class HuntingGroupTests
         var group = CreatePrivate([Troll]);
 
         group.Delete(Actor, Memberships());
+
+        var domainEvent = group.DomainEvents[^1];
+        Assert.IsType<HuntingGroupDeleted>(domainEvent);
     }
 
     [Fact]

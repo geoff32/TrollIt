@@ -34,10 +34,10 @@ async function acceptInvitation(code: string): Promise<AcceptanceState> {
 export default function GroupInvitationAcceptance({
   code,
   displayName,
-}: {
+}: Readonly<{
   code: string;
   displayName: string;
-}) {
+}>) {
   const [state, setState] = useState<AcceptanceState>({ status: "joining" });
 
   useEffect(() => {
@@ -50,30 +50,39 @@ export default function GroupInvitationAcceptance({
     };
   }, [code]);
 
+  let content: React.ReactNode;
+  if (state.status === "joining") {
+    content = (
+      <>
+        <h1>Acceptation de l’invitation<span className="welcome-mark">…</span></h1>
+        <p className="muted">Votre accès au groupe est en cours d’activation.</p>
+      </>
+    );
+  } else if (state.status === "accepted") {
+    content = (
+      <>
+        <h1>Invitation acceptée<span className="welcome-mark">.</span></h1>
+        <p className="muted">Vous avez rejoint le groupe et pouvez maintenant consulter les profils partagés.</p>
+        <Link className="shared-troll-detail-link" href="/groups">Voir mes groupes</Link>
+      </>
+    );
+  } else {
+    content = (
+      <>
+        <h1>Impossible d’accepter l’invitation<span className="welcome-mark">.</span></h1>
+        <p className="form-error" role="alert">{state.message}</p>
+        <Link className="shared-troll-detail-link" href="/groups">Retour aux groupes</Link>
+      </>
+    );
+  }
+
   return (
     <div className="dashboard-shell">
       <DashboardHeader displayName={displayName} activePage="groups" />
       <main className="dashboard-content groups-page-content">
         <section className="diplomacy-section" aria-live="polite">
           <span className="eyebrow">COMMUNAUTÉ · GROUPE D’ACCÈS</span>
-          {state.status === "joining" ? (
-            <>
-              <h1>Acceptation de l’invitation<span className="welcome-mark">…</span></h1>
-              <p className="muted">Votre accès au groupe est en cours d’activation.</p>
-            </>
-          ) : state.status === "accepted" ? (
-            <>
-              <h1>Invitation acceptée<span className="welcome-mark">.</span></h1>
-              <p className="muted">Vous avez rejoint le groupe et pouvez maintenant consulter les profils partagés.</p>
-              <Link className="shared-troll-detail-link" href="/groups">Voir mes groupes</Link>
-            </>
-          ) : (
-            <>
-              <h1>Impossible d’accepter l’invitation<span className="welcome-mark">.</span></h1>
-              <p className="form-error" role="alert">{state.message}</p>
-              <Link className="shared-troll-detail-link" href="/groups">Retour aux groupes</Link>
-            </>
-          )}
+          {content}
         </section>
       </main>
     </div>

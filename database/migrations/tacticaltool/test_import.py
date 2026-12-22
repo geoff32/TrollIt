@@ -85,7 +85,7 @@ class ImportMigrationTests(unittest.TestCase):
     def test_profile_refresh_leaves_unfetched_flies_unfetched(self):
         with fake_mountyhall() as requests:
             registration = Request(
-                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/auth/register",
+                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/users/register",
                 data=json.dumps({
                     "trollNumber": "795", "restrictedPassword": "valid",
                     "password": "temporary-password-123", "passwordConfirmation": "temporary-password-123",
@@ -114,7 +114,7 @@ class ImportMigrationTests(unittest.TestCase):
     def test_profile_refresh_preserves_flies_without_calling_fly_script(self):
         with fake_mountyhall() as requests:
             registration = Request(
-                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/auth/register",
+                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/users/register",
                 data=json.dumps({
                     "trollNumber": "794", "restrictedPassword": "valid",
                     "password": "temporary-password-123", "passwordConfirmation": "temporary-password-123",
@@ -161,7 +161,7 @@ class ImportMigrationTests(unittest.TestCase):
     )
     def test_registration_fetches_profile_without_calling_flies(self):
         with fake_mountyhall() as requests:
-            result = api_post("/api/auth/register", {
+            result = api_post("/api/users/register", {
                 "trollNumber": "790", "restrictedPassword": "valid",
                 "password": "temporary-password-123", "passwordConfirmation": "temporary-password-123",
             })
@@ -174,7 +174,7 @@ class ImportMigrationTests(unittest.TestCase):
     )
     def test_password_reset_creates_missing_profile_without_calling_flies(self):
         with fake_mountyhall() as requests:
-            imported = api_post("/api/auth/migration", {
+            imported = api_post("/api/migration", {
                 "trollNumber": "791", "restrictedPassword": "",
                 "password": "temporary-password-123", "passwordConfirmation": "temporary-password-123",
             }, migration=True)
@@ -196,7 +196,7 @@ class ImportMigrationTests(unittest.TestCase):
     )
     def test_password_reset_with_existing_profile_does_not_call_flies(self):
         with fake_mountyhall() as requests:
-            api_post("/api/auth/register", {
+            api_post("/api/users/register", {
                 "trollNumber": "792", "restrictedPassword": "valid",
                 "password": "temporary-password-123", "passwordConfirmation": "temporary-password-123",
             })
@@ -250,7 +250,7 @@ class ImportMigrationTests(unittest.TestCase):
                 "password": "temporary-password-123", "passwordConfirmation": "temporary-password-123",
             }).encode()
             request = Request(
-                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/auth/migration",
+                os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/migration",
                 data=body,
                 headers={
                     "Content-Type": "application/json",
@@ -275,7 +275,7 @@ class ImportMigrationTests(unittest.TestCase):
             "password": "temporary-password-123", "passwordConfirmation": "temporary-password-123",
         }).encode()
         request = Request(
-            os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/auth/migration",
+            os.environ["TROLLIT_TEST_API_URL"].rstrip("/") + "/api/migration",
             data=body,
             headers={
                 "Content-Type": "application/json",
@@ -314,7 +314,7 @@ class ImportMigrationTests(unittest.TestCase):
                 self.troll_number = None
 
             def request(self, method, path, payload=None, *, expect_json=True, migration_key=None):
-                if path == "api/auth/migration":
+                if path == "api/migration":
                     self.troll_number = payload["trollNumber"]
                     requests.append((self.troll_number, method, path, migration_key))
                     return {"accountExisting": False, "profileAvailable": self.troll_number != "2"}
@@ -347,10 +347,10 @@ class ImportMigrationTests(unittest.TestCase):
         self.assertIn(("1", "POST", "api/groups/join", None), requests)
         self.assertIn(("2", "DELETE", "api/groups/group-id/invitations/invitation-id", None), requests)
         self.assertEqual(
-            [key for _, _, path, key in requests if path == "api/auth/migration"],
+            [key for _, _, path, key in requests if path == "api/migration"],
             ["test-key", "test-key"],
         )
-        self.assertTrue(all(key is None for _, _, path, key in requests if path != "api/auth/migration"))
+        self.assertTrue(all(key is None for _, _, path, key in requests if path != "api/migration"))
 
     def test_existing_account_is_reused_for_group_without_invalid_password_warning(self):
         requests = []
@@ -360,7 +360,7 @@ class ImportMigrationTests(unittest.TestCase):
                 self.troll_number = None
 
             def request(self, method, path, payload=None, *, expect_json=True, migration_key=None):
-                if path == "api/auth/migration":
+                if path == "api/migration":
                     self.troll_number = payload["trollNumber"]
                     return {"accountExisting": True, "profileAvailable": None}
                 requests.append((self.troll_number, method, path))

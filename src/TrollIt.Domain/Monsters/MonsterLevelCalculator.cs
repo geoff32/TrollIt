@@ -9,7 +9,7 @@ namespace TrollIt.Domain.Monsters;
 public static partial class MonsterLevelCalculator
 {
     private static readonly Lazy<MonsterData> Data = new(LoadData);
-    private static readonly IReadOnlyDictionary<string, string[]> AgesByFamily =
+    private static readonly Dictionary<string, string[]> AgesByFamily =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["Insecte"] = ["Larve", "Immature", "Juvénile", "Imago", "Développé", "Mûr", "Accompli", "Achevé"],
@@ -236,15 +236,15 @@ public static partial class MonsterLevelCalculator
         var templatesByName = templates.ToDictionary(template => Normalize(template.Name), StringComparer.Ordinal);
         var monsterTemplateMatches = new Dictionary<string, MonsterTemplateMatch>(StringComparer.Ordinal);
 
-        foreach (var monster in monsters)
+        foreach (var monsterName in monsters.Select(m => m.Name))
         {
-            var baseName = Normalize(monster.Name);
-            foreach (var template in templates)
+            var baseName = Normalize(monsterName);
+            foreach (var templateName in templates.Select(t => t.Name))
             {
-                var templateName = Normalize(template.Name);
-                var match = new MonsterTemplateMatch(monster.Name, template.Name, baseName.Length + templateName.Length);
-                AddMatch($"{templateName} {baseName}", match);
-                AddMatch($"{baseName} {templateName}", match);
+                var normalizedTemplateName = Normalize(templateName);
+                var match = new MonsterTemplateMatch(monsterName, templateName, baseName.Length + normalizedTemplateName.Length);
+                AddMatch($"{normalizedTemplateName} {baseName}", match);
+                AddMatch($"{baseName} {normalizedTemplateName}", match);
             }
         }
 

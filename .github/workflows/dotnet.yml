@@ -12,6 +12,11 @@ on:
         required: true
         default: false
         type: boolean
+      sonar-exclusions:
+        description: Comma-separated paths excluded from SonarCloud analysis
+        required: false
+        default: ""
+        type: string
     secrets:
       sonar-token:
         description: SonarCloud token
@@ -38,7 +43,7 @@ jobs:
         run: dotnet restore
       - name: Start Sonar Analyze
         if: ${{ inputs.sonar }}
-        run: dotnet sonarscanner begin /k:"geoff32_trollit" /o:"geoff32" /d:sonar.token="${{ secrets.sonar-token }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="coverage.xml"
+        run: dotnet sonarscanner begin /k:"geoff32_trollit" /o:"geoff32" /d:sonar.token="${{ secrets.sonar-token }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="coverage.xml" /d:sonar.exclusions="${{ inputs.sonar-exclusions }}"
       - name: Build
         run: dotnet build --no-restore -c Release
       - name: Test

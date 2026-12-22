@@ -8,7 +8,7 @@ namespace TrollIt.MountyhallMock;
 internal static class MonsterCatalog
 {
     // Copie de MonsterLevelCalculator.AgesByFamily (privé dans le Domain).
-    private static readonly IReadOnlyDictionary<string, string[]> AgesByFamily =
+    private static readonly Dictionary<string, string[]> AgesByFamily =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["Insecte"] = ["Larve", "Immature", "Juvénile", "Imago", "Développé", "Mûr", "Accompli", "Achevé"],
@@ -23,8 +23,7 @@ internal static class MonsterCatalog
     {
         var monsters = ReadNames("TrollIt.Domain.monstres.json", json => (
                 Name: json.GetProperty("name").GetString()!,
-                Family: json.GetProperty("family").GetString()!))
-            .ToArray();
+                Family: json.GetProperty("family").GetString()!));
         var templates = ReadNames("TrollIt.Domain.templates.json", json => (
                 Name: json.GetProperty("name").GetString()!,
                 Family: (string?)null))
@@ -51,12 +50,12 @@ internal static class MonsterCatalog
         return entities;
     }
 
-    private static string BuildName(Random random, string monsterName, string family, IReadOnlyList<string> templates)
+    private static string BuildName(Random random, string monsterName, string family, string[] templates)
     {
         var name = monsterName;
         if (random.Next(2) == 0)
         {
-            var template = templates[random.Next(templates.Count)];
+            var template = templates[random.Next(templates.Length)];
             name = random.Next(2) == 0 ? $"{template} {monsterName}" : $"{monsterName} {template}";
         }
 
@@ -68,7 +67,7 @@ internal static class MonsterCatalog
         return name;
     }
 
-    private static IEnumerable<T> ReadNames<T>(string resourceName, Func<JsonElement, T> map)
+    private static T[] ReadNames<T>(string resourceName, Func<JsonElement, T> map)
     {
         using var stream = Assembly.GetAssembly(typeof(MonsterLevelCalculator))!
             .GetManifestResourceStream(resourceName)

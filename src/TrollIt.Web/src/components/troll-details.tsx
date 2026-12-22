@@ -28,11 +28,11 @@ function formatDuration(minutes: number) {
 }
 
 function parseFlyAge(age: string) {
-  const match = age.match(/-?\d+(?:[.,]\d+)?/);
+  const match = /-?\d+(?:[.,]\d+)?/.exec(age);
   return match ? Number.parseFloat(match[0].replace(",", ".")) : Number.NEGATIVE_INFINITY;
 }
 
-function FlyList({ flies }: { flies: TrollFly[] }) {
+function FlyList({ flies }: Readonly<{ flies: TrollFly[] }>) {
   if (!flies.length) {
     return <p className="talent-empty">Aucune mouche enregistrée.</p>;
   }
@@ -162,7 +162,7 @@ function formatCharacteristic(
   return <><strong>{formatInteger(characteristic.value)}</strong> {formatBonuses(characteristic)}</>;
 }
 
-function TalentGrid({ talents, emptyMessage }: { talents: TrollTalent[]; emptyMessage: string }) {
+function TalentGrid({ talents, emptyMessage }: Readonly<{ talents: TrollTalent[]; emptyMessage: string }>) {
   if (!talents.length) {
     return <p className="talent-empty">{emptyMessage}</p>;
   }
@@ -192,7 +192,7 @@ function TalentGrid({ talents, emptyMessage }: { talents: TrollTalent[]; emptyMe
   );
 }
 
-function BonusMalusList({ bonusMaluses }: { bonusMaluses: TrollBonusMalus[] }) {
+function BonusMalusList({ bonusMaluses }: Readonly<{ bonusMaluses: TrollBonusMalus[] }>) {
   if (!bonusMaluses.length) {
     return <p className="talent-empty">Aucun bonus ou malus actif.</p>;
   }
@@ -222,7 +222,7 @@ function BonusMalusList({ bonusMaluses }: { bonusMaluses: TrollBonusMalus[] }) {
   );
 }
 
-function EquipmentList({ equipment }: { equipment: TrollEquipment[] }) {
+function EquipmentList({ equipment }: Readonly<{ equipment: TrollEquipment[] }>) {
   if (!equipment.length) {
     return <p className="talent-empty">Aucun équipement enregistré.</p>;
   }
@@ -325,7 +325,7 @@ export default function TrollDetails({
   includeBonusMaluses = true,
   profileRetrievedAt,
   emptyTalentMessage = "Aucun talent.",
-}: {
+}: Readonly<{
   characteristics: TrollProfile["characteristics"];
   skills: TrollTalent[] | undefined;
   spells: TrollTalent[] | undefined;
@@ -349,7 +349,7 @@ export default function TrollDetails({
   includeBonusMaluses?: boolean;
   profileRetrievedAt?: string | null;
   emptyTalentMessage?: string;
-}) {
+}>) {
   const visibleCharacteristics = characteristicLabels.filter(([key]) =>
     includeHealthCharacteristics || key !== "maximumHealth",
   );
@@ -394,7 +394,11 @@ export default function TrollDetails({
           <summary className="profile-section-summary">
             <span className="eyebrow">PROFIL · MOUCHES</span>
             <span className="muted profile-section-description">Mouches du troll et effets associés à leur type.</span>
-            <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+            <div
+              className="profile-section-meta"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
               <RefreshFliesButton
               trollId={fliesTrollId}
               onRefreshed={onFliesRefreshed}
@@ -432,7 +436,11 @@ export default function TrollDetails({
           <summary className="profile-section-summary">
             <span className="eyebrow">PROFIL · INVENTAIRE</span>
             <span className="muted profile-section-description">Objets portés, inventaire et informations d’équipement.</span>
-            <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+            <div
+              className="profile-section-meta"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
               <RefreshEquipmentButton
                 trollId={equipmentTrollId}
                 onRefreshed={onEquipmentRefreshed}
@@ -451,7 +459,11 @@ export default function TrollDetails({
           <summary className="profile-section-summary">
             <span className="eyebrow">PROFIL · EFFETS</span>
             <span className="muted profile-section-description">Effets temporaires actuellement appliqués au troll.</span>
-            <div className="profile-section-meta" onClick={(event) => event.stopPropagation()}>
+            <div
+              className="profile-section-meta"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
               <RefreshBonusMalusesButton
                 trollId={bonusMalusTrollId}
                 onRefreshed={onBonusMalusesRefreshed}

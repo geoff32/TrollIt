@@ -19,7 +19,9 @@ function relationLabel(relation: "ally" | "enemy") {
 
 function targetLabel(relation: TrollDiplomacyRelation) {
   const name = relation.targetName?.trim();
-  return `${name ? `${name} · ` : ""}${relation.targetType === "T" ? "Troll" : "Guilde"} #${relation.targetId}`;
+  const prefix = name ? `${name} · ` : "";
+  const kind = relation.targetType === "T" ? "Troll" : "Guilde";
+  return `${prefix}${kind} #${relation.targetId}`;
 }
 
 export default function DiplomacyPanel() {
@@ -117,14 +119,14 @@ export default function DiplomacyPanel() {
             </p>
             <form className="diplomacy-form" onSubmit={addRelation}>
               <label>
-                Type de cible
+                {"Type de cible"}
                 <select value={targetType} onChange={(event) => setTargetType(event.target.value as "T" | "G")}>
                   <option value="T">Troll</option>
                   <option value="G">Guilde</option>
                 </select>
               </label>
               <label>
-                Numéro
+                {"Numéro"}
                 <input
                   type="number"
                   min="1"
@@ -136,7 +138,7 @@ export default function DiplomacyPanel() {
                 />
               </label>
               <label>
-                Relation
+                {"Relation"}
                 <select value={relation} onChange={(event) => setRelation(event.target.value as "ally" | "enemy")}>
                   <option value="ally">Allié</option>
                   <option value="enemy">Ennemi</option>

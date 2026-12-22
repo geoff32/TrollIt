@@ -38,7 +38,7 @@ export default function AccountSecurityPanel() {
     }
     setPasswordSaving(true);
     try {
-      const result = await postJson("/api/auth/password", {
+      const result = await postJson("/api/users/password", {
         currentPassword: formData.get("currentPassword"),
         newPassword: formData.get("newPassword"),
         passwordConfirmation: formData.get("passwordConfirmation"),
@@ -60,7 +60,7 @@ export default function AccountSecurityPanel() {
     setRestrictedMessage("");
     setRestrictedSaving(true);
     try {
-      const result = await postJson("/api/auth/restricted-password", {
+      const result = await postJson("/api/users/restricted-password", {
         restrictedPassword: formData.get("restrictedPassword"),
       });
       setRestrictedMessage(result.message);
@@ -83,15 +83,15 @@ export default function AccountSecurityPanel() {
         <h4>Mot de passe TrollIt</h4>
         <div className="script-call-limit-fields">
           <label>
-            Mot de passe TrollIt actuel
+            {"Mot de passe TrollIt actuel"}
             <input name="currentPassword" type="password" autoComplete="current-password" maxLength={128} required />
           </label>
           <label>
-            Nouveau mot de passe TrollIt
+            {"Nouveau mot de passe TrollIt"}
             <input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} placeholder="12 caractères minimum" required />
           </label>
           <label>
-            Confirmer le nouveau mot de passe
+            {"Confirmer le nouveau mot de passe"}
             <input name="passwordConfirmation" type="password" autoComplete="new-password" maxLength={128} required />
           </label>
         </div>
@@ -99,7 +99,7 @@ export default function AccountSecurityPanel() {
           {passwordSaving ? "Enregistrement…" : "Modifier le mot de passe TrollIt"}
         </button>
         {passwordError ? <p className="form-error" role="alert">{passwordError}</p> : null}
-        {passwordMessage ? <p className="profile-refresh-message" role="status">{passwordMessage}</p> : null}
+        {passwordMessage ? <p className="profile-refresh-message"><output>{passwordMessage}</output></p> : null}
       </form>
 
       <form className="script-call-limits-form" onSubmit={updateRestrictedPassword}>
@@ -109,7 +109,7 @@ export default function AccountSecurityPanel() {
         </p>
         <div className="script-call-limit-fields">
           <label>
-            Nouveau mot de passe restreint
+            {"Nouveau mot de passe restreint"}
             <input name="restrictedPassword" type="password" autoComplete="off" maxLength={128} placeholder="Mot de passe du script public" required />
           </label>
         </div>
@@ -117,7 +117,7 @@ export default function AccountSecurityPanel() {
           {restrictedSaving ? "Vérification…" : "Mettre à jour le mot de passe restreint"}
         </button>
         {restrictedError ? <p className="form-error" role="alert">{restrictedError}</p> : null}
-        {restrictedMessage ? <p className="profile-refresh-message" role="status">{restrictedMessage}</p> : null}
+        {restrictedMessage ? <p className="profile-refresh-message"><output>{restrictedMessage}</output></p> : null}
       </form>
     </section>
   );

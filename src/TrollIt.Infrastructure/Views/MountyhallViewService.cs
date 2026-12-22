@@ -62,22 +62,12 @@ internal sealed class MountyhallViewService(
             var line = rawLine.Trim();
             if (line.StartsWith("#DEBUT ", StringComparison.OrdinalIgnoreCase))
             {
-                if (activeSection is not null)
-                {
-                    throw new FormatException($"The view script started section '{line[7..]}' before closing '{activeSection}'.");
-                }
-
-                activeSection = line[7..].Trim();
+                activeSection = OpenSection(line, activeSection);
                 continue;
             }
             if (line.StartsWith("#FIN ", StringComparison.OrdinalIgnoreCase))
             {
-                var closingSection = line[5..].Trim();
-                if (!string.Equals(activeSection, closingSection, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new FormatException($"The view script closed section '{closingSection}' while '{activeSection}' was active.");
-                }
-
+                CloseSection(line, activeSection);
                 activeSection = null;
                 continue;
             }
@@ -89,12 +79,7 @@ internal sealed class MountyhallViewService(
 
             if (string.Equals(activeSection, "ORIGINE", StringComparison.OrdinalIgnoreCase))
             {
-                if (origin is not null)
-                {
-                    throw new FormatException("The view script returned more than one origin row.");
-                }
-
-                origin = ParseOrigin(line);
+                origin = ParseOriginRow(line, origin);
                 continue;
             }
 
@@ -114,6 +99,35 @@ internal sealed class MountyhallViewService(
         }
 
         return new TrollView(entities, origin, DateTime.UtcNow);
+    }
+
+    private static string OpenSection(string line, string? activeSection)
+    {
+        if (activeSection is not null)
+        {
+            throw new FormatException($"The view script started section '{line[7..]}' before closing '{activeSection}'.");
+        }
+
+        return line[7..].Trim();
+    }
+
+    private static void CloseSection(string line, string? activeSection)
+    {
+        var closingSection = line[5..].Trim();
+        if (!string.Equals(activeSection, closingSection, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new FormatException($"The view script closed section '{closingSection}' while '{activeSection}' was active.");
+        }
+    }
+
+    private static TrollViewOrigin ParseOriginRow(string line, TrollViewOrigin? existingOrigin)
+    {
+        if (existingOrigin is not null)
+        {
+            throw new FormatException("The view script returned more than one origin row.");
+        }
+
+        return ParseOrigin(line);
     }
 
     private static TrollViewEntity ParseEntity(string line, string category)

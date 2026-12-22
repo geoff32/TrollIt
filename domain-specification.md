@@ -79,7 +79,7 @@ Frontend (`src/TrollIt.Web`) is a conformist consumer of the WebApi JSON contrac
 - **Identity:** `Id` (Guid).
 - **Attributes:** `TrollNumber` (unique login), `DisplayName`, `PasswordHash`, `CreatedAt`. The restricted password is stored separately, protected, by the persistence layer.
 - **Implementation:** `TrollIt.Domain.Auth.UserAccount`. Hashing and verification stay in the application layer (`IAccountPasswordHasher`). The aggregate receives a verification delegate, so it decides when the check runs, and stores the resulting hashes.
-- **Behaviour:** `Register`, `ChangePassword(Func<bool> currentPasswordMatches, string newPasswordHash)`, `ResetPassword`. Login, logout, and migration remain orchestrated by `AuthController`.
+- **Behaviour:** `Register`, `ChangePassword(Func<bool> currentPasswordMatches, string newPasswordHash)`, `ResetPassword`. Registration, password and restricted-password changes are orchestrated by `UserController` (`api/users`), migration by `MigrationController` (`api/migration`), and login, logout and reset by `AuthController` (`api/auth`).
 - Owns no other domain collections directly.
 
 ### 3.2 TrollProfile (Troll Profile) – Aggregate root (snapshot)
@@ -181,10 +181,10 @@ Persistence note: `SqlTrollHuntingGroupRepository` runs the Domain checks for cr
 ### 5.3 User aggregate
 | Invariant | Enforced in |
 |---|---|
-| One account per `TrollNumber` (`UserAlreadyExistsException`). | `IUserRepository`, `AuthController` (register). |
+| One account per `TrollNumber` (`UserAlreadyExistsException`). | `IUserRepository`, `UserController` (register). |
 | Troll number is trimmed and non-empty (`TrollNumber.Parse`). A MountyHall troll id converts to a troll number only through `TrollNumber.FromMountyHallTrollId`. A password change requires the current password, checked by the aggregate before any change (`UserAccount.ChangePassword`). | `TrollNumber`, `UserAccount`. |
-| A troll's MountyHall credentials must be valid to register or change restricted password. | `AuthController` (`InvalidTrollCredentialsException`). |
-| Restricted password is stored only protected (data protection, purpose `TrollIt.MountyHallRestrictedPassword.v1`). | `AuthController`. |
+| A troll's MountyHall credentials must be valid to register or change restricted password. | `UserController` (`InvalidTrollCredentialsException`). |
+| Restricted password is stored only protected (data protection, purpose `TrollIt.MountyHallRestrictedPassword.v1`). | `UserController`. |
 
 ### 5.4 Profile snapshot
 | Invariant | Enforced in |

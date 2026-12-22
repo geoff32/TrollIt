@@ -211,7 +211,7 @@ export interface SharedGroupProfile {
 export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
   const cookieHeader = (await cookies()).toString();
   const response = await fetch(
-    `${process.env.TROLLIT_API_URL ?? "http://localhost:5093"}/api/auth/me`,
+    `${process.env.TROLLIT_API_URL ?? "http://localhost:5093"}/api/users/me`,
     {
       headers: { cookie: cookieHeader },
       cache: "no-store",

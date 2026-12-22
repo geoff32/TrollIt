@@ -49,14 +49,7 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
         view = view with
         {
             Entities = view.Entities
-                .Select(entity => IsMonster(entity)
-                    ? entity with
-                    {
-                        Level = MonsterLevelCalculator.GetLevel(entity.Name) ?? entity.Level,
-                        Family = MonsterLevelCalculator.GetFamily(entity.Name),
-                        MonsterBaseName = MonsterLevelCalculator.GetBaseName(entity.Name)
-                    }
-                    : entity)
+                .Select(EnrichMonster)
                 .ToArray()
         };
 
@@ -66,22 +59,13 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
         }
 
         var trolls = await GetTrollsAsync(cancellationToken);
-
-        var perspectiveGuildIds = perspectiveTrollId is int trollId &&
-                                  trolls.TryGetValue(trollId, out var perspectiveTroll) &&
-                                  perspectiveTroll is not null
-            ? GetGuildIds(perspectiveTroll.Guildes).ToHashSet()
-            : new HashSet<int>();
+        var perspectiveGuildIds = GetPerspectiveGuildIds(perspectiveTrollId, trolls);
         var diplomacy = perspectiveGuildIds.Count == 0
             ? null
             : CreateDiplomacyRelations(perspectiveGuildIds, await GetDiplomacyAsync(cancellationToken));
 
         Dictionary<int, string?>? guilds = null;
-        if (view.Entities.Any(entity =>
-                IsTroll(entity) &&
-                trolls.TryGetValue(entity.Id, out var troll) &&
-                troll?.Guildes?.Any(guild =>
-                    int.TryParse(guild.IDGuilde, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)) == true))
+        if (view.Entities.Any(entity => IsTroll(entity) && HasNumericGuildMembership(entity.Id, trolls)))
         {
             guilds = await GetGuildsAsync(cancellationToken);
         }
@@ -89,57 +73,120 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
         return view with
         {
             Entities = view.Entities
-                .Select(entity =>
-                {
-                    if (!IsTroll(entity))
-                    {
-                        return entity;
-                    }
-
-                    if (!trolls.TryGetValue(entity.Id, out var troll) || troll is null)
-                    {
-                        return entity with
-                        {
-                            DiplomaticRelation = GetCustomDirectDiplomaticRelation(entity.Id, customRelations)?.ToCode()
-                                ?? entity.DiplomaticRelation
-                        };
-                    }
-
-                    var race = troll.Race?.Trim();
-                    var guildNames = troll.Guildes?
-                        .Select(guild =>
-                            int.TryParse(guild.IDGuilde, NumberStyles.Integer, CultureInfo.InvariantCulture, out var guildId) &&
-                            guilds is not null &&
-                            guilds.TryGetValue(guildId, out var guildName)
-                                ? guildName?.Trim()
-                                : null)
-                        .Where(title => !string.IsNullOrWhiteSpace(title))
-                        .Distinct(StringComparer.OrdinalIgnoreCase);
-                    var sharesPerspectiveGuild = perspectiveGuildIds.Overlaps(GetGuildIds(troll.Guildes));
-                    var relationKind = GetCustomDirectDiplomaticRelation(entity.Id, customRelations)
-                        ?? diplomacy?.Trolls.GetValueOrDefault(entity.Id)
-                        ?? (sharesPerspectiveGuild ? DiplomacyRelationKind.Ally : (DiplomacyRelationKind?)null)
-                        ?? GetCustomDiplomaticRelation(entity.Id, troll, customRelations)
-                        ?? (diplomacy is null
-                            ? null
-                            : GetDiplomaticRelation(entity.Id, troll, diplomacy));
-                    var diplomaticRelation = relationKind?.ToCode()
-                        ?? (diplomacy is null ? entity.DiplomaticRelation : null);
-
-                    return entity with
-                    {
-                        Name = string.IsNullOrWhiteSpace(entity.Name) ? troll.Nom : entity.Name,
-                        Race = race,
-                        ShortRaceName = string.IsNullOrEmpty(race) ? null : GetShortRaceName(race),
-                        Level = int.TryParse(troll.Niveau, NumberStyles.Integer, CultureInfo.InvariantCulture, out var level)
-                            ? level
-                            : null,
-                        GuildName = guildNames is null ? null : string.Join(", ", guildNames),
-                        DiplomaticRelation = diplomaticRelation
-                    };
-                })
+                .Select(entity => EnrichTrollEntity(
+                    entity,
+                    trolls,
+                    guilds,
+                    perspectiveGuildIds,
+                    diplomacy,
+                    customRelations))
                 .ToArray()
         };
+    }
+
+    private static TrollViewEntity EnrichMonster(TrollViewEntity entity) =>
+        IsMonster(entity)
+            ? entity with
+            {
+                Level = MonsterLevelCalculator.GetLevel(entity.Name) ?? entity.Level,
+                Family = MonsterLevelCalculator.GetFamily(entity.Name),
+                MonsterBaseName = MonsterLevelCalculator.GetBaseName(entity.Name)
+            }
+            : entity;
+
+    private static HashSet<int> GetPerspectiveGuildIds(int? perspectiveTrollId, Dictionary<int, PublicTroll> trolls)
+    {
+        if (perspectiveTrollId is not int trollId ||
+            !trolls.TryGetValue(trollId, out var perspectiveTroll) ||
+            perspectiveTroll is null)
+        {
+            return new HashSet<int>();
+        }
+
+        return GetGuildIds(perspectiveTroll.Guildes).ToHashSet();
+    }
+
+    private static bool HasNumericGuildMembership(int trollId, Dictionary<int, PublicTroll> trolls) =>
+        trolls.TryGetValue(trollId, out var troll) &&
+        troll?.Guildes?.Any(guild =>
+            int.TryParse(guild.IDGuilde, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)) == true;
+
+    private static TrollViewEntity EnrichTrollEntity(
+        TrollViewEntity entity,
+        Dictionary<int, PublicTroll> trolls,
+        Dictionary<int, string?>? guilds,
+        HashSet<int> perspectiveGuildIds,
+        DiplomacyRelations? diplomacy,
+        IReadOnlyList<TrollDiplomacyRelation>? customRelations)
+    {
+        if (!IsTroll(entity))
+        {
+            return entity;
+        }
+
+        if (!trolls.TryGetValue(entity.Id, out var troll) || troll is null)
+        {
+            return entity with
+            {
+                DiplomaticRelation = GetCustomDirectDiplomaticRelation(entity.Id, customRelations)?.ToCode()
+                    ?? entity.DiplomaticRelation
+            };
+        }
+
+        var race = troll.Race?.Trim();
+        var relationKind = ResolveTrollRelation(entity.Id, troll, perspectiveGuildIds, diplomacy, customRelations);
+        var diplomaticRelation = relationKind?.ToCode()
+            ?? (diplomacy is null ? entity.DiplomaticRelation : null);
+
+        return entity with
+        {
+            Name = string.IsNullOrWhiteSpace(entity.Name) ? troll.Nom : entity.Name,
+            Race = race,
+            ShortRaceName = string.IsNullOrEmpty(race) ? null : GetShortRaceName(race),
+            Level = int.TryParse(troll.Niveau, NumberStyles.Integer, CultureInfo.InvariantCulture, out var level)
+                ? level
+                : null,
+            GuildName = GetGuildName(troll, guilds),
+            DiplomaticRelation = diplomaticRelation
+        };
+    }
+
+    private static DiplomacyRelationKind? ResolveTrollRelation(
+        int trollId,
+        PublicTroll troll,
+        HashSet<int> perspectiveGuildIds,
+        DiplomacyRelations? diplomacy,
+        IReadOnlyList<TrollDiplomacyRelation>? customRelations)
+    {
+        var sharesPerspectiveGuild = perspectiveGuildIds.Overlaps(GetGuildIds(troll.Guildes));
+        return GetCustomDirectDiplomaticRelation(trollId, customRelations)
+            ?? diplomacy?.Trolls.GetValueOrDefault(trollId)
+            ?? (sharesPerspectiveGuild ? DiplomacyRelationKind.Ally : (DiplomacyRelationKind?)null)
+            ?? GetCustomDiplomaticRelation(trollId, troll, customRelations)
+            ?? (diplomacy is null
+                ? null
+                : GetDiplomaticRelation(trollId, troll, diplomacy));
+    }
+
+    private static string? GetGuildName(PublicTroll troll, Dictionary<int, string?>? guilds)
+    {
+        var guildNames = troll.Guildes?
+            .Select(guild => GetGuildTitle(guild, guilds))
+            .Where(title => !string.IsNullOrWhiteSpace(title))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        return guildNames is null ? null : string.Join(", ", guildNames);
+    }
+
+    private static string? GetGuildTitle(PublicGuild guild, Dictionary<int, string?>? guilds)
+    {
+        if (!int.TryParse(guild.IDGuilde, NumberStyles.Integer, CultureInfo.InvariantCulture, out var guildId) ||
+            guilds is null ||
+            !guilds.TryGetValue(guildId, out var guildName))
+        {
+            return null;
+        }
+
+        return guildName?.Trim();
     }
 
     public async Task<IReadOnlyList<PublicGuildDiplomacyRelation>> GetPublicGuildDiplomacyAsync(
@@ -318,7 +365,7 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
     }
 
     private static DiplomacyRelations CreateDiplomacyRelations(
-        IReadOnlySet<int> perspectiveGuildIds,
+        HashSet<int> perspectiveGuildIds,
         IReadOnlyList<PublicDiplomacyEntry> diplomacy)
     {
         var relations = diplomacy
@@ -405,11 +452,15 @@ public sealed class PublicTrollDirectory(HttpClient httpClient, IMemoryCache mem
     private static string? GetShortRaceName(string race) =>
         ShortRaceNames.GetValueOrDefault(race);
 
-    private static DiplomacyRelationKind? ParseDiplomaticRelation(string? level) =>
+    private static DiplomacyRelationKind? ParseDiplomaticRelation(string? level)
+    {
+        if (!int.TryParse(level, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedLevel))
+        {
+            return null;
+        }
 
-        int.TryParse(level, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedLevel)
-            ? parsedLevel <= 4 ? DiplomacyRelationKind.Ally : DiplomacyRelationKind.Enemy
-            : (DiplomacyRelationKind?)null;
+        return parsedLevel <= 4 ? DiplomacyRelationKind.Ally : DiplomacyRelationKind.Enemy;
+    }
 
     private static DiplomacyRelationKind? GetStrongestRelation(IEnumerable<DiplomacyRelationKind?> relations)
     {

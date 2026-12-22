@@ -4,9 +4,9 @@ import { getCurrentUser } from "@/lib/current-user";
 
 export default async function GroupInvitationPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ code?: string }>;
-}) {
+}>) {
   const [{ code }, user] = await Promise.all([searchParams, getCurrentUser()]);
   if (!code) redirect("/groups");
   if (!user) {

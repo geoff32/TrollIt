@@ -189,18 +189,35 @@ public sealed class TrollGroupTests
         Assert.Throws<GroupAccessDeniedException>(() => Group().Delete(Member));
 
     [Fact]
-    public void Delete_ByOwner_Succeeds() => Group().Delete(Owner);
+    public void Delete_ByOwner_Succeeds()
+    {
+        var group = Group();
+
+        group.Delete(Owner);
+
+        var domainEvent = Assert.Single(group.DomainEvents);
+        Assert.Equal(new GroupDeleted(GroupId), domainEvent);
+    }
 
     [Fact]
-    public void EnsureCanManageInvitations_ByAdministrator_Succeeds() =>
-        Group().EnsureCanManageInvitations(Admin);
+    public void EnsureCanManageInvitations_ByAdministrator_Succeeds()
+    {
+        var exception = Record.Exception(() => Group().EnsureCanManageInvitations(Admin));
+
+        Assert.Null(exception);
+    }
 
     [Fact]
     public void EnsureCanManageInvitations_ByMember_IsDenied() =>
         Assert.Throws<GroupAccessDeniedException>(() => Group().EnsureCanManageInvitations(Member));
 
     [Fact]
-    public void EnsureCanView_ByMember_Succeeds() => Group().EnsureCanView(Member);
+    public void EnsureCanView_ByMember_Succeeds()
+    {
+        var exception = Record.Exception(() => Group().EnsureCanView(Member));
+
+        Assert.Null(exception);
+    }
 
     [Fact]
     public void EnsureCanView_ByStranger_IsDenied() =>

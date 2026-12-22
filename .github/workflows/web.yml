@@ -26,7 +26,7 @@ jobs:
           cache-dependency-path: src/TrollIt.Web/package-lock.json
       - name: Install dependencies
         working-directory: src/TrollIt.Web
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Typecheck
         working-directory: src/TrollIt.Web
         run: npm run typecheck

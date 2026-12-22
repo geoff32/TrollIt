@@ -3,13 +3,20 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+function submitButtonLabel(mode: "login" | "register" | "reset", submitting: boolean) {
+  if (submitting) return "Un instant…";
+  if (mode === "register") return "Créer mon compte";
+  if (mode === "reset") return "Réinitialiser le mot de passe";
+  return "Entrer dans le Hall";
+}
+
 export default function AuthForm({
   mode,
   redirectTo = "/",
-}: {
+}: Readonly<{
   mode: "login" | "register" | "reset";
   redirectTo?: string;
-}) {
+}>) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -33,10 +40,14 @@ export default function AuthForm({
     }
 
     setSubmitting(true);
-    const action = isReset ? "reset-password" : mode;
+    const endpoint = isReset
+      ? "/api/auth/reset-password"
+      : isRegister
+        ? "/api/users/register"
+        : "/api/auth/login";
 
     try {
-      const response = await fetch(`/api/auth/${action}`, {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
@@ -67,19 +78,19 @@ export default function AuthForm({
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
       <label>
-        Numéro de troll
+        {"Numéro de troll"}
         <input name="trollNumber" type="text" inputMode="numeric" autoComplete="username" pattern="[1-9][0-9]{0,19}" maxLength={20} placeholder="Ex. 123456" required />
       </label>
       {isRegister && (
         <label>
-          Mot de passe restreint MountyHall
+          {"Mot de passe restreint MountyHall"}
           <input name="restrictedPassword" type="password" autoComplete="off" maxLength={128} placeholder="Mot de passe du script public" required />
           <span className="field-hint">Utilisé pour accéder au script public, pas pour vous connecter à TrollIt.</span>
         </label>
       )}
       {isReset && (
         <label>
-          Mot de passe restreint MountyHall
+          {"Mot de passe restreint MountyHall"}
           <input name="restrictedPassword" type="password" autoComplete="off" maxLength={128} placeholder="Mot de passe du script public" required />
           <span className="field-hint">Il vérifie que vous êtes propriétaire du troll.</span>
         </label>
@@ -92,14 +103,14 @@ export default function AuthForm({
       </label>
       {(isRegister || isReset) && (
         <label>
-          Confirmer le mot de passe TrollIt
+          {"Confirmer le mot de passe TrollIt"}
           <input name="passwordConfirmation" type="password" autoComplete="new-password" maxLength={128} placeholder="Saisissez à nouveau le mot de passe" required />
         </label>
       )}
       {error && <p className="form-error" role="alert">{error}</p>}
-      {success && <p className="form-success" role="status">{success}</p>}
+      {success && <p className="form-success"><output>{success}</output></p>}
       <button className="primary-button" type="submit" disabled={submitting}>
-        {submitting ? "Un instant…" : isRegister ? "Créer mon compte" : isReset ? "Réinitialiser le mot de passe" : "Entrer dans le Hall"}
+        {submitButtonLabel(mode, submitting)}
         <span aria-hidden="true">↗</span>
       </button>
     </form>

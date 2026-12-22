@@ -3,9 +3,9 @@ import AuthForm from "@/components/auth-form";
 
 export default async function LoginPage({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ returnTo?: string }>;
-}) {
+}>) {
   const { returnTo } = await searchParams;
   const redirectTo =
     returnTo?.startsWith("/groups/invitation?code=") ? returnTo : "/";

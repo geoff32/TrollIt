@@ -10,10 +10,10 @@ async function responseError(response: Response) {
 export default function RefreshTrollProfileButton({
   trollId,
   onRefreshed,
-}: {
+}: Readonly<{
   trollId?: number;
   onRefreshed?: () => void | Promise<void>;
-}) {
+}>) {
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -43,7 +43,7 @@ export default function RefreshTrollProfileButton({
       <button type="button" className="profile-refresh-button" onClick={refreshProfile} disabled={working}>
         {working ? "↻ Actualisation…" : "↻ Actualiser le profil"}
       </button>
-      {message && <span className="profile-refresh-message" role="status">{message}</span>}
+      {message && <output className="profile-refresh-message">{message}</output>}
       {error && <span className="profile-refresh-error" role="alert">{error}</span>}
     </div>
   );

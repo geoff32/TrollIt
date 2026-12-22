@@ -12,10 +12,10 @@ async function responseError(response: Response) {
 export default function RefreshFliesButton({
   trollId,
   onRefreshed,
-}: {
+}: Readonly<{
   trollId?: number;
   onRefreshed?: (flies: TrollFly[], retrievedAt: string) => void | Promise<void>;
-}) {
+}>) {
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -51,7 +51,7 @@ export default function RefreshFliesButton({
       <button type="button" className="profile-refresh-button" onClick={refreshFlies} disabled={working}>
         {working ? "↻ Actualisation…" : "↻ Actualiser les mouches"}
       </button>
-      {message && <span className="profile-refresh-message" role="status">{message}</span>}
+      {message && <output className="profile-refresh-message">{message}</output>}
       {error && <span className="profile-refresh-error" role="alert">{error}</span>}
     </div>
   );

@@ -20,10 +20,10 @@ async function responseError(response: Response) {
 export default function ScriptCallUsagePanel({
   editable = false,
   trollId,
-}: {
+}: Readonly<{
   editable?: boolean;
   trollId?: number;
-}) {
+}>) {
   const [usage, setUsage] = useState<TrollScriptCallUsage | null>(null);
   const [limits, setLimits] = useState<TrollScriptCallUsage["limits"]>({
     dynamicLimit: 24,
@@ -105,7 +105,7 @@ export default function ScriptCallUsagePanel({
           </>
         )}
       </Heading>
-      {loading ? <p className="muted" role="status">Chargement des compteurs…</p> : null}
+      {loading ? <p className="muted"><output>Chargement des compteurs…</output></p> : null}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
       {usage ? (
@@ -147,7 +147,7 @@ export default function ScriptCallUsagePanel({
           <button className="profile-refresh-button" type="submit" disabled={saving || loading || !usage}>
             {saving ? "Enregistrement…" : "Enregistrer les limites"}
           </button>
-          {message ? <p className="profile-refresh-message" role="status">{message}</p> : null}
+          {message ? <p className="profile-refresh-message"><output>{message}</output></p> : null}
         </form>
       ) : null}
     </Container>

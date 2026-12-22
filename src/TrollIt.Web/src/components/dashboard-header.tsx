@@ -7,10 +7,10 @@ import Link from "next/link";
 export default function DashboardHeader({
   displayName,
   activePage,
-}: {
+}: Readonly<{
   displayName: string;
   activePage: "home" | "groups" | "sharing" | "diplomacy" | "profile" | "help";
-}) {
+}>) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");

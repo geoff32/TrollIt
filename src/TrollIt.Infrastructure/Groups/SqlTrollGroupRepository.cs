@@ -402,20 +402,6 @@ public sealed class SqlTrollGroupRepository(
             invitations.Select(row => new GroupInvitation(row.Id, row.InviteCodeHash, row.CreatedAt, row.ExpiresAt)));
     }
 
-    private async Task ExecuteGroupOperationAsync(
-        string procedure,
-        object parameters,
-        CancellationToken cancellationToken)
-    {
-        await using var connection = CreateConnection();
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                procedure,
-                parameters,
-                commandType: CommandType.StoredProcedure,
-                cancellationToken: cancellationToken));
-    }
-
     private static string HashInviteCode(string inviteCode) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(inviteCode.Trim())));
 
