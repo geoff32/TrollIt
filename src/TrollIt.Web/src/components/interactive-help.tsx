@@ -227,7 +227,7 @@ export default function InteractiveHelp() {
         <span className="interactive-help-label" aria-hidden="true">Aide interactive</span>
       </button>
       {isOpen && step && (
-        <section className="interactive-help-card" role="dialog" aria-modal="false" aria-labelledby="interactive-help-title">
+        <dialog className="interactive-help-card" open aria-modal="false" aria-labelledby="interactive-help-title">
           <div className="interactive-help-card-heading">
             <span className="eyebrow">GUIDE · ÉTAPE {stepIndex + 1}/{steps.length}</span>
             <button type="button" className="interactive-help-close" onClick={closeHelp} aria-label="Fermer l’aide interactive">×</button>
@@ -251,7 +251,7 @@ export default function InteractiveHelp() {
               <button type="button" className="interactive-help-next" onClick={closeHelp}>Terminer</button>
             )}
           </div>
-        </section>
+        </dialog>
       )}
     </>
   );

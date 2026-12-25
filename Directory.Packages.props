@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
     <!-- Aspire -->
@@ -17,6 +18,9 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.1.0" />
+    <!-- Transitive dependencies (security fixes) -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- OpenTelemetry -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />

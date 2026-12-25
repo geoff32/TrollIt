@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 
 function submitButtonLabel(mode: "login" | "register" | "reset", submitting: boolean) {
@@ -24,7 +24,7 @@ export default function AuthForm({
   const isRegister = mode === "register";
   const isReset = mode === "reset";
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setSuccess("");
@@ -40,11 +40,12 @@ export default function AuthForm({
     }
 
     setSubmitting(true);
-    const endpoint = isReset
-      ? "/api/auth/reset-password"
-      : isRegister
-        ? "/api/users/register"
-        : "/api/auth/login";
+    let endpoint = "/api/auth/login";
+    if (isReset) {
+      endpoint = "/api/auth/reset-password";
+    } else if (isRegister) {
+      endpoint = "/api/users/register";
+    }
 
     try {
       const response = await fetch(endpoint, {

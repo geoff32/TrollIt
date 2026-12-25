@@ -163,20 +163,24 @@ public sealed class SqlTrollGroupRepository(
         var equipment = (await results.ReadAsync<TrollProfileEquipmentRow>()).AsList();
         var flies = (await results.ReadAsync<TrollProfileFlyRow>()).AsList();
         var fliesSnapshots = (await results.ReadAsync<TrollProfileFlySnapshotRow>()).AsList();
-        return profiles.Select(profile =>
-            new TrollGroupProfile(
-                profile.UserId,
-                TrollProfileAssembler.Assemble(
-                    profile,
-                    characteristics.Where(row => row.UserId == profile.UserId),
-                    talents.Where(row => row.UserId == profile.UserId),
-                    talentLevels.Where(row => row.UserId == profile.UserId),
-                    bonusMaluses.Where(row => row.UserId == profile.UserId),
-                    equipmentSnapshots.Where(row => row.UserId == profile.UserId),
-                    equipment.Where(row => row.UserId == profile.UserId),
-                    flies.Where(row => row.UserId == profile.UserId),
-                    fliesSnapshots.Where(row => row.UserId == profile.UserId))))
-            .ToArray();
+        return
+        [
+            .. profiles.Select(profile =>
+                new TrollGroupProfile(
+                    profile.UserId,
+                    TrollProfileAssembler.Assemble(new TrollProfileRows(
+                        profile,
+                        characteristics.Where(row => row.UserId == profile.UserId),
+                        talents.Where(row => row.UserId == profile.UserId),
+                        talentLevels.Where(row => row.UserId == profile.UserId),
+                        bonusMaluses.Where(row => row.UserId == profile.UserId),
+                        new TrollProfileEquipmentRows(
+                            equipmentSnapshots.Where(row => row.UserId == profile.UserId),
+                            equipment.Where(row => row.UserId == profile.UserId)),
+                        new TrollProfileFlyRows(
+                            flies.Where(row => row.UserId == profile.UserId),
+                            fliesSnapshots.Where(row => row.UserId == profile.UserId))))))
+        ];
     }
 
     public async Task<IReadOnlyList<TrollGroupMember>> GetMembersAsync(

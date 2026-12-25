@@ -101,7 +101,7 @@ export default function SharedTrollProfile({ trollId }: Readonly<{ trollId: stri
   }, [reloadKey, trollId]);
 
   if (loading) {
-    return <p className="muted" role="status">Chargement du profil…</p>;
+    return <p className="muted"><output>Chargement du profil…</output></p>;
   }
   if (error || !profile) {
     return (
@@ -115,7 +115,6 @@ export default function SharedTrollProfile({ trollId }: Readonly<{ trollId: stri
   const {
     currentHealthTotal,
     maximumHealthTotal,
-    healthPercentage,
     healthTone,
     actionAvailable,
     dlaLabel,
@@ -143,11 +142,7 @@ export default function SharedTrollProfile({ trollId }: Readonly<{ trollId: stri
         <summary className="profile-section-summary">
           <span className="eyebrow">PROFIL · SITUATION</span>
           <span className="muted profile-section-description">Santé, fatigue, concentration, points d’action et fin de DLA.</span>
-          <div
-            className="profile-section-meta"
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
+          <div className="profile-section-meta">
             <div className="profile-situation-actions">
               <TrollSituationConditions situation={profile.situation} />
               <RefreshTrollProfileButton
@@ -167,16 +162,12 @@ export default function SharedTrollProfile({ trollId }: Readonly<{ trollId: stri
               <span className={`health-value health-value--${healthTone}`}>{Math.round(currentHealthTotal)}</span>
               <small> / {Math.round(maximumHealthTotal)}</small>
             </strong>
-            <div
+            <progress
               className={`health-bar health-bar--${healthTone}`}
-              role="progressbar"
               aria-label="Points de vie"
-              aria-valuemin={0}
-              aria-valuemax={Math.max(0, maximumHealthTotal)}
-              aria-valuenow={Math.max(0, Math.min(currentHealthTotal, maximumHealthTotal))}
-            >
-              <span style={{ width: `${healthPercentage}%` }} />
-            </div>
+              max={Math.max(0, maximumHealthTotal)}
+              value={Math.max(0, Math.min(currentHealthTotal, maximumHealthTotal))}
+            />
           </div>
           <div className={`vital-stat${actionAvailable ? " vital-stat--action-available" : ""}`}>
             <span>POINTS D’ACTION · FIN DE DLA</span>

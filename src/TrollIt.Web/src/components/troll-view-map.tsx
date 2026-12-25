@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 import type { TrollView, TrollViewEntity } from "@/lib/current-user";
 import { formatProfileRetrievedAt } from "@/lib/format-profile";
@@ -176,6 +176,886 @@ function buildChart(
   };
 }
 
+function LocationEntityItem({ entity, isSearchMatch }: Readonly<{ entity: TrollViewEntity; isSearchMatch: boolean }>) {
+  const monsterLevel = entity.category === "monstre" ? entity.level : null;
+  const raceName = entity.race ?? "Race inconnue";
+  const raceTooltipLevel = entity.level != null ? ` · Niveau ${entity.level}` : "";
+  const raceAriaLevel = entity.level != null ? `, niveau ${entity.level}` : "";
+  const raceTooltip = `${raceName}${raceTooltipLevel}`;
+  const raceAriaLabel = `${raceName}${raceAriaLevel}`;
+  return (
+    <div className={`troll-map-tooltip-item${isSearchMatch ? " troll-map-tooltip-item--search-match" : ""}`}>
+      <span>
+        <CategoryIcon category={entity.category} /> {getEntityName(entity)} · {entity.id}
+        {monsterLevel != null && (
+          <span className="troll-map-details-guild"> · Niveau {monsterLevel}</span>
+        )}
+        {entity.category === "troll" && entity.guildName && (
+          <span className="troll-map-details-guild"> · {entity.guildName}</span>
+        )}
+      </span>
+      {isSearchMatch && <small className="troll-map-search-match-label">Recherché</small>}
+      {entity.category === "troll" && entity.shortRaceName && (
+        <span
+          className="shared-troll-tag troll-map-race-tag"
+          data-race={entity.shortRaceName}
+          data-tooltip={raceTooltip}
+          aria-label={raceAriaLabel}
+        >
+          {entity.shortRaceName}{entity.level != null ? ` ${entity.level}` : ""}
+        </span>
+      )}
+      {entity.category === "troll" && entity.diplomaticRelation && (
+        <small className={`troll-map-diplomacy-tag troll-map-diplomacy-tag--${entity.diplomaticRelation}`}>
+          {getDiplomacyLabel(entity.diplomaticRelation)}
+        </small>
+      )}
+    </div>
+  );
+}
+
+function LocationDetailsPanel({
+  location,
+  position,
+  entitiesByLevel,
+  highlightedSearchEntities,
+  onCancelClose,
+  onScheduleClose,
+  onClose,
+}: Readonly<{
+  location: TrollViewLocation;
+  position: { left: number; top: number; above: boolean };
+  entitiesByLevel: ReturnType<typeof groupEntitiesByLevel>;
+  highlightedSearchEntities: ReadonlySet<string>;
+  onCancelClose: () => void;
+  onScheduleClose: () => void;
+  onClose: () => void;
+}>) {
+  return (
+    <section
+      className="troll-map-details-panel"
+      style={{
+        left: `${position.left}px`,
+        top: `${position.top}px`,
+        transform: position.above ? "translateY(-100%)" : undefined,
+      }}
+      aria-label={`Éléments sur la case X ${location.x}, Y ${location.y}`}
+      onPointerEnter={onCancelClose}
+      onPointerLeave={onScheduleClose}
+      onFocusCapture={onCancelClose}
+      onBlurCapture={(event) => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+          onScheduleClose();
+        }
+      }}
+    >
+      <div className="troll-map-details-heading">
+        <strong>Case X {location.x} · Y {location.y}</strong>
+        <span>{location.entities.length} élément{location.entities.length > 1 ? "s" : ""}</span>
+        <button
+          type="button"
+          aria-label="Fermer le détail de la case"
+          onClick={onClose}
+        >×</button>
+      </div>
+      <div className="troll-map-tooltip-items">
+        {entitiesByLevel.map(({ level, entities }) => (
+          <section className="troll-map-details-level" key={level} aria-label={`Niveau ${level}`}>
+            <strong>N {level}</strong>
+            {entities.map((entity, index) => (
+              <LocationEntityItem
+                key={`${entity.category}-${entity.id}-${index}`}
+                entity={entity}
+                isSearchMatch={highlightedSearchEntities.has(`${entity.category}:${entity.id}:${location.x},${location.y}`)}
+              />
+            ))}
+          </section>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function clampSelection(
+  value: number | null,
+  bounds: { min: number; max: number } | null,
+) {
+  if (!bounds) return value;
+  return Math.max(bounds.min, Math.min(bounds.max, value ?? bounds.min));
+}
+
+function filterMonsterSearchResults(
+  entities: TrollViewEntity[],
+  criteria: {
+    name: string | null;
+    family: string | null;
+    number: string;
+    nameQuery: string;
+    levelMin: number | null;
+    levelMax: number | null;
+  },
+) {
+  const numberQuery = criteria.number.trim();
+  const nameQuery = criteria.nameQuery.trim();
+  return entities
+    .filter((entity) =>
+      entity.category === "monstre" &&
+      entity.level != null &&
+      (!criteria.family || entity.family === criteria.family) &&
+      (!criteria.name || entity.monsterBaseName === criteria.name) &&
+      (!numberQuery || (Number.isInteger(Number(numberQuery)) && entity.id === Number(numberQuery))) &&
+      (!nameQuery || normalizeSearch(entity.monsterBaseName ?? "").includes(normalizeSearch(nameQuery))) &&
+      (criteria.levelMin === null || entity.level >= criteria.levelMin) &&
+      (criteria.levelMax === null || entity.level <= criteria.levelMax),
+    )
+    .sort((left, right) =>
+      (left.level ?? 0) - (right.level ?? 0) ||
+      getEntityName(left).localeCompare(getEntityName(right), "fr"),
+    );
+}
+
+function filterTrollSearchResults(
+  entities: TrollViewEntity[],
+  criteria: { number: string; nameQuery: string; guild: string | null },
+) {
+  const numberQuery = criteria.number.trim();
+  const nameQuery = criteria.nameQuery.trim();
+  return entities
+    .filter((entity) =>
+      entity.category === "troll" &&
+      (!numberQuery || (Number.isInteger(Number(numberQuery)) && entity.id === Number(numberQuery))) &&
+      (!nameQuery || normalizeSearch(entity.name ?? "").includes(normalizeSearch(nameQuery))) &&
+      (!criteria.guild ||
+        entity.guildName?.split(",").some((guild) =>
+          normalizeSearch(guild) === normalizeSearch(criteria.guild!),
+        )),
+    )
+    .sort((left, right) =>
+      getEntityName(left).localeCompare(getEntityName(right), "fr") || left.id - right.id,
+    );
+}
+
+function ViewStatusMessages({
+  loading,
+  view,
+  error,
+}: Readonly<{ loading: boolean; view: TrollView | null; error: string | null }>) {
+  return (
+    <>
+      {error && <p className="profile-refresh-error troll-view-error" role="alert">{error}</p>}
+      {loading && <output className="troll-view-state">Chargement de la vue enregistrée…</output>}
+      {!loading && !view && !error && (
+        <p className="troll-view-state">La vue n’a pas encore été récupérée. Utilisez le bouton pour la charger une première fois.</p>
+      )}
+    </>
+  );
+}
+
+function getHoverCell(event: React.PointerEvent<HTMLElement>, chart: ReturnType<typeof buildChart>): { x: number; y: number } | null {
+  if (event.pointerType === "touch" || (event.target as Element).closest(".troll-map-marker")) return null;
+  const plot = event.currentTarget;
+  const bounds = plot.getBoundingClientRect();
+  const x = Math.round(chart.xMin + ((event.clientX - bounds.left - plot.clientLeft) / plot.clientWidth) * chart.xSpan);
+  const y = Math.round(chart.yMax - ((event.clientY - bounds.top - plot.clientTop) / plot.clientHeight) * chart.ySpan);
+  if (chart.locations.some((location) => location.x === x && location.y === y)) return null;
+  return { x, y };
+}
+
+function isSameCell(
+  left: { x: number; y: number } | null,
+  right: { x: number; y: number } | null,
+) {
+  if (left === null || right === null) return left === right;
+  return left.x === right.x && left.y === right.y;
+}
+
+function getPlotClassName(dragging: boolean) {
+  return dragging ? "troll-map-plot troll-map-plot--dragging" : "troll-map-plot";
+}
+
+function refreshLabel(refreshing: boolean) {
+  return refreshing ? "Actualisation…" : "↻ Actualiser la vue";
+}
+
+function suppressClickAfterDrag(
+  event: React.MouseEvent<HTMLElement>,
+  draggedClick: { current: { clientX: number; clientY: number; timeout: number } | null },
+) {
+  const drag = draggedClick.current;
+  if (drag && Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 3) {
+    event.preventDefault();
+    event.stopPropagation();
+    window.clearTimeout(drag.timeout);
+    draggedClick.current = null;
+  }
+}
+
+function getPointerSliderValue(event: React.PointerEvent<HTMLButtonElement>, sliderMax: number) {
+  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return null;
+  const track = event.currentTarget.parentElement;
+  if (!track) return null;
+  const bounds = track.getBoundingClientRect();
+  const position = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+  return Math.round(position * sliderMax);
+}
+
+function SearchPagination({
+  label,
+  page,
+  pageCount,
+  onPageChange,
+}: Readonly<{
+  label: string;
+  page: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+}>) {
+  if (pageCount <= 1) return null;
+  return (
+    <nav className="troll-map-search-pagination" aria-label={label}>
+      <button type="button" onClick={() => onPageChange(Math.max(1, page - 1))} disabled={page === 1}>
+        Précédent
+      </button>
+      <span>Page {page} sur {pageCount}</span>
+      <button
+        type="button"
+        onClick={() => onPageChange(Math.min(pageCount, page + 1))}
+        disabled={page === pageCount}
+      >
+        Suivant
+      </button>
+    </nav>
+  );
+}
+
+function DepthFieldset({
+  disabled,
+  selectedMin,
+  selectedMax,
+  from,
+  to,
+  sliderMax,
+  onMove,
+  onKeyDown,
+}: Readonly<{
+  disabled: boolean;
+  selectedMin: number | null;
+  selectedMax: number | null;
+  from: number;
+  to: number;
+  sliderMax: number;
+  onMove: (handle: "from" | "to", event: React.PointerEvent<HTMLButtonElement>) => void;
+  onKeyDown: (handle: "from" | "to", event: React.KeyboardEvent<HTMLButtonElement>) => void;
+}>) {
+  const fromPercent = `${(from / Math.max(1, sliderMax)) * 100}%`;
+  const toPercent = `${(to / Math.max(1, sliderMax)) * 100}%`;
+  const pointerCapture = {
+    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLButtonElement>) =>
+      event.currentTarget.releasePointerCapture(event.pointerId),
+    onPointerCancel: (event: React.PointerEvent<HTMLButtonElement>) =>
+      event.currentTarget.releasePointerCapture(event.pointerId),
+  };
+  return (
+    <fieldset className="troll-map-depth-filter" disabled={disabled}>
+      <legend>Profondeur N</legend>
+      <div className="troll-map-depth-values" aria-live="polite">
+        <span>De <strong>{selectedMax}</strong></span>
+        <span>à <strong>{selectedMin}</strong></span>
+      </div>
+      <div
+        className="troll-map-depth-range"
+        style={{
+          "--depth-start": fromPercent,
+          "--depth-end": toPercent,
+        } as React.CSSProperties}
+      >
+        <span className="troll-map-depth-track" aria-hidden="true" />
+        <span className="troll-map-depth-selection" aria-hidden="true" />
+        <button
+          type="button"
+          className="troll-map-depth-thumb"
+          style={{ left: fromPercent }}
+          role="slider"
+          aria-label="Profondeur de, limite la moins profonde"
+          aria-valuemin={0}
+          aria-valuemax={to}
+          aria-valuenow={from}
+          {...pointerCapture}
+          onPointerMove={(event) => onMove("from", event)}
+          onKeyDown={(event) => onKeyDown("from", event)}
+        />
+        <button
+          type="button"
+          className="troll-map-depth-thumb"
+          style={{ left: toPercent }}
+          role="slider"
+          aria-label="Profondeur à, limite la plus profonde"
+          aria-valuemin={from}
+          aria-valuemax={sliderMax}
+          aria-valuenow={to}
+          {...pointerCapture}
+          onPointerMove={(event) => onMove("to", event)}
+          onKeyDown={(event) => onKeyDown("to", event)}
+        />
+      </div>
+    </fieldset>
+  );
+}
+
+function MonsterNamePicker({
+  disabled,
+  selectedName,
+  nameQuery,
+  names,
+  onQueryChange,
+  onSelectName,
+  onSelectAll,
+}: Readonly<{
+  disabled: boolean;
+  selectedName: string;
+  nameQuery: string;
+  names: string[];
+  onQueryChange: (query: string) => void;
+  onSelectName: (name: string) => void;
+  onSelectAll: () => void;
+}>) {
+  return (
+    <div className="troll-map-monster-name-search">
+      <span>Nom du monstre</span>
+      <details className="troll-map-monster-name-picker">
+        <summary><strong>{selectedName || "Tous les monstres"}</strong></summary>
+        <div className="troll-map-monster-name-dropdown">
+          <input
+            type="search"
+            value={nameQuery}
+            onChange={(event) => onQueryChange(event.currentTarget.value)}
+            placeholder="Filtrer les noms…"
+            disabled={disabled}
+            aria-label="Filtrer les noms de monstres"
+          />
+          <div className="troll-map-monster-name-options" role="listbox" aria-label="Monstres">
+            <button
+              type="button"
+              role="option"
+              aria-selected={!selectedName}
+              onClick={(event) => {
+                onSelectAll();
+                event.currentTarget.closest("details")?.removeAttribute("open");
+              }}
+            >
+              Tous les monstres
+            </button>
+            {names.map((name) => (
+              <button
+                type="button"
+                role="option"
+                aria-selected={selectedName === name}
+                key={name}
+                onClick={(event) => {
+                  onSelectName(name);
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                }}
+              >
+                {name}
+              </button>
+            ))}
+            {names.length === 0 && (
+              <span className="troll-map-search-empty">Aucun nom correspondant.</span>
+            )}
+          </div>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function MonsterLevelFieldset({
+  disabled,
+  bounds,
+  selectedMin,
+  selectedMax,
+  from,
+  to,
+  sliderMax,
+  onMove,
+  onKeyDown,
+}: Readonly<{
+  disabled: boolean;
+  bounds: { min: number; max: number };
+  selectedMin: number | null;
+  selectedMax: number | null;
+  from: number;
+  to: number;
+  sliderMax: number;
+  onMove: (handle: "from" | "to", event: React.PointerEvent<HTMLButtonElement>) => void;
+  onKeyDown: (handle: "from" | "to", event: React.KeyboardEvent<HTMLButtonElement>) => void;
+}>) {
+  const fromPercent = `${(from / Math.max(1, sliderMax)) * 100}%`;
+  const toPercent = `${(to / Math.max(1, sliderMax)) * 100}%`;
+  const pointerCapture = {
+    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLButtonElement>) =>
+      event.currentTarget.releasePointerCapture(event.pointerId),
+    onPointerCancel: (event: React.PointerEvent<HTMLButtonElement>) =>
+      event.currentTarget.releasePointerCapture(event.pointerId),
+  };
+  return (
+    <fieldset className="troll-map-depth-filter" disabled={disabled}>
+      <legend>Niveau du monstre</legend>
+      <div className="troll-map-depth-values" aria-live="polite">
+        <span>De <strong>{selectedMin}</strong></span>
+        <span>à <strong>{selectedMax}</strong></span>
+      </div>
+      <div
+        className="troll-map-depth-range"
+        style={{
+          "--depth-start": fromPercent,
+          "--depth-end": toPercent,
+        } as React.CSSProperties}
+      >
+        <span className="troll-map-depth-track" aria-hidden="true" />
+        <span className="troll-map-depth-selection" aria-hidden="true" />
+        <button
+          type="button"
+          className="troll-map-depth-thumb"
+          style={{ left: fromPercent }}
+          role="slider"
+          aria-label="Niveau minimum des monstres"
+          aria-valuemin={bounds.min}
+          aria-valuemax={selectedMax ?? bounds.max}
+          aria-valuenow={selectedMin ?? bounds.min}
+          {...pointerCapture}
+          onPointerMove={(event) => onMove("from", event)}
+          onKeyDown={(event) => onKeyDown("from", event)}
+        />
+        <button
+          type="button"
+          className="troll-map-depth-thumb"
+          style={{ left: toPercent }}
+          role="slider"
+          aria-label="Niveau maximum des monstres"
+          aria-valuemin={selectedMin ?? bounds.min}
+          aria-valuemax={bounds.max}
+          aria-valuenow={selectedMax ?? bounds.max}
+          {...pointerCapture}
+          onPointerMove={(event) => onMove("to", event)}
+          onKeyDown={(event) => onKeyDown("to", event)}
+        />
+      </div>
+    </fieldset>
+  );
+}
+
+function LocationMarker({
+  location,
+  bounds,
+  highlightedSearchEntities,
+  onShow,
+  onHide,
+}: Readonly<{
+  location: TrollViewLocation;
+  bounds: { xMin: number; xMax: number; yMin: number; yMax: number };
+  highlightedSearchEntities: ReadonlySet<string>;
+  onShow: (location: TrollViewLocation, anchor: HTMLButtonElement, pin?: boolean) => void;
+  onHide: () => void;
+}>) {
+  const left = ((location.x - bounds.xMin) / (bounds.xMax - bounds.xMin)) * 100;
+  const top = ((bounds.yMax - location.y) / (bounds.yMax - bounds.yMin)) * 100;
+  const categories = [...new Set(location.entities.map((entity) => entity.category))];
+  const markerCategory = categories.length === 1 ? categories[0] : "group";
+  const diplomaticRelations = [...new Set(location.entities
+    .filter((entity) => entity.category === "troll")
+    .map((entity) => entity.diplomaticRelation)
+    .filter((relation): relation is "ally" | "enemy" => relation != null))];
+  const markerRelation = diplomaticRelations.length === 1 ? diplomaticRelations[0] : null;
+  const hasSearchMatch = location.entities.some((entity) =>
+    highlightedSearchEntities.has(`${entity.category}:${entity.id}:${location.x},${location.y}`),
+  );
+  const markerClassName = [
+    "troll-map-marker",
+    `troll-map-marker--${markerCategory}`,
+    markerRelation && `troll-map-marker--${markerRelation}`,
+    hasSearchMatch && "troll-map-marker--search-match",
+  ].filter(Boolean).join(" ");
+  const relationLabel = markerRelation ? `, ${getDiplomacyLabel(markerRelation)?.toLowerCase()}` : "";
+  const searchLabel = hasSearchMatch ? ", résultat de recherche" : "";
+  const markerAriaLabel = `Case X ${location.x}, Y ${location.y} : ${location.entities.length} élément${location.entities.length > 1 ? "s" : ""}${relationLabel}${searchLabel}`;
+  return (
+    <button
+      type="button"
+      className={markerClassName}
+      style={{ left: `${left}%`, top: `${top}%` }}
+      aria-label={markerAriaLabel}
+      onPointerEnter={(event) => onShow(location, event.currentTarget)}
+      onPointerLeave={onHide}
+      onFocus={(event) => onShow(location, event.currentTarget)}
+      onBlur={onHide}
+      onClick={(event) => onShow(location, event.currentTarget, true)}
+    >
+      <span className="troll-map-group-icons" aria-hidden="true">
+        {categories.slice(0, 3).map((category) => (
+          <span key={category}><CategoryIcon category={category} /></span>
+        ))}
+      </span>
+      {location.entities.length > 1 && (
+        <span className="troll-map-group-count" aria-hidden="true">{location.entities.length}</span>
+      )}
+    </button>
+  );
+}
+
+function RetrievedAtLabel({ retrievedAt }: Readonly<{ retrievedAt: string | null }>) {
+  if (!retrievedAt) return null;
+  return (
+    <span className="profile-updated">
+      Dernière mise à jour : {formatProfileRetrievedAt(retrievedAt)}
+    </span>
+  );
+}
+
+function TrollViewLegend({ view }: Readonly<{ view: TrollView | null }>) {
+  return (
+    <div className="troll-view-legend" aria-label="Catégories affichées">
+      {Object.entries(categoryDetails).map(([category, details]) => (
+        <span key={category}><CategoryIcon category={category as TrollViewEntity["category"]} /> {details.label}</span>
+      ))}
+      {view?.entities.some((entity) => entity.diplomaticRelation === "ally") && (
+        <span className="troll-map-legend-ally">● Alliés</span>
+      )}
+      {view?.entities.some((entity) => entity.diplomaticRelation === "enemy") && (
+        <span className="troll-map-legend-enemy">● Ennemis</span>
+      )}
+    </div>
+  );
+}
+
+function OriginSummary({ origin }: Readonly<{ origin: TrollView["origin"] }>) {
+  return (
+    <div className="troll-map-origin" aria-label="Origine de la vue">
+      <strong>Origine de la vue</strong>
+      <span>X {origin.x} · Y {origin.y} · N {origin.n}</span>
+      {origin.horizontalSight > 0 && (
+        <span>Portée horizontale : {origin.horizontalSight}</span>
+      )}
+    </div>
+  );
+}
+
+function useGuildDirectory(guildsUrl: string) {
+  const [guilds, setGuilds] = useState<string[]>([]);
+  const [guildError, setGuildError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch(guildsUrl, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(await responseError(response));
+        return readJson<string[]>(response, []);
+      })
+      .then((directory) => {
+        if (active) setGuilds(directory);
+      })
+      .catch((loadError: unknown) => {
+        if (active) {
+          setGuildError(loadError instanceof Error ? loadError.message : "Impossible de charger les guildes.");
+        }
+      });
+
+    return () => { active = false; };
+  }, [guildsUrl]);
+
+  return { guilds, guildError };
+}
+
+function TrollSearchPanel({
+  hasChart,
+  hasView,
+  trollNumberQuery,
+  setTrollNumberQuery,
+  trollNameQuery,
+  setTrollNameQuery,
+  trollGuildQuery,
+  setTrollGuildQuery,
+  selectedTrollGuild,
+  setSelectedTrollGuild,
+  filteredGuilds,
+  guildError,
+  trollSearchResults,
+  paginatedTrollSearchResults,
+  trollResultsPage,
+  setTrollResultsPage,
+  trollResultsPageCount,
+  trollEmptyMessage,
+  centerOnEntity,
+}: Readonly<{
+  hasChart: boolean;
+  hasView: boolean;
+  trollNumberQuery: string;
+  setTrollNumberQuery: (value: string) => void;
+  trollNameQuery: string;
+  setTrollNameQuery: (value: string) => void;
+  trollGuildQuery: string;
+  setTrollGuildQuery: (value: string) => void;
+  selectedTrollGuild: string;
+  setSelectedTrollGuild: (value: string) => void;
+  filteredGuilds: string[];
+  guildError: string;
+  trollSearchResults: TrollViewEntity[];
+  paginatedTrollSearchResults: TrollViewEntity[];
+  trollResultsPage: number;
+  setTrollResultsPage: (page: number) => void;
+  trollResultsPageCount: number;
+  trollEmptyMessage: string;
+  centerOnEntity: (entity: TrollViewEntity) => void;
+}>) {
+  return (
+    <details className="troll-map-filters troll-map-search troll-map-troll-search">
+      <summary>Recherche de trolls</summary>
+      <div className="troll-map-filter-controls">
+        <label className="troll-map-monster-family-search">
+          <span>Numéro du troll</span>
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={trollNumberQuery}
+            onChange={(event) => {
+              setTrollNumberQuery(event.currentTarget.value);
+              setTrollResultsPage(1);
+            }}
+            placeholder="Tous les numéros"
+          />
+        </label>
+        <label className="troll-map-monster-family-search">
+          <span>Nom du troll</span>
+          <input
+            type="search"
+            value={trollNameQuery}
+            onChange={(event) => {
+              setTrollNameQuery(event.currentTarget.value);
+              setTrollResultsPage(1);
+            }}
+            placeholder="Tous les noms"
+          />
+        </label>
+        <div className="troll-map-monster-name-search">
+          <span>Guilde</span>
+          <details className="troll-map-monster-name-picker">
+            <summary><strong>{selectedTrollGuild || "Toutes les guildes"}</strong></summary>
+            <div className="troll-map-monster-name-dropdown">
+              <input
+                type="search"
+                value={trollGuildQuery}
+                onChange={(event) => {
+                  setTrollGuildQuery(event.currentTarget.value);
+                  setSelectedTrollGuild("");
+                  setTrollResultsPage(1);
+                }}
+                placeholder="Filtrer les guildes…"
+                aria-label="Filtrer les guildes"
+              />
+              <div className="troll-map-monster-name-options" role="listbox" aria-label="Guildes">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={!selectedTrollGuild}
+                  onClick={(event) => {
+                    setSelectedTrollGuild("");
+                    setTrollGuildQuery("");
+                    setTrollResultsPage(1);
+                    event.currentTarget.closest("details")?.removeAttribute("open");
+                  }}
+                >
+                  Toutes les guildes
+                </button>
+                {filteredGuilds.map((guild) => (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedTrollGuild === guild}
+                    key={guild}
+                    onClick={(event) => {
+                      setSelectedTrollGuild(guild);
+                      setTrollGuildQuery("");
+                      setTrollResultsPage(1);
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                    }}
+                  >
+                    {guild}
+                  </button>
+                ))}
+                {filteredGuilds.length === 0 && (
+                  <span className="troll-map-search-empty">Aucune guilde correspondante.</span>
+                )}
+              </div>
+            </div>
+          </details>
+        </div>
+        {guildError && <p className="profile-refresh-error" role="alert">{guildError}</p>}
+        {!hasChart && <p className="troll-map-search-empty">Chargez la vue pour rechercher des trolls.</p>}
+        {hasView && (
+          <section className="troll-map-search-results" aria-labelledby="troll-map-troll-results-heading">
+            <h4 id="troll-map-troll-results-heading">
+              Résultats de recherche <span>{trollSearchResults.length}</span>
+            </h4>
+            {trollSearchResults.length > 0 ? (
+              <>
+                <ul>
+                  {paginatedTrollSearchResults.map((entity, index) => (
+                    <li key={`${entity.id}-${index}`}>
+                      <button
+                        type="button"
+                        className="troll-map-search-result"
+                        onClick={() => centerOnEntity(entity)}
+                        aria-label={`Centrer la carte sur ${getEntityName(entity)}, troll numéro ${entity.id}, X ${entity.x}, Y ${entity.y}`}
+                      >
+                        <strong>{getEntityName(entity)} · Troll #{entity.id}</strong>
+                        {entity.guildName && <span>{entity.guildName}</span>}
+                        {entity.diplomaticRelation && (
+                          <span className={`troll-map-diplomacy-tag troll-map-diplomacy-tag--${entity.diplomaticRelation}`}>
+                            {getDiplomacyLabel(entity.diplomaticRelation)}
+                          </span>
+                        )}
+                        <span>X {entity.x} · Y {entity.y} · N {entity.n}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <SearchPagination
+                  label="Pagination des résultats des trolls"
+                  page={trollResultsPage}
+                  pageCount={trollResultsPageCount}
+                  onPageChange={setTrollResultsPage}
+                />
+              </>
+            ) : (
+              <p className="troll-map-search-empty">{trollEmptyMessage}</p>
+            )}
+          </section>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function MonsterSearchPanel({
+  hasChart,
+  hasView,
+  monsterNumberQuery,
+  setMonsterNumberQuery,
+  monsterNamePicker,
+  selectedMonsterFamily,
+  setSelectedMonsterFamily,
+  setMonsterResultsPage,
+  monsterFamilies,
+  levelFieldset,
+  monsterSearchResults,
+  paginatedMonsterSearchResults,
+  monsterResultsPage,
+  monsterResultsPageCount,
+  monsterEmptyMessage,
+  centerOnEntity,
+}: Readonly<{
+  hasChart: boolean;
+  hasView: boolean;
+  monsterNumberQuery: string;
+  setMonsterNumberQuery: (value: string) => void;
+  monsterNamePicker: ComponentProps<typeof MonsterNamePicker>;
+  selectedMonsterFamily: string;
+  setSelectedMonsterFamily: (value: string) => void;
+  setMonsterResultsPage: (page: number) => void;
+  monsterFamilies: string[];
+  levelFieldset: ComponentProps<typeof MonsterLevelFieldset>;
+  monsterSearchResults: TrollViewEntity[];
+  paginatedMonsterSearchResults: TrollViewEntity[];
+  monsterResultsPage: number;
+  monsterResultsPageCount: number;
+  monsterEmptyMessage: string;
+  centerOnEntity: (entity: TrollViewEntity) => void;
+}>) {
+  return (
+    <details className="troll-map-filters troll-map-search troll-map-monster-search">
+      <summary>Recherche de monstres</summary>
+      <div className="troll-map-filter-controls">
+        <label className="troll-map-monster-family-search">
+          <span>Numéro du monstre</span>
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={monsterNumberQuery}
+            onChange={(event) => {
+              setMonsterNumberQuery(event.currentTarget.value);
+              setMonsterResultsPage(1);
+            }}
+            placeholder="Tous les numéros"
+            disabled={!hasView}
+          />
+        </label>
+        <MonsterNamePicker {...monsterNamePicker} />
+        <label className="troll-map-monster-family-search">
+          <span>Famille du monstre</span>
+          <select
+            value={selectedMonsterFamily}
+            onChange={(event) => {
+              setSelectedMonsterFamily(event.currentTarget.value);
+              setMonsterResultsPage(1);
+            }}
+            disabled={!hasView}
+          >
+            <option value="">Toutes les familles</option>
+            {monsterFamilies.map((family) => <option key={family} value={family}>{family}</option>)}
+          </select>
+        </label>
+        <MonsterLevelFieldset {...levelFieldset} />
+        {!hasChart && <p className="troll-map-search-empty">Chargez la vue pour rechercher des monstres.</p>}
+        {hasView && (
+          <section className="troll-map-search-results" aria-labelledby="troll-map-search-results-heading">
+            <h4 id="troll-map-search-results-heading">
+              Résultats de recherche <span>{monsterSearchResults.length}</span>
+            </h4>
+            {monsterSearchResults.length > 0 ? (
+              <>
+                <ul>
+                  {paginatedMonsterSearchResults.map((entity, index) => (
+                    <li key={`${entity.id}-${index}`}>
+                      <button
+                        type="button"
+                        className="troll-map-search-result"
+                        onClick={() => centerOnEntity(entity)}
+                        aria-label={`Centrer la carte sur ${getEntityName(entity)}, niveau ${entity.level}, X ${entity.x}, Y ${entity.y}`}
+                      >
+                        <strong>{getEntityName(entity)}</strong>
+                        <span>Niveau {entity.level}</span>
+                        <span>X {entity.x} · Y {entity.y} · N {entity.n}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <SearchPagination
+                  label="Pagination des résultats des monstres"
+                  page={monsterResultsPage}
+                  pageCount={monsterResultsPageCount}
+                  onPageChange={setMonsterResultsPage}
+                />
+              </>
+            ) : (
+              <p className="troll-map-search-empty">{monsterEmptyMessage}</p>
+            )}
+          </section>
+        )}
+      </div>
+    </details>
+  );
+}
+
 export default function TrollViewMap({
   viewUrl = "/api/trolls/view",
   refreshUrl = "/api/trolls/view/refresh",
@@ -191,8 +1071,7 @@ export default function TrollViewMap({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [guilds, setGuilds] = useState<string[]>([]);
-  const [guildError, setGuildError] = useState("");
+  const { guilds, guildError } = useGuildDirectory(guildsUrl);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [radius, setRadius] = useState(VIEW_RADIUS);
   const [depthMin, setDepthMin] = useState<number | null>(null);
@@ -294,25 +1173,6 @@ export default function TrollViewMap({
     return () => { active = false; };
   }, [viewUrl]);
 
-  useEffect(() => {
-    let active = true;
-    fetch(guildsUrl, { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(await responseError(response));
-        return readJson<string[]>(response, []);
-      })
-      .then((directory) => {
-        if (active) setGuilds(directory);
-      })
-      .catch((loadError: unknown) => {
-        if (active) {
-          setGuildError(loadError instanceof Error ? loadError.message : "Impossible de charger les guildes.");
-        }
-      });
-
-    return () => { active = false; };
-  }, [guildsUrl]);
-
   useEffect(() => () => {
     if (panFrame.current !== null) cancelAnimationFrame(panFrame.current);
     if (detailCloseTimer.current !== null) window.clearTimeout(detailCloseTimer.current);
@@ -345,18 +1205,14 @@ export default function TrollViewMap({
     return getMonsterLevelRange(view);
   }, [view]);
 
-  const selectedDepthMin = depthBounds
-    ? Math.max(depthBounds.min, Math.min(depthBounds.max, depthMin ?? depthBounds.min))
-    : depthMin;
-  const selectedDepthMax = depthBounds
-    ? Math.max(depthBounds.min, Math.min(depthBounds.max, depthMax ?? depthBounds.max))
-    : depthMax;
-  const selectedMonsterLevelMin = monsterLevelBounds
-    ? Math.max(monsterLevelBounds.min, Math.min(monsterLevelBounds.max, monsterLevelMin ?? monsterLevelBounds.min))
-    : monsterLevelMin;
-  const selectedMonsterLevelMax = monsterLevelBounds
-    ? Math.max(monsterLevelBounds.min, Math.min(monsterLevelBounds.max, monsterLevelMax ?? monsterLevelBounds.max))
-    : monsterLevelMax;
+  const selectedDepthMin = clampSelection(depthMin, depthBounds);
+  const selectedDepthMax = clampSelection(depthMax, depthBounds);
+  const selectedMonsterLevelMin = clampSelection(monsterLevelMin, monsterLevelBounds);
+  const selectedMonsterLevelMax = clampSelection(monsterLevelMax, monsterLevelBounds);
+
+  const hasTrollSearchCriteria = Boolean(
+    trollNumberQuery.trim() || trollNameQuery.trim() || selectedTrollGuild,
+  );
 
   const monsterNames = useMemo(
     () => [...new Set(
@@ -401,24 +1257,15 @@ export default function TrollViewMap({
   );
 
   const monsterSearchResults = useMemo(
-    () => hasMonsterSearchCriteria
-      ? view?.entities
-      .filter((entity) =>
-        entity.category === "monstre" &&
-        entity.level != null &&
-        (!selectedMonsterFamily || entity.family === selectedMonsterFamily) &&
-        (!selectedMonsterName || entity.monsterBaseName === selectedMonsterName) &&
-        (!monsterNumberQuery.trim() ||
-          (Number.isInteger(Number(monsterNumberQuery)) && entity.id === Number(monsterNumberQuery))) &&
-        (!monsterNameQuery.trim() ||
-          normalizeSearch(entity.monsterBaseName ?? "").includes(normalizeSearch(monsterNameQuery))) &&
-        (selectedMonsterLevelMin === null || entity.level >= selectedMonsterLevelMin) &&
-        (selectedMonsterLevelMax === null || entity.level <= selectedMonsterLevelMax),
-      )
-      .sort((left, right) =>
-        (left.level ?? 0) - (right.level ?? 0) ||
-        getEntityName(left).localeCompare(getEntityName(right), "fr"),
-      ) ?? []
+    () => hasMonsterSearchCriteria && view
+      ? filterMonsterSearchResults(view.entities, {
+          name: selectedMonsterName,
+          family: selectedMonsterFamily,
+          number: monsterNumberQuery,
+          nameQuery: monsterNameQuery,
+          levelMin: selectedMonsterLevelMin,
+          levelMax: selectedMonsterLevelMax,
+        })
       : [],
     [
       view,
@@ -432,28 +1279,14 @@ export default function TrollViewMap({
     ],
   );
   const trollSearchResults = useMemo(
-    () => {
-      if (!trollNumberQuery.trim() && !trollNameQuery.trim() && !selectedTrollGuild) return [];
-      return view?.entities
-        .filter((entity) =>
-          entity.category === "troll" &&
-          (!trollNumberQuery.trim() ||
-            (Number.isInteger(Number(trollNumberQuery)) && entity.id === Number(trollNumberQuery))) &&
-          (!trollNameQuery.trim() ||
-            normalizeSearch(entity.name ?? "").includes(normalizeSearch(trollNameQuery))) &&
-          (!selectedTrollGuild ||
-            entity.guildName?.split(",").some((guild) =>
-              normalizeSearch(guild) === normalizeSearch(selectedTrollGuild),
-            )),
-        )
-        .sort((left, right) =>
-          getEntityName(left).localeCompare(getEntityName(right), "fr") || left.id - right.id,
-        ) ?? [];
-    },
-    [view, trollNumberQuery, trollNameQuery, selectedTrollGuild],
-  );
-  const hasTrollSearchCriteria = Boolean(
-    trollNumberQuery.trim() || trollNameQuery.trim() || selectedTrollGuild,
+    () => view && hasTrollSearchCriteria
+      ? filterTrollSearchResults(view.entities, {
+          number: trollNumberQuery,
+          nameQuery: trollNameQuery,
+          guild: selectedTrollGuild,
+        })
+      : [],
+    [view, hasTrollSearchCriteria, trollNumberQuery, trollNameQuery, selectedTrollGuild],
   );
   const trollEmptyMessage = hasTrollSearchCriteria
     ? "Aucun troll ne correspond à cette recherche."
@@ -481,7 +1314,7 @@ export default function TrollViewMap({
     trollResultsPage * TROLL_RESULTS_PAGE_SIZE,
   );
 
-  function startDragging(event: React.PointerEvent<HTMLDivElement>) {
+  function startDragging(event: React.PointerEvent<HTMLElement>) {
     if (event.button !== 0 || !chart) return;
     setHoveredCell(null);
     dragStart.current = {
@@ -494,23 +1327,14 @@ export default function TrollViewMap({
     };
   }
 
-  function dragMap(event: React.PointerEvent<HTMLDivElement>) {
+  function dragMap(event: React.PointerEvent<HTMLElement>) {
     const start = dragStart.current;
     if (!chart) return;
     if (!start) {
-      if (event.pointerType === "touch" || (event.target as Element).closest(".troll-map-marker")) {
-        setHoveredCell(null);
-        return;
-      }
-      const plot = event.currentTarget;
-      const bounds = plot.getBoundingClientRect();
-      const x = Math.round(chart.xMin + ((event.clientX - bounds.left - plot.clientLeft) / plot.clientWidth) * chart.xSpan);
-      const y = Math.round(chart.yMax - ((event.clientY - bounds.top - plot.clientTop) / plot.clientHeight) * chart.ySpan);
-      if (chart.locations.some((location) => location.x === x && location.y === y)) {
-        setHoveredCell(null);
-      } else {
-        setHoveredCell((previous) => previous?.x === x && previous.y === y ? previous : { x, y });
-      }
+      setHoveredCell((previous) => {
+        const cell = getHoverCell(event, chart);
+        return isSameCell(previous, cell) ? previous : cell;
+      });
       return;
     }
     if (start.pointerId !== event.pointerId) return;
@@ -523,15 +1347,13 @@ export default function TrollViewMap({
       x: start.panX - ((event.clientX - start.clientX) / bounds.width) * chart.xSpan,
       y: start.panY + ((event.clientY - start.clientY) / bounds.height) * chart.ySpan,
     };
-    if (panFrame.current === null) {
-      panFrame.current = requestAnimationFrame(() => {
-        if (pendingPan.current) setPan(pendingPan.current);
-        panFrame.current = null;
-      });
-    }
+    panFrame.current ??= requestAnimationFrame(() => {
+      if (pendingPan.current) setPan(pendingPan.current);
+      panFrame.current = null;
+    });
   }
 
-  function stopDragging(event: React.PointerEvent<HTMLDivElement>) {
+  function stopDragging(event: React.PointerEvent<HTMLElement>) {
     if (dragStart.current?.pointerId !== event.pointerId) return;
     const finishedDrag = dragStart.current.moved;
     dragStart.current = null;
@@ -574,6 +1396,13 @@ export default function TrollViewMap({
     setDetailLocation(location);
     if (pin) {
       detailPinnedRef.current = true;
+    }
+  }
+
+  function cancelLocationDetailsClose() {
+    if (detailCloseTimer.current !== null) {
+      window.clearTimeout(detailCloseTimer.current);
+      detailCloseTimer.current = null;
     }
   }
 
@@ -682,12 +1511,8 @@ export default function TrollViewMap({
     handle: "from" | "to",
     event: React.PointerEvent<HTMLButtonElement>,
   ) {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const track = event.currentTarget.parentElement;
-    if (!track) return;
-    const bounds = track.getBoundingClientRect();
-    const position = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
-    setDepthHandle(handle, Math.round(position * depthSliderMax));
+    const value = getPointerSliderValue(event, depthSliderMax);
+    if (value !== null) setDepthHandle(handle, value);
   }
 
   function handleDepthKeyDown(
@@ -722,12 +1547,8 @@ export default function TrollViewMap({
     handle: "from" | "to",
     event: React.PointerEvent<HTMLButtonElement>,
   ) {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const track = event.currentTarget.parentElement;
-    if (!track) return;
-    const bounds = track.getBoundingClientRect();
-    const position = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
-    setMonsterLevelHandle(handle, Math.round(position * monsterLevelSliderMax));
+    const value = getPointerSliderValue(event, monsterLevelSliderMax);
+    if (value !== null) setMonsterLevelHandle(handle, value);
   }
 
   function handleMonsterLevelKeyDown(
@@ -750,11 +1571,7 @@ export default function TrollViewMap({
       <summary className="profile-section-summary">
         <span className="eyebrow">REPÉRAGE · VUE 2D</span>
         <span className="muted profile-section-description">Les présences sont placées selon leurs coordonnées X et Y ; survolez une case pour afficher les détails et le niveau N.</span>
-        <div
-          className="profile-section-meta"
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-        >
+        <div className="profile-section-meta">
           <div className="profile-refresh">
             <button
               type="button"
@@ -762,36 +1579,14 @@ export default function TrollViewMap({
               onClick={() => void refreshView()}
               disabled={loading || refreshing}
             >
-              {refreshing ? "Actualisation…" : "↻ Actualiser la vue"}
+              {refreshLabel(refreshing)}
             </button>
           </div>
-          {view?.retrievedAt && (
-            <span className="profile-updated">
-              Dernière mise à jour : {formatProfileRetrievedAt(view.retrievedAt)}
-            </span>
-          )}
+          <RetrievedAtLabel retrievedAt={view?.retrievedAt ?? null} />
         </div>
       </summary>
-      <div className="troll-view-legend" aria-label="Catégories affichées">
-        {Object.entries(categoryDetails).map(([category, details]) => (
-          <span key={category}><CategoryIcon category={category as TrollViewEntity["category"]} /> {details.label}</span>
-        ))}
-        {view?.entities.some((entity) => entity.diplomaticRelation === "ally") && (
-          <span className="troll-map-legend-ally">● Alliés</span>
-        )}
-        {view?.entities.some((entity) => entity.diplomaticRelation === "enemy") && (
-          <span className="troll-map-legend-enemy">● Ennemis</span>
-        )}
-      </div>
-      {view && (
-        <div className="troll-map-origin" aria-label="Origine de la vue">
-          <strong>Origine de la vue</strong>
-          <span>X {view.origin.x} · Y {view.origin.y} · N {view.origin.n}</span>
-          {view.origin.horizontalSight > 0 && (
-            <span>Portée horizontale : {view.origin.horizontalSight}</span>
-          )}
-        </div>
-      )}
+      <TrollViewLegend view={view} />
+      {view && <OriginSummary origin={view.origin} />}
       <details className="troll-map-filters">
         <summary>Filtres de la vue</summary>
         <div className="troll-map-filter-controls">
@@ -808,59 +1603,16 @@ export default function TrollViewMap({
             />
           </label>
           {depthBounds && (
-            <fieldset className="troll-map-depth-filter" disabled={!view}>
-              <legend>Profondeur N</legend>
-              <div className="troll-map-depth-values" aria-live="polite">
-                <span>De <strong>{selectedDepthMax}</strong></span>
-                <span>à <strong>{selectedDepthMin}</strong></span>
-              </div>
-              <div
-                className="troll-map-depth-range"
-                style={{
-                  "--depth-start": `${(depthFrom / Math.max(1, depthSliderMax)) * 100}%`,
-                  "--depth-end": `${(depthTo / Math.max(1, depthSliderMax)) * 100}%`,
-                } as React.CSSProperties}
-              >
-                <span className="troll-map-depth-track" aria-hidden="true" />
-                <span className="troll-map-depth-selection" aria-hidden="true" />
-                <button
-                  type="button"
-                  className="troll-map-depth-thumb"
-                  style={{ left: `${(depthFrom / Math.max(1, depthSliderMax)) * 100}%` }}
-                  role="slider"
-                  aria-label="Profondeur de, limite la moins profonde"
-                  aria-valuemin={0}
-                  aria-valuemax={depthTo}
-                  aria-valuenow={depthFrom}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                  }}
-                  onPointerMove={(event) => moveDepthHandle("from", event)}
-                  onPointerUp={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-                  onPointerCancel={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-                  onKeyDown={(event) => handleDepthKeyDown("from", event)}
-                />
-                <button
-                  type="button"
-                  className="troll-map-depth-thumb"
-                  style={{ left: `${(depthTo / Math.max(1, depthSliderMax)) * 100}%` }}
-                  role="slider"
-                  aria-label="Profondeur à, limite la plus profonde"
-                  aria-valuemin={depthFrom}
-                  aria-valuemax={depthSliderMax}
-                  aria-valuenow={depthTo}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                  }}
-                  onPointerMove={(event) => moveDepthHandle("to", event)}
-                  onPointerUp={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-                  onPointerCancel={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-                  onKeyDown={(event) => handleDepthKeyDown("to", event)}
-                />
-              </div>
-            </fieldset>
+            <DepthFieldset
+              disabled={!view}
+              selectedMin={selectedDepthMin}
+              selectedMax={selectedDepthMax}
+              from={depthFrom}
+              to={depthTo}
+              sliderMax={depthSliderMax}
+              onMove={moveDepthHandle}
+              onKeyDown={handleDepthKeyDown}
+            />
           )}
           <button type="button" className="profile-refresh-button" onClick={resetFilters} disabled={!view}>
             Réinitialiser les filtres
@@ -868,337 +1620,77 @@ export default function TrollViewMap({
         </div>
       </details>
       {monsterLevelBounds && (
-        <details className="troll-map-filters troll-map-search troll-map-monster-search">
-          <summary>Recherche de monstres</summary>
-          <div className="troll-map-filter-controls">
-          <label className="troll-map-monster-family-search">
-            <span>Numéro du monstre</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              value={monsterNumberQuery}
-              onChange={(event) => {
-                setMonsterNumberQuery(event.currentTarget.value);
-                setMonsterResultsPage(1);
-              }}
-              placeholder="Tous les numéros"
-              disabled={!view}
-            />
-          </label>
-          <div className="troll-map-monster-name-search">
-            <span>Nom du monstre</span>
-            <details className="troll-map-monster-name-picker">
-              <summary><strong>{selectedMonsterName || "Tous les monstres"}</strong></summary>
-              <div className="troll-map-monster-name-dropdown">
-                <input
-                  type="search"
-                  value={monsterNameQuery}
-                  onChange={(event) => {
-                    setMonsterNameQuery(event.currentTarget.value);
-                    setSelectedMonsterName("");
-                    setMonsterResultsPage(1);
-                  }}
-                  placeholder="Filtrer les noms…"
-                  disabled={!view}
-                  aria-label="Filtrer les noms de monstres"
-                />
-                <div className="troll-map-monster-name-options" role="listbox" aria-label="Monstres">
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={!selectedMonsterName}
-                    onClick={(event) => {
-                      setSelectedMonsterName("");
-                      setMonsterNameQuery("");
-                      setMonsterResultsPage(1);
-                      event.currentTarget.closest("details")?.removeAttribute("open");
-                    }}
-                  >
-                    Tous les monstres
-                  </button>
-                  {filteredMonsterNames.map((name) => (
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={selectedMonsterName === name}
-                      key={name}
-                      onClick={(event) => {
-                        setSelectedMonsterName(name);
-                        setMonsterNameQuery("");
-                        setMonsterResultsPage(1);
-                        event.currentTarget.closest("details")?.removeAttribute("open");
-                      }}
-                    >
-                      {name}
-                    </button>
-                  ))}
-                  {filteredMonsterNames.length === 0 && (
-                    <span className="troll-map-search-empty">Aucun nom correspondant.</span>
-                  )}
-                </div>
-              </div>
-            </details>
-          </div>
-          <label className="troll-map-monster-family-search">
-            <span>Famille du monstre</span>
-            <select
-              value={selectedMonsterFamily}
-              onChange={(event) => {
-                setSelectedMonsterFamily(event.currentTarget.value);
-                setMonsterResultsPage(1);
-              }}
-              disabled={!view}
-            >
-              <option value="">Toutes les familles</option>
-              {monsterFamilies.map((family) => <option key={family} value={family}>{family}</option>)}
-            </select>
-          </label>
-          <fieldset className="troll-map-depth-filter" disabled={!view}>
-            <legend>Niveau du monstre</legend>
-            <div className="troll-map-depth-values" aria-live="polite">
-              <span>De <strong>{selectedMonsterLevelMin}</strong></span>
-              <span>à <strong>{selectedMonsterLevelMax}</strong></span>
-            </div>
-            <div
-              className="troll-map-depth-range"
-              style={{
-                "--depth-start": `${(monsterLevelFrom / Math.max(1, monsterLevelSliderMax)) * 100}%`,
-                "--depth-end": `${(monsterLevelTo / Math.max(1, monsterLevelSliderMax)) * 100}%`,
-              } as React.CSSProperties}
-            >
-              <span className="troll-map-depth-track" aria-hidden="true" />
-              <span className="troll-map-depth-selection" aria-hidden="true" />
-              <button
-                type="button"
-                className="troll-map-depth-thumb"
-                style={{ left: `${(monsterLevelFrom / Math.max(1, monsterLevelSliderMax)) * 100}%` }}
-                role="slider"
-                aria-label="Niveau minimum des monstres"
-                aria-valuemin={monsterLevelBounds.min}
-                aria-valuemax={selectedMonsterLevelMax ?? monsterLevelBounds.max}
-                aria-valuenow={selectedMonsterLevelMin ?? monsterLevelBounds.min}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                }}
-                onPointerMove={(event) => moveMonsterLevelHandle("from", event)}
-                onPointerUp={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-                onPointerCancel={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-                onKeyDown={(event) => handleMonsterLevelKeyDown("from", event)}
-              />
-              <button
-                type="button"
-                className="troll-map-depth-thumb"
-                style={{ left: `${(monsterLevelTo / Math.max(1, monsterLevelSliderMax)) * 100}%` }}
-                role="slider"
-                aria-label="Niveau maximum des monstres"
-                aria-valuemin={selectedMonsterLevelMin ?? monsterLevelBounds.min}
-                aria-valuemax={monsterLevelBounds.max}
-                aria-valuenow={selectedMonsterLevelMax ?? monsterLevelBounds.max}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                }}
-                onPointerMove={(event) => moveMonsterLevelHandle("to", event)}
-                onPointerUp={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-                onPointerCancel={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-                onKeyDown={(event) => handleMonsterLevelKeyDown("to", event)}
-              />
-            </div>
-          </fieldset>
-          {!chart && <p className="troll-map-search-empty">Chargez la vue pour rechercher des monstres.</p>}
-          {view && (
-            <section className="troll-map-search-results" aria-labelledby="troll-map-search-results-heading">
-              <h4 id="troll-map-search-results-heading">
-                Résultats de recherche <span>{monsterSearchResults.length}</span>
-              </h4>
-              {monsterSearchResults.length > 0 ? (
-                <>
-                  <ul>
-                    {paginatedMonsterSearchResults.map((entity, index) => (
-                      <li key={`${entity.id}-${index}`}>
-                        <button
-                          type="button"
-                          className="troll-map-search-result"
-                          onClick={() => centerOnEntity(entity)}
-                          aria-label={`Centrer la carte sur ${getEntityName(entity)}, niveau ${entity.level}, X ${entity.x}, Y ${entity.y}`}
-                        >
-                          <strong>{getEntityName(entity)}</strong>
-                          <span>Niveau {entity.level}</span>
-                          <span>X {entity.x} · Y {entity.y} · N {entity.n}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  {monsterResultsPageCount > 1 && (
-                    <nav className="troll-map-search-pagination" aria-label="Pagination des résultats des monstres">
-                      <button
-                        type="button"
-                        onClick={() => setMonsterResultsPage((page) => Math.max(1, page - 1))}
-                        disabled={monsterResultsPage === 1}
-                      >
-                        Précédent
-                      </button>
-                      <span>Page {monsterResultsPage} sur {monsterResultsPageCount}</span>
-                      <button
-                        type="button"
-                        onClick={() => setMonsterResultsPage((page) => Math.min(monsterResultsPageCount, page + 1))}
-                        disabled={monsterResultsPage === monsterResultsPageCount}
-                      >
-                        Suivant
-                      </button>
-                    </nav>
-                  )}
-                </>
-              ) : (
-                <p className="troll-map-search-empty">{monsterEmptyMessage}</p>
-              )}
-            </section>
-          )}
-          </div>
-        </details>
+        <MonsterSearchPanel
+          hasChart={Boolean(chart)}
+          hasView={Boolean(view)}
+          monsterNumberQuery={monsterNumberQuery}
+          setMonsterNumberQuery={setMonsterNumberQuery}
+          monsterNamePicker={{
+            disabled: !view,
+            selectedName: selectedMonsterName,
+            nameQuery: monsterNameQuery,
+            names: filteredMonsterNames,
+            onQueryChange: (query) => {
+              setMonsterNameQuery(query);
+              setSelectedMonsterName("");
+              setMonsterResultsPage(1);
+            },
+            onSelectName: (name) => {
+              setSelectedMonsterName(name);
+              setMonsterNameQuery("");
+              setMonsterResultsPage(1);
+            },
+            onSelectAll: () => {
+              setSelectedMonsterName("");
+              setMonsterNameQuery("");
+              setMonsterResultsPage(1);
+            },
+          }}
+          selectedMonsterFamily={selectedMonsterFamily}
+          setSelectedMonsterFamily={setSelectedMonsterFamily}
+          setMonsterResultsPage={setMonsterResultsPage}
+          monsterFamilies={monsterFamilies}
+          levelFieldset={{
+            disabled: !view,
+            bounds: monsterLevelBounds,
+            selectedMin: selectedMonsterLevelMin,
+            selectedMax: selectedMonsterLevelMax,
+            from: monsterLevelFrom,
+            to: monsterLevelTo,
+            sliderMax: monsterLevelSliderMax,
+            onMove: moveMonsterLevelHandle,
+            onKeyDown: handleMonsterLevelKeyDown,
+          }}
+          monsterSearchResults={monsterSearchResults}
+          paginatedMonsterSearchResults={paginatedMonsterSearchResults}
+          monsterResultsPage={monsterResultsPage}
+          monsterResultsPageCount={monsterResultsPageCount}
+          monsterEmptyMessage={monsterEmptyMessage}
+          centerOnEntity={centerOnEntity}
+        />
       )}
       {view?.entities.some((entity) => entity.category === "troll") && (
-        <details className="troll-map-filters troll-map-search troll-map-troll-search">
-          <summary>Recherche de trolls</summary>
-          <div className="troll-map-filter-controls">
-            <label className="troll-map-monster-family-search">
-              <span>Numéro du troll</span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={trollNumberQuery}
-                onChange={(event) => {
-                  setTrollNumberQuery(event.currentTarget.value);
-                  setTrollResultsPage(1);
-                }}
-                placeholder="Tous les numéros"
-              />
-            </label>
-            <label className="troll-map-monster-family-search">
-              <span>Nom du troll</span>
-              <input
-                type="search"
-                value={trollNameQuery}
-                onChange={(event) => {
-                  setTrollNameQuery(event.currentTarget.value);
-                  setTrollResultsPage(1);
-                }}
-                placeholder="Tous les noms"
-              />
-            </label>
-            <div className="troll-map-monster-name-search">
-              <span>Guilde</span>
-              <details className="troll-map-monster-name-picker">
-                <summary><strong>{selectedTrollGuild || "Toutes les guildes"}</strong></summary>
-                <div className="troll-map-monster-name-dropdown">
-                  <input
-                    type="search"
-                    value={trollGuildQuery}
-                    onChange={(event) => {
-                      setTrollGuildQuery(event.currentTarget.value);
-                      setSelectedTrollGuild("");
-                      setTrollResultsPage(1);
-                    }}
-                    placeholder="Filtrer les guildes…"
-                    aria-label="Filtrer les guildes"
-                  />
-                  <div className="troll-map-monster-name-options" role="listbox" aria-label="Guildes">
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={!selectedTrollGuild}
-                      onClick={(event) => {
-                        setSelectedTrollGuild("");
-                        setTrollGuildQuery("");
-                        setTrollResultsPage(1);
-                        event.currentTarget.closest("details")?.removeAttribute("open");
-                      }}
-                    >
-                      Toutes les guildes
-                    </button>
-                    {filteredGuilds.map((guild) => (
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={selectedTrollGuild === guild}
-                        key={guild}
-                        onClick={(event) => {
-                          setSelectedTrollGuild(guild);
-                          setTrollGuildQuery("");
-                          setTrollResultsPage(1);
-                          event.currentTarget.closest("details")?.removeAttribute("open");
-                        }}
-                      >
-                        {guild}
-                      </button>
-                    ))}
-                    {filteredGuilds.length === 0 && (
-                      <span className="troll-map-search-empty">Aucune guilde correspondante.</span>
-                    )}
-                  </div>
-                </div>
-              </details>
-            </div>
-            {guildError && <p className="profile-refresh-error" role="alert">{guildError}</p>}
-            {!chart && <p className="troll-map-search-empty">Chargez la vue pour rechercher des trolls.</p>}
-            {view && (
-              <section className="troll-map-search-results" aria-labelledby="troll-map-troll-results-heading">
-                <h4 id="troll-map-troll-results-heading">
-                  Résultats de recherche <span>{trollSearchResults.length}</span>
-                </h4>
-                {trollSearchResults.length > 0 ? (
-                  <>
-                    <ul>
-                      {paginatedTrollSearchResults.map((entity, index) => (
-                        <li key={`${entity.id}-${index}`}>
-                          <button
-                            type="button"
-                            className="troll-map-search-result"
-                            onClick={() => centerOnEntity(entity)}
-                            aria-label={`Centrer la carte sur ${getEntityName(entity)}, troll numéro ${entity.id}, X ${entity.x}, Y ${entity.y}`}
-                          >
-                            <strong>{getEntityName(entity)} · Troll #{entity.id}</strong>
-                            {entity.guildName && <span>{entity.guildName}</span>}
-                            {entity.diplomaticRelation && (
-                              <span className={`troll-map-diplomacy-tag troll-map-diplomacy-tag--${entity.diplomaticRelation}`}>
-                                {getDiplomacyLabel(entity.diplomaticRelation)}
-                              </span>
-                            )}
-                            <span>X {entity.x} · Y {entity.y} · N {entity.n}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    {trollResultsPageCount > 1 && (
-                      <nav className="troll-map-search-pagination" aria-label="Pagination des résultats des trolls">
-                        <button
-                          type="button"
-                          onClick={() => setTrollResultsPage((page) => Math.max(1, page - 1))}
-                          disabled={trollResultsPage === 1}
-                        >
-                          Précédent
-                        </button>
-                        <span>Page {trollResultsPage} sur {trollResultsPageCount}</span>
-                        <button
-                          type="button"
-                          onClick={() => setTrollResultsPage((page) => Math.min(trollResultsPageCount, page + 1))}
-                          disabled={trollResultsPage === trollResultsPageCount}
-                        >
-                          Suivant
-                        </button>
-                      </nav>
-                    )}
-                  </>
-                ) : (
-                  <p className="troll-map-search-empty">{trollEmptyMessage}</p>
-                )}
-              </section>
-            )}
-          </div>
-        </details>
+        <TrollSearchPanel
+          hasChart={Boolean(chart)}
+          hasView={Boolean(view)}
+          trollNumberQuery={trollNumberQuery}
+          setTrollNumberQuery={setTrollNumberQuery}
+          trollNameQuery={trollNameQuery}
+          setTrollNameQuery={setTrollNameQuery}
+          trollGuildQuery={trollGuildQuery}
+          setTrollGuildQuery={setTrollGuildQuery}
+          selectedTrollGuild={selectedTrollGuild}
+          setSelectedTrollGuild={setSelectedTrollGuild}
+          filteredGuilds={filteredGuilds}
+          guildError={guildError}
+          trollSearchResults={trollSearchResults}
+          paginatedTrollSearchResults={paginatedTrollSearchResults}
+          trollResultsPage={trollResultsPage}
+          setTrollResultsPage={setTrollResultsPage}
+          trollResultsPageCount={trollResultsPageCount}
+          trollEmptyMessage={trollEmptyMessage}
+          centerOnEntity={centerOnEntity}
+        />
       )}
       <p className="troll-map-instruction">
         Rayon de {radius} cases autour de l’origine de la vue.{" "}
@@ -1206,11 +1698,7 @@ export default function TrollViewMap({
         Faites glisser la carte pour explorer les alentours.
       </p>
 
-      {error && <p className="profile-refresh-error troll-view-error" role="alert">{error}</p>}
-      {loading && <p className="troll-view-state" role="status">Chargement de la vue enregistrée…</p>}
-      {!loading && !view && !error && (
-        <p className="troll-view-state">La vue n’a pas encore été récupérée. Utilisez le bouton pour la charger une première fois.</p>
-      )}
+      <ViewStatusMessages loading={loading} view={view} error={error} />
 
       {chart && view && (
         <>
@@ -1222,24 +1710,15 @@ export default function TrollViewMap({
                   <span key={tick.position} style={{ top: `${tick.position * 100}%` }}>{tick.value}</span>
                 ))}
               </div>
-              <div
-                className={`troll-map-plot${dragStart.current ? " troll-map-plot--dragging" : ""}`}
+              <fieldset
+                className={getPlotClassName(dragStart.current !== null)}
                 style={{ "--map-cells": radius * 2 } as React.CSSProperties}
                 onPointerDown={startDragging}
                 onPointerMove={dragMap}
                 onPointerUp={stopDragging}
                 onPointerCancel={stopDragging}
                 onPointerLeave={() => setHoveredCell(null)}
-                onClickCapture={(event) => {
-                  const drag = draggedClick.current;
-                  if (drag && Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 3) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    window.clearTimeout(drag.timeout);
-                    draggedClick.current = null;
-                  }
-                }}
-                role="group"
+                onClickCapture={(event) => suppressClickAfterDrag(event, draggedClick)}
                 aria-label="Carte déplaçable des présences MountyHall"
               >
                 <div className="troll-map-grid" aria-hidden="true">
@@ -1261,53 +1740,17 @@ export default function TrollViewMap({
                     X {hoveredCell.x} · Y {hoveredCell.y}
                   </span>
                 )}
-                {chart.locations.map((location) => {
-                  const left = ((location.x - chart.xMin) / (chart.xMax - chart.xMin)) * 100;
-                  const top = ((chart.yMax - location.y) / (chart.yMax - chart.yMin)) * 100;
-                  const categories = [...new Set(location.entities.map((entity) => entity.category))];
-                  const markerCategory = categories.length === 1 ? categories[0] : "group";
-                  const diplomaticRelations = [...new Set(location.entities
-                    .filter((entity) => entity.category === "troll")
-                    .map((entity) => entity.diplomaticRelation)
-                    .filter((relation): relation is "ally" | "enemy" => relation != null))];
-                  const markerRelation = diplomaticRelations.length === 1 ? diplomaticRelations[0] : null;
-                  const hasSearchMatch = location.entities.some((entity) =>
-                    highlightedSearchEntities.has(`${entity.category}:${entity.id}:${location.x},${location.y}`),
-                  );
-                  const markerClassName = [
-                    "troll-map-marker",
-                    `troll-map-marker--${markerCategory}`,
-                    markerRelation && `troll-map-marker--${markerRelation}`,
-                    hasSearchMatch && "troll-map-marker--search-match",
-                  ].filter(Boolean).join(" ");
-                  const relationLabel = markerRelation ? `, ${getDiplomacyLabel(markerRelation)?.toLowerCase()}` : "";
-                  const searchLabel = hasSearchMatch ? ", résultat de recherche" : "";
-                  const markerAriaLabel = `Case X ${location.x}, Y ${location.y} : ${location.entities.length} élément${location.entities.length > 1 ? "s" : ""}${relationLabel}${searchLabel}`;
-                  return (
-                    <button
-                      type="button"
-                      className={markerClassName}
-                      key={`${location.x},${location.y}`}
-                      style={{ left: `${left}%`, top: `${top}%` }}
-                      aria-label={markerAriaLabel}
-                      onPointerEnter={(event) => showLocationDetails(location, event.currentTarget)}
-                      onPointerLeave={scheduleLocationDetailsClose}
-                      onFocus={(event) => showLocationDetails(location, event.currentTarget)}
-                      onBlur={scheduleLocationDetailsClose}
-                      onClick={(event) => showLocationDetails(location, event.currentTarget, true)}
-                    >
-                      <span className="troll-map-group-icons" aria-hidden="true">
-                        {categories.slice(0, 3).map((category) => (
-                          <span key={category}><CategoryIcon category={category} /></span>
-                        ))}
-                      </span>
-                      {location.entities.length > 1 && (
-                        <span className="troll-map-group-count" aria-hidden="true">{location.entities.length}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                {chart.locations.map((location) => (
+                  <LocationMarker
+                    key={`${location.x},${location.y}`}
+                    location={location}
+                    bounds={chart}
+                    highlightedSearchEntities={highlightedSearchEntities}
+                    onShow={showLocationDetails}
+                    onHide={scheduleLocationDetailsClose}
+                  />
+                ))}
+              </fieldset>
               <aside className="troll-map-center" aria-live="polite" aria-label="Centre de la vue actuellement affichée">
                 <button
                   type="button"
@@ -1342,94 +1785,15 @@ export default function TrollViewMap({
         </>
       )}
       {detailLocation && typeof document !== "undefined" && createPortal(
-        <div
-          className="troll-map-details-panel"
-          style={{
-            left: `${detailPosition.left}px`,
-            top: `${detailPosition.top}px`,
-            transform: detailPosition.above ? "translateY(-100%)" : undefined,
-          }}
-          role="region"
-          aria-label={`Éléments sur la case X ${detailLocation.x}, Y ${detailLocation.y}`}
-          onPointerEnter={() => {
-            if (detailCloseTimer.current !== null) {
-              window.clearTimeout(detailCloseTimer.current);
-              detailCloseTimer.current = null;
-            }
-          }}
-          onPointerLeave={scheduleLocationDetailsClose}
-          onFocusCapture={() => {
-            if (detailCloseTimer.current !== null) {
-              window.clearTimeout(detailCloseTimer.current);
-              detailCloseTimer.current = null;
-            }
-          }}
-          onBlurCapture={(event) => {
-            if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-              scheduleLocationDetailsClose();
-            }
-          }}
-        >
-          <div className="troll-map-details-heading">
-            <strong>Case X {detailLocation.x} · Y {detailLocation.y}</strong>
-            <span>{detailLocation.entities.length} élément{detailLocation.entities.length > 1 ? "s" : ""}</span>
-            <button
-              type="button"
-              aria-label="Fermer le détail de la case"
-              onClick={closeLocationDetails}
-            >×</button>
-          </div>
-          <div className="troll-map-tooltip-items">
-            {detailEntitiesByLevel.map(({ level, entities }) => (
-              <section className="troll-map-details-level" key={level} aria-label={`Niveau ${level}`}>
-                <strong>N {level}</strong>
-                {entities.map((entity, index) => {
-                  const monsterLevel = entity.category === "monstre"
-                    ? entity.level
-                    : null;
-                  const isSearchMatch = highlightedSearchEntities.has(
-                    `${entity.category}:${entity.id}:${detailLocation.x},${detailLocation.y}`,
-                  );
-                  const raceTooltip = `${entity.race ?? "Race inconnue"}${entity.level != null ? ` · Niveau ${entity.level}` : ""}`;
-                  const raceAriaLabel = `${entity.race ?? "Race inconnue"}${entity.level != null ? `, niveau ${entity.level}` : ""}`;
-                  return (
-                    <div
-                      className={`troll-map-tooltip-item${isSearchMatch ? " troll-map-tooltip-item--search-match" : ""}`}
-                      key={`${entity.category}-${entity.id}-${index}`}
-                    >
-                      <span>
-                        <CategoryIcon category={entity.category} /> {getEntityName(entity)} · {entity.id}
-                        {monsterLevel != null && (
-                          <span className="troll-map-details-guild"> · Niveau {monsterLevel}</span>
-                        )}
-                        {entity.category === "troll" && entity.guildName && (
-                          <span className="troll-map-details-guild"> · {entity.guildName}</span>
-                        )}
-                      </span>
-                      {isSearchMatch && <small className="troll-map-search-match-label">Recherché</small>}
-                      {entity.category === "troll" && entity.shortRaceName && (
-                        <span
-                          className="shared-troll-tag troll-map-race-tag"
-                          data-race={entity.shortRaceName}
-                          data-tooltip={raceTooltip}
-                          aria-label={raceAriaLabel}
-                          tabIndex={0}
-                        >
-                          {entity.shortRaceName}{entity.level != null ? ` ${entity.level}` : ""}
-                        </span>
-                      )}
-                      {entity.category === "troll" && entity.diplomaticRelation && (
-                        <small className={`troll-map-diplomacy-tag troll-map-diplomacy-tag--${entity.diplomaticRelation}`}>
-                          {getDiplomacyLabel(entity.diplomaticRelation)}
-                        </small>
-                      )}
-                    </div>
-                  );
-                })}
-              </section>
-            ))}
-          </div>
-        </div>,
+        <LocationDetailsPanel
+          location={detailLocation}
+          position={detailPosition}
+          entitiesByLevel={detailEntitiesByLevel}
+          highlightedSearchEntities={highlightedSearchEntities}
+          onCancelClose={cancelLocationDetailsClose}
+          onScheduleClose={scheduleLocationDetailsClose}
+          onClose={closeLocationDetails}
+        />,
         document.body,
       )}
     </details>

@@ -53,13 +53,12 @@ export default function TrollSituationConditions({ situation }: Readonly<{ situa
   }
 
   return (
-    <div className="situation-status-badges" role="group" aria-label="État et actions programmées">
+    <fieldset className="situation-status-badges" aria-label="État et actions programmées">
       {(situation.camouflaged || situation.invisible) && (
         <span
           className="situation-status-icon situation-status-badge"
           data-tooltip={getCamouflageLabel(situation.camouflaged, situation.invisible)}
           aria-label={getCamouflageLabel(situation.camouflaged, situation.invisible)}
-          tabIndex={0}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
@@ -73,7 +72,6 @@ export default function TrollSituationConditions({ situation }: Readonly<{ situa
           className="situation-status-icon situation-status-badge"
           data-tooltip={programmedActionsDescription}
           aria-label={programmedActionsDescription}
-          tabIndex={0}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="7" />
@@ -87,7 +85,6 @@ export default function TrollSituationConditions({ situation }: Readonly<{ situa
           className="situation-status-icon situation-status-badge"
           data-tooltip={label}
           aria-label={label}
-          tabIndex={0}
           key={icon}
         >
           <svg
@@ -137,6 +134,6 @@ export default function TrollSituationConditions({ situation }: Readonly<{ situa
           </svg>
         </span>
       ))}
-    </div>
+    </fieldset>
   );
 }

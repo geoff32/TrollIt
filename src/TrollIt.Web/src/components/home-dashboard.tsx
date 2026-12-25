@@ -72,16 +72,12 @@ function ProfileVitalStats({ profile }: Readonly<{ profile: TrollProfile }>) {
           </span>{" "}
           <small>/ {formatInteger(maximumHealth)}</small>
         </strong>
-        <div
+        <progress
           className={`health-bar health-bar--${healthTone}`}
-          role="progressbar"
           aria-label="Points de vie"
-          aria-valuemin={0}
-          aria-valuemax={Math.max(0, maximumHealth)}
-          aria-valuenow={Math.max(0, Math.min(profile.characteristics.currentHealth.value, maximumHealth))}
-        >
-          <span style={{ width: `${healthPercentage}%` }} />
-        </div>
+          max={Math.max(0, maximumHealth)}
+          value={Math.max(0, Math.min(profile.characteristics.currentHealth.value, maximumHealth))}
+        />
       </div>
       <div className={`vital-stat${actionAvailable ? " vital-stat--action-available" : ""}`}>
         <span>POINTS D’ACTION · FIN DE DLA</span>
@@ -121,11 +117,7 @@ function ProfileSituationDetails({ profile, onRefreshed }: Readonly<{ profile: T
       <summary className="profile-section-summary">
         <span className="eyebrow">PROFIL · SITUATION</span>
         <span className="muted profile-section-description">Santé, fatigue, concentration, points d’action et fin de DLA.</span>
-        <div
-          className="profile-section-meta"
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-        >
+        <div className="profile-section-meta">
           <div className="profile-situation-actions">
             <TrollSituationConditions situation={profile.situation} />
             <RefreshTrollProfileButton onRefreshed={onRefreshed} />

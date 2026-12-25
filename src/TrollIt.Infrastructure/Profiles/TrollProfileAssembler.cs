@@ -86,6 +86,23 @@ internal sealed record TrollProfileFlyRow(
 
 internal sealed record TrollProfileFlySnapshotRow(Guid UserId, DateTime RetrievedAt);
 
+internal sealed record TrollProfileEquipmentRows(
+    IEnumerable<TrollProfileEquipmentSnapshotRow> Snapshots,
+    IEnumerable<TrollProfileEquipmentRow> Items);
+
+internal sealed record TrollProfileFlyRows(
+    IEnumerable<TrollProfileFlyRow> Items,
+    IEnumerable<TrollProfileFlySnapshotRow> Snapshots);
+
+internal sealed record TrollProfileRows(
+    TrollProfileRow Profile,
+    IEnumerable<TrollProfileCharacteristicRow> Characteristics,
+    IEnumerable<TrollProfileTalentRow> Talents,
+    IEnumerable<TrollProfileTalentLevelRow> TalentLevels,
+    IEnumerable<TrollProfileBonusMalusRow> BonusMaluses,
+    TrollProfileEquipmentRows Equipment,
+    TrollProfileFlyRows Flies);
+
 internal static class TrollProfileAssembler
 {
     private static readonly string[] CharacteristicNames =
@@ -94,17 +111,13 @@ internal static class TrollProfileAssembler
         "Sight", "MagicResistance", "MagicMastery", "Armor", "Delay", "Weight", "Concentration"
     ];
 
-    public static TrollProfile Assemble(
-        TrollProfileRow profile,
-        IEnumerable<TrollProfileCharacteristicRow> characteristicRows,
-        IEnumerable<TrollProfileTalentRow> talentRows,
-        IEnumerable<TrollProfileTalentLevelRow> levelRows,
-        IEnumerable<TrollProfileBonusMalusRow> bonusMalusRows,
-        IEnumerable<TrollProfileEquipmentSnapshotRow> equipmentSnapshotRows,
-        IEnumerable<TrollProfileEquipmentRow> equipmentRows,
-        IEnumerable<TrollProfileFlyRow> flyRows,
-        IEnumerable<TrollProfileFlySnapshotRow> flySnapshotRows)
+    public static TrollProfile Assemble(TrollProfileRows rows)
     {
+        var (profile, characteristicRows, talentRows, levelRows, bonusMalusRows, equipmentRows, flyRows) = rows;
+        var equipmentSnapshotRows = equipmentRows.Snapshots;
+        var equipmentItemRows = equipmentRows.Items;
+        var flyItemRows = flyRows.Items;
+        var flySnapshotRows = flyRows.Snapshots;
         var characteristics = characteristicRows.ToDictionary(row => row.Name, StringComparer.OrdinalIgnoreCase);
         TrollCharacteristic GetCharacteristic(string name)
         {
@@ -135,7 +148,7 @@ internal static class TrollProfileAssembler
                 .ToArray();
 
         var equipmentSnapshot = equipmentSnapshotRows.FirstOrDefault();
-        var equipmentItems = equipmentRows
+        var equipmentItems = equipmentItemRows
             .OrderBy(row => row.EquipmentOrdinal)
             .Select(row => new TrollEquipment(
                 row.Id,
@@ -148,7 +161,7 @@ internal static class TrollProfileAssembler
                 row.Weight,
                 row.Solidity))
             .ToArray();
-        var flies = flyRows
+        var flies = flyItemRows
             .OrderBy(row => row.FlyOrdinal)
             .Select(row => new TrollFly(row.Id, row.Name, row.Type, row.Age, row.Presence))
             .ToArray();

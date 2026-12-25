@@ -84,11 +84,11 @@ function formatSignedInteger(value: number) {
 function formatBonuses(characteristic: TrollCharacteristic) {
   return (
     <small className="characteristic-bonuses">
-      <span className="bonus-value" data-tooltip="Bonus/malus physique" aria-label="Bonus/malus physique" tabIndex={0}>
+      <span className="bonus-value" data-tooltip="Bonus/malus physique" aria-label="Bonus/malus physique">
         {formatSignedInteger(characteristic.bonusMalus)}
       </span>
       {" · "}
-      <span className="bonus-value" data-tooltip="Bonus/malus magique" aria-label="Bonus/malus magique" tabIndex={0}>
+      <span className="bonus-value" data-tooltip="Bonus/malus magique" aria-label="Bonus/malus magique">
         {formatSignedInteger(characteristic.magicalBonusMalus)}
       </span>
     </small>
@@ -99,7 +99,7 @@ function formatDurationBonus(value: number, label: string) {
   const signedMinutes = Math.round(value);
   const sign = signedMinutes >= 0 ? "+" : "−";
   return (
-    <span className="bonus-value" data-tooltip={label} aria-label={`${label} ${sign}${formatDuration(value)}`} tabIndex={0}>
+    <span className="bonus-value" data-tooltip={label} aria-label={`${label} ${sign}${formatDuration(value)}`}>
       {sign}{formatDuration(value)}
     </span>
   );
@@ -151,7 +151,6 @@ function formatCharacteristic(
             className="bonus-value"
             data-tooltip={weightLabel}
             aria-label={`${weightLabel} ${formatDuration(totalWeight)}`}
-            tabIndex={0}
           >
             {formatDuration(totalWeight)}
           </span>
@@ -178,7 +177,7 @@ function TalentGrid({ talents, emptyMessage }: Readonly<{ talents: TrollTalent[]
               <dd>
                 {talent.levels.length ? (
                   talent.levels.map((mastery, levelOrdinal) => (
-                    <span className="talent-mastery-level" key={levelOrdinal}>
+                    <span className="talent-mastery-level" key={`${talent.id}-level-${levelOrdinal + 1}`}>
                       Niveau {levelOrdinal + 1} : {mastery}%
                     </span>
                   ))
@@ -394,11 +393,7 @@ export default function TrollDetails({
           <summary className="profile-section-summary">
             <span className="eyebrow">PROFIL · MOUCHES</span>
             <span className="muted profile-section-description">Mouches du troll et effets associés à leur type.</span>
-            <div
-              className="profile-section-meta"
-              onClick={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
+            <div className="profile-section-meta">
               <RefreshFliesButton
               trollId={fliesTrollId}
               onRefreshed={onFliesRefreshed}
@@ -436,11 +431,7 @@ export default function TrollDetails({
           <summary className="profile-section-summary">
             <span className="eyebrow">PROFIL · INVENTAIRE</span>
             <span className="muted profile-section-description">Objets portés, inventaire et informations d’équipement.</span>
-            <div
-              className="profile-section-meta"
-              onClick={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
+            <div className="profile-section-meta">
               <RefreshEquipmentButton
                 trollId={equipmentTrollId}
                 onRefreshed={onEquipmentRefreshed}
@@ -459,11 +450,7 @@ export default function TrollDetails({
           <summary className="profile-section-summary">
             <span className="eyebrow">PROFIL · EFFETS</span>
             <span className="muted profile-section-description">Effets temporaires actuellement appliqués au troll.</span>
-            <div
-              className="profile-section-meta"
-              onClick={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
+            <div className="profile-section-meta">
               <RefreshBonusMalusesButton
                 trollId={bonusMalusTrollId}
                 onRefreshed={onBonusMalusesRefreshed}

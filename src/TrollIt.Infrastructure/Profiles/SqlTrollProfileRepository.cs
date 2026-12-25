@@ -36,9 +36,10 @@ public sealed class SqlTrollProfileRepository(IConfiguration configuration) : IT
         var equipment = (await results.ReadAsync<TrollProfileEquipmentRow>()).AsList();
         var flies = (await results.ReadAsync<TrollProfileFlyRow>()).AsList();
         var fliesSnapshots = (await results.ReadAsync<TrollProfileFlySnapshotRow>()).AsList();
-        return TrollProfileAssembler.Assemble(
-            profiles[0], characteristics, talents, talentLevels, bonusMaluses, equipmentSnapshots, equipment,
-            flies, fliesSnapshots);
+        return TrollProfileAssembler.Assemble(new TrollProfileRows(
+            profiles[0], characteristics, talents, talentLevels, bonusMaluses,
+            new TrollProfileEquipmentRows(equipmentSnapshots, equipment),
+            new TrollProfileFlyRows(flies, fliesSnapshots)));
     }
 
     public async Task SaveAsync(Guid userId, TrollProfile profile, CancellationToken cancellationToken)

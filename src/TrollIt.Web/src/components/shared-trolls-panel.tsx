@@ -197,7 +197,6 @@ function SharedTrollCard({
             data-race={troll.shortRaceName}
             data-tooltip={`${troll.race} · Niveau ${troll.level}`}
             aria-label={`${troll.race}, niveau ${troll.level}`}
-            tabIndex={0}
           >
             {troll.shortRaceName} {troll.level}
           </span>
@@ -243,21 +242,16 @@ function SharedTrollCard({
             className="health-bar-tooltip"
             data-tooltip={`${Math.round(troll.currentHealth)} / ${Math.round(troll.maximumHealth)} PV`}
             aria-label={`${Math.round(troll.currentHealth)} points de vie sur ${Math.round(troll.maximumHealth)} pour ${troll.name}`}
-            tabIndex={0}
           >
             <span className="shared-troll-health-value">
               {Math.round(troll.currentHealth)} / {Math.round(troll.maximumHealth)} PV
             </span>
-            <div
+            <progress
               className={`health-bar health-bar--${healthTone}`}
-              role="progressbar"
               aria-label={`Points de vie de ${troll.name}`}
-              aria-valuemin={0}
-              aria-valuemax={Math.max(0, troll.maximumHealth)}
-              aria-valuenow={Math.max(0, Math.min(troll.currentHealth, troll.maximumHealth))}
-            >
-              <span style={{ width: `${healthPercentage}%` }} />
-            </div>
+              max={Math.max(0, troll.maximumHealth)}
+              value={Math.max(0, Math.min(troll.currentHealth, troll.maximumHealth))}
+            />
           </div>
         </div>
         <dl className="shared-troll-stats">
@@ -440,7 +434,7 @@ async function loadSharedTrollsState(
     if (isActive()) {
       setters.setSharingGroups(groups);
       setters.setHuntingGroups(loadedHuntingGroups);
-      setters.setSelectedGroupFilter((current) => current === null ? defaultGroupFilter(favorite) : current);
+      setters.setSelectedGroupFilter((current) => current ?? defaultGroupFilter(favorite));
       setters.setTrolls(loadedSharedTrolls.toSorted(compareSharedTrolls));
     }
   } catch (loadError) {
