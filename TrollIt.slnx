@@ -10,6 +10,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/TrollIt.Application.Tests/TrollIt.Application.Tests.csproj" />
     <Project Path="tests/TrollIt.Domain.Tests/TrollIt.Domain.Tests.csproj" />
+    <Project Path="tests/TrollIt.WebApi.Tests/TrollIt.WebApi.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/TrollIt.MountyhallMock/TrollIt.MountyhallMock.csproj" />

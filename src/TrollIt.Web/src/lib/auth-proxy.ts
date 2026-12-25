@@ -11,13 +11,6 @@ export function proxyAuth(request: Request, action: AuthAction) {
   return forwardToApi(request, `/api/auth/${action}`, action);
 }
 
-export function proxyMigration(request: Request) {
-  const extraHeaders = new Headers();
-  const migrationKey = request.headers.get("x-trollit-migration-key");
-  if (migrationKey) extraHeaders.set("x-trollit-migration-key", migrationKey);
-  return forwardToApi(request, "/api/migration", "migration", extraHeaders);
-}
-
 export function proxyApi(request: Request, upstreamPath: string) {
   return forwardToApi(request, upstreamPath, upstreamPath);
 }

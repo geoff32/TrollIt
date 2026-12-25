@@ -1,0 +1,101 @@
+﻿{
+  status: 200,
+  body: {
+    trollId: 1001,
+    name: Gorbak,
+    race: Kastar,
+    shortRaceName: K,
+    level: 12,
+    situation: {
+      x: 10,
+      y: 12,
+      n: -1,
+      dla: 1800,
+      actionPoints: 10,
+      exhaustion: {
+        value: 0,
+        bonusMalus: 0
+      },
+      dodgeAttempts: 0,
+      camouflaged: false,
+      invisible: false,
+      intangible: false,
+      counterAttackCount: 0,
+      paradeCount: 0,
+      hits: 0,
+      glue: false,
+      underground: false,
+      course: 0,
+      levitation: 0,
+      retreatDirections: 
+    },
+    characteristics: {
+      attack: {
+        value: 38,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      dodge: {
+        value: 22,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      damage: {
+        value: 30,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      regeneration: {
+        value: 18,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      maximumHealth: {
+        value: 120,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      currentHealth: {
+        value: 120,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      sight: {
+        value: 4,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      magicResistance: {
+        value: 3,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      magicMastery: {
+        value: 3,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      armor: {
+        value: 2,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      delay: {
+        value: 1800,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      weight: {
+        value: 60,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      concentration: {
+        value: 0,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      injuryPenaltyMinutes: 0
+    }
+  }
+}

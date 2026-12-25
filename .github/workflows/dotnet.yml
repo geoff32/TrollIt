@@ -41,6 +41,10 @@ jobs:
         run: dotnet sonarscanner begin /k:"geoff32_trollit" /o:"geoff32" /d:sonar.token="${{ secrets.sonar-token }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="coverage.xml"
       - name: Build
         run: dotnet build --no-restore -c Release
+      - name: Trust ASP.NET Core dev certificate
+        run: |
+          dotnet dev-certs https --trust || true
+          echo "SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/etc/ssl/certs" >> "$GITHUB_ENV"
       - name: Test
         if: ${{ ! inputs.sonar }}
         run: dotnet test --no-build -c Release --verbosity normal

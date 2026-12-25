@@ -1,0 +1,22 @@
+﻿{
+  status: 200,
+  body: {
+    dynamic: {
+      callsLast24Hours: 1,
+      limit: 12
+    },
+    static: {
+      callsLast24Hours: 0,
+      limit: 5
+    },
+    counters: {
+      callsLast24Hours: 0,
+      limit: 2
+    },
+    limits: {
+      dynamicLimit: 12,
+      staticLimit: 5,
+      counterLimit: 2
+    }
+  }
+}

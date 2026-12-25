@@ -1,0 +1,181 @@
+﻿{
+  status: 200,
+  body: {
+    trollId: 1001,
+    name: Gorbak,
+    race: Kastar,
+    shortRaceName: K,
+    level: 12,
+    actionPoints: 10,
+    dla: 1800,
+    position: {
+      x: 10,
+      y: 12,
+      n: -1
+    },
+    exhaustion: {
+      value: 0,
+      bonusMalus: 0
+    },
+    characteristics: {
+      attack: {
+        value: 38,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      dodge: {
+        value: 22,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      damage: {
+        value: 30,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      regeneration: {
+        value: 18,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      maximumHealth: {
+        value: 120,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      currentHealth: {
+        value: 120,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      sight: {
+        value: 4,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      magicResistance: {
+        value: 3,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      magicMastery: {
+        value: 3,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      armor: {
+        value: 2,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      delay: {
+        value: 1800,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      weight: {
+        value: 60,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      concentration: {
+        value: 0,
+        bonusMalus: 0,
+        magicalBonusMalus: 0
+      },
+      injuryPenaltyMinutes: 0
+    },
+    flies: [
+      {
+        name: Crobate n°1,
+        type: Crobate,
+        age: 12,
+        presence: Present,
+        effect: Attaque : +1
+      }
+    ],
+    bonusMaluses: [
+      {
+        name: Crobate,
+        type: Fly,
+        effect: Attaque +1,
+        duration: 12
+      },
+      {
+        name: Bénédiction,
+        type: Sort,
+        effect: Vue +1,
+        duration: 3
+      }
+    ],
+    equipment: [
+      {
+        equipmentPosition: 1,
+        type: Arme,
+        isIdentified: true,
+        name: Épée courte,
+        magic: 0,
+        description: Lame d'acier équilibrée,
+        weight: 4,
+        solidity: 24,
+        equipmentPositionName: Tête
+      },
+      {
+        equipmentPosition: 2,
+        type: Armure,
+        isIdentified: true,
+        name: Cotte de mailles,
+        magic: 0,
+        description: Maillons serrés,
+        weight: 12,
+        solidity: 36,
+        equipmentPositionName: Cou
+      },
+      {
+        equipmentPosition: 3,
+        type: Bouclier,
+        isIdentified: false,
+        name: Targe en bois,
+        magic: 0,
+        description: Bois de chêne,
+        weight: 5,
+        solidity: 20,
+        equipmentPositionName: Emplacement 3
+      },
+      {
+        equipmentPosition: 4,
+        type: Casque,
+        isIdentified: true,
+        name: Heaume léger,
+        magic: 0,
+        description: Fer poli,
+        weight: 3,
+        solidity: 18,
+        equipmentPositionName: Torse
+      }
+    ],
+    situation: {
+      x: 10,
+      y: 12,
+      n: -1,
+      dla: 1800,
+      actionPoints: 10,
+      exhaustion: {
+        value: 0,
+        bonusMalus: 0
+      },
+      dodgeAttempts: 0,
+      camouflaged: false,
+      invisible: false,
+      intangible: false,
+      counterAttackCount: 0,
+      paradeCount: 0,
+      hits: 0,
+      glue: false,
+      underground: false,
+      course: 0,
+      levitation: 0,
+      retreatDirections: 
+    }
+  }
+}

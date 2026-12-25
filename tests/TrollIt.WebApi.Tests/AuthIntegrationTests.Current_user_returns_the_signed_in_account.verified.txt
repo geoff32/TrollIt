@@ -1,0 +1,8 @@
+﻿{
+  status: 200,
+  body: {
+    id: Guid_1,
+    trollNumber: 1001,
+    displayName: Gorbak
+  }
+}

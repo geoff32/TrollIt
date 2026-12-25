@@ -89,11 +89,6 @@ ordonné pour rendre les dépendances visibles. Vérifie les cibles et les effet
 exécution ; ne lance pas de script destructif contre une base distante ou partagée sans
 autorisation.
 
-Pour la migration TacticalTool, `dbo.Users_ImportIfMissing` crée le compte sans exiger de
-profil ou retourne le compte existant sans le modifier ; `dbo.TrollProfiles_Refresh` peut ensuite créer ce profil et
-`dbo.Users_UpdatePassword` renseigne son nom après validation du code restreint.
-Lors de la création par migration, les mouches ne sont pas récupérées et aucune
-date de récupération fictive n'est créée.
 L'inscription classique utilise `@ProfileFliesRetrieved = 0` dans `dbo.Users_Create`
 et la réinitialisation d'un compte sans profil ne récupère pas non plus les mouches.
 La procédure `dbo.TrollProfiles_Refresh` conserve les mouches et leur date de récupération ;

@@ -1,0 +1,15 @@
+﻿{
+  status: 200,
+  body: [
+    {
+      displayName: Gorbak,
+      trollNumber: 1001,
+      role: owner
+    },
+    {
+      displayName: Mirwen,
+      trollNumber: 1002,
+      role: member
+    }
+  ]
+}
