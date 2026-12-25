@@ -15,7 +15,6 @@ public static class ApplicationServiceCollectionExtensions
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddTransient<RegisterAccountUseCase>();
-        services.AddTransient<ImportMigrationAccountUseCase>();
         services.AddTransient<LoginUseCase>();
         services.AddTransient<ResetPasswordUseCase>();
         services.AddTransient<ChangePasswordUseCase>();

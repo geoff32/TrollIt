@@ -1,0 +1,7 @@
+﻿{
+  status: 200,
+  body: {
+    trollNumber: 1009,
+    displayName: Brum
+  }
+}

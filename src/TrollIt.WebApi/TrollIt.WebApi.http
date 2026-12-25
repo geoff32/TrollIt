@@ -13,18 +13,6 @@
 GET {{TrollIt.WebApi_HostAddress}}/openapi/v1.json
 Accept: application/json
 
-### Auth - migration (compte importé depuis TacticalTool)
-
-POST {{TrollIt.WebApi_HostAddress}}/api/migration
-Content-Type: application/json
-
-{
-  "trollNumber": "{{trollNumber}}",
-  "restrictedPassword": "{{restrictedPassword}}",
-  "password": "{{password}}",
-  "passwordConfirmation": "{{password}}"
-}
-
 ### Users - register
 
 POST {{TrollIt.WebApi_HostAddress}}/api/users/register

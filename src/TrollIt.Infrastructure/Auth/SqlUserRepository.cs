@@ -131,41 +131,6 @@ public sealed class SqlUserRepository(IConfiguration configuration) : IUserRepos
                 cancellationToken: cancellationToken));
     }
 
-    public async Task<ImportUserResult> ImportAsync(
-        UserAccount user,
-        string restrictedPasswordProtected,
-        CancellationToken cancellationToken)
-    {
-        await using var connection = CreateConnection();
-        var row = await connection.QuerySingleAsync<ImportUserRow>(
-            new CommandDefinition(
-                "dbo.Users_ImportIfMissing",
-                new
-                {
-                    user.Id,
-                    TrollNumber = user.TrollNumber.Value,
-                    user.DisplayName,
-                    user.PasswordHash,
-                    RestrictedPasswordProtected = restrictedPasswordProtected,
-                    user.CreatedAt
-                },
-                commandType: CommandType.StoredProcedure,
-                cancellationToken: cancellationToken));
-        return new ImportUserResult(row.ToAccount(), row.Created);
-    }
-
-    private sealed record ImportUserRow(
-        bool Created,
-        Guid Id,
-        string TrollNumber,
-        string DisplayName,
-        string PasswordHash,
-        DateTime CreatedAt)
-    {
-        public UserAccount ToAccount() =>
-            UserAccount.Restore(Id, TrollIt.Domain.Auth.TrollNumber.Parse(TrollNumber), DisplayName, PasswordHash, CreatedAt);
-    }
-
     private SqlConnection CreateConnection()
     {
         var connectionString = configuration.GetConnectionString("trollit")
