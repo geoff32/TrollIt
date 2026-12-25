@@ -12,6 +12,11 @@ on:
         required: true
         default: false
         type: boolean
+      coverage-exclusions:
+        description: Comma-separated SonarCloud coverage exclusion patterns
+        required: false
+        default: ''
+        type: string
     secrets:
       sonar-token:
         description: SonarCloud token
@@ -38,7 +43,7 @@ jobs:
         run: dotnet restore
       - name: Start Sonar Analyze
         if: ${{ inputs.sonar }}
-        run: dotnet sonarscanner begin /k:"geoff32_trollit" /o:"geoff32" /d:sonar.token="${{ secrets.sonar-token }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="coverage.xml"
+        run: dotnet sonarscanner begin /k:"geoff32_trollit" /o:"geoff32" /d:sonar.token="${{ secrets.sonar-token }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="coverage.xml" /d:sonar.coverage.exclusions="${{ inputs.coverage-exclusions }}"
       - name: Build
         run: dotnet build --no-restore -c Release
       - name: Trust ASP.NET Core dev certificate
@@ -47,15 +52,23 @@ jobs:
           echo "SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/etc/ssl/certs" >> "$GITHUB_ENV"
       - name: Test
         if: ${{ ! inputs.sonar }}
-        run: dotnet test --no-build -c Release --verbosity normal
+        run: dotnet test --no-build -c Release --verbosity normal --report-xunit-junit --results-directory ./TestResults
       - name: Test with Sonar
         if: ${{ inputs.sonar }}
-        run: dotnet-coverage collect 'dotnet test --no-build -c Release --verbosity normal' -f xml -o 'coverage.xml'
+        run: dotnet-coverage collect 'dotnet test --no-build -c Release --verbosity normal --report-xunit-junit --results-directory ./TestResults' -f xml -o 'coverage.xml'
       - name: End Sonar Analyze
         if: ${{ inputs.sonar }}
         env:
           GITHUB_TOKEN: ${{ secrets.github-token }}
         run: dotnet sonarscanner end /d:sonar.token="${{ secrets.sonar-token }}"
+      - name: Publish test results
+        if: ${{ always() }}
+        uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
+        with:
+          files: TestResults/**/*.xml
+          check_run: false
+          comment_mode: off
+          job_summary: true
       - name: Publish
         if: ${{ inputs.publish }}
         run: dotnet publish ./src/TrollIt.WebApi/TrollIt.WebApi.csproj --no-restore --no-build -c Release --output ./app
