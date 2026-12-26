@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { readJson } from "@/lib/read-json";
 import type {
   SharedGroupProfile,
@@ -142,7 +142,7 @@ export default function GroupSharingPanel({ userId }: Readonly<{ userId: string 
     }
   }
 
-  async function createGroup(event: FormEvent<HTMLFormElement>) {
+  async function createGroup(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     await runAction(async () => {
       await request("/api/groups", "POST", { name: groupName });
@@ -151,7 +151,7 @@ export default function GroupSharingPanel({ userId }: Readonly<{ userId: string 
     });
   }
 
-  async function joinGroup(event: FormEvent<HTMLFormElement>) {
+  async function joinGroup(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     await runAction(async () => {
       await request("/api/groups/join", "POST", { inviteCode });
@@ -225,7 +225,7 @@ export default function GroupSharingPanel({ userId }: Readonly<{ userId: string 
   }
 
   async function createHuntingGroup(
-    event: FormEvent<HTMLFormElement>,
+    event: SubmitEvent<HTMLFormElement>,
     type: "shared" | "private",
   ) {
     event.preventDefault();
@@ -278,7 +278,7 @@ export default function GroupSharingPanel({ userId }: Readonly<{ userId: string 
     });
   }
 
-  async function transferOwnership(event: FormEvent<HTMLFormElement>, groupId: string) {
+  async function transferOwnership(event: SubmitEvent<HTMLFormElement>, groupId: string) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const newOwnerUserId = formData.get("newOwnerUserId");

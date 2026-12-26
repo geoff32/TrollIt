@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import type { TrollScriptCallUsage } from "@/lib/current-user";
 import { readJson } from "@/lib/read-json";
 
@@ -66,7 +66,7 @@ export default function ScriptCallUsagePanel({
     };
   }, [trollId]);
 
-  async function saveLimits(event: FormEvent<HTMLFormElement>) {
+  async function saveLimits(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setError("");
