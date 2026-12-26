@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { readJson } from "@/lib/read-json";
 import type {
   PublicGuildDiplomacyRelation,
@@ -68,7 +68,7 @@ export default function DiplomacyPanel() {
     }
   }
 
-  function addRelation(event: FormEvent<HTMLFormElement>) {
+  function addRelation(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsedId = Number(targetId);
     if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
