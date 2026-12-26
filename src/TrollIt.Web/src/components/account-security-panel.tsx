@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { readJson } from "@/lib/read-json";
 
 async function responseError(response: Response) {
@@ -26,7 +26,7 @@ export default function AccountSecurityPanel() {
   const [restrictedError, setRestrictedError] = useState("");
   const [restrictedMessage, setRestrictedMessage] = useState("");
 
-  async function changePassword(event: FormEvent<HTMLFormElement>) {
+  async function changePassword(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -52,7 +52,7 @@ export default function AccountSecurityPanel() {
     }
   }
 
-  async function updateRestrictedPassword(event: FormEvent<HTMLFormElement>) {
+  async function updateRestrictedPassword(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
