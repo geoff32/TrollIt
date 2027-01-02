@@ -1,10 +1,18 @@
+using Microsoft.Extensions.Configuration;
+
 var builder = DistributedApplication.CreateBuilder(args);
+
+// Positionné par les tests d'intégration (TrollIt__IntegrationTests=true) : pas de DbGate ni de trollit-web.
+var isIntegrationTests = builder.Configuration.GetValue<bool>("TrollIt:IntegrationTests");
 
 var databaseName = "trollit";
 var sql = builder.AddSqlServer("sql")
     .WithDataVolume()
-    .WithDbGate()
     .WithLifetime(ContainerLifetime.Persistent);
+if (!isIntegrationTests)
+{
+    sql.WithDbGate();
+}
 var database = sql.AddDatabase(databaseName)
     .WithCreationScript(CreateDatabaseScript(databaseName));
 
@@ -24,25 +32,28 @@ var webApi = builder.AddDotnetProject("trollit-webapi", "../TrollIt.WebApi")
     .WaitFor(database)
     .WaitFor(mountyhallMock);
 
+if (!isIntegrationTests)
+{
 #pragma warning disable ASPIRECERTIFICATES001
-builder.AddNextJsApp("trollit-web", "../TrollIt.Web")
-    .WithHttpsDeveloperCertificate()
-    .WithHttpsCertificateConfiguration(context =>
-    {
-        context.Arguments.Add("--experimental-https");
-        context.Arguments.Add("--experimental-https-cert");
-        context.Arguments.Add(context.CertificatePath);
-        context.Arguments.Add("--experimental-https-key");
-        context.Arguments.Add(context.KeyPath);
-        return Task.CompletedTask;
-    })
-    .WithDeveloperCertificateTrust(true)
+    builder.AddNextJsApp("trollit-web", "../TrollIt.Web")
+        .WithHttpsDeveloperCertificate()
+        .WithHttpsCertificateConfiguration(context =>
+        {
+            context.Arguments.Add("--experimental-https");
+            context.Arguments.Add("--experimental-https-cert");
+            context.Arguments.Add(context.CertificatePath);
+            context.Arguments.Add("--experimental-https-key");
+            context.Arguments.Add(context.KeyPath);
+            return Task.CompletedTask;
+        })
+        .WithDeveloperCertificateTrust(true)
 #pragma warning restore ASPIRECERTIFICATES001
-    .WithHttpsEndpoint()
-    .WithReference(webApi)
-    .WithEnvironment("TROLLIT_API_URL", webApi.GetEndpoint("http"))
-    .WaitFor(webApi)
-    .WithOtlpExporter();
+        .WithHttpsEndpoint()
+        .WithReference(webApi)
+        .WithEnvironment("TROLLIT_API_URL", webApi.GetEndpoint("http"))
+        .WaitFor(webApi)
+        .WithOtlpExporter();
+}
 
 await builder.Build().RunAsync();
 

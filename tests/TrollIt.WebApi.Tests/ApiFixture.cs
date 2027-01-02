@@ -15,6 +15,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public const string ApiResourceName = "trollit-webapi";
     private const string SqlResourceName = "sql";
     private const string DatabaseResourceName = "trollit";
+    private const string IntegrationTestsVariable = "TrollIt__IntegrationTests";
 
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);
 
@@ -25,6 +26,8 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        // Lu par l'AppHost : exclut DbGate et trollit-web des tests d'intégration.
+        Environment.SetEnvironmentVariable(IntegrationTestsVariable, "true");
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TrollIt_AppHost>();
 
         var sql = builder.Resources.Single(resource => resource.Name == SqlResourceName);
@@ -66,6 +69,8 @@ public sealed class ApiFixture : IAsyncLifetime
         {
             await _app.DisposeAsync();
         }
+
+        Environment.SetEnvironmentVariable(IntegrationTestsVariable, null);
 
         if (_sqlVolumeName is not null)
         {
