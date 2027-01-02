@@ -1,0 +1,153 @@
+name: TrollIt Web Api
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feature/*
+      - hotfix/*
+      - release/*
+    tags:
+      - '**'
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+jobs:
+  gate:
+    name: Check for open pull request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: gate
+        uses: ./.github/actions/ci-gate
+
+  build:
+    name: Build and analyze
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    env:
+      SONAR: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/') || github.ref_name == 'main' || github.ref_name == 'develop' }}
+      PUBLISH: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Setup Sonar
+        if: env.SONAR == 'true'
+        uses: ./.github/actions/sonar-setup
+        with:
+          collect-coverage: true
+      - name: Restore dependencies
+        run: dotnet restore
+      - name: Start Sonar Analyze
+        if: env.SONAR == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet sonarscanner begin /k:"geoff32_trollit" /o:"geoff32" /d:sonar.token="$SONAR_TOKEN" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="coverage.xml" /d:sonar.coverage.exclusions="database/**/*.sql,src/TrollIt.Web/**"
+      - name: Build
+        run: dotnet build --no-restore -c Release
+      - name: Trust ASP.NET Core dev certificate
+        run: |
+          dotnet dev-certs https --trust || true
+          echo "SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/etc/ssl/certs" >> "$GITHUB_ENV"
+      - name: Test
+        if: env.SONAR != 'true'
+        run: dotnet test --no-build -c Release --verbosity normal --report-xunit-junit --results-directory ./TestResults
+      - name: Test with Sonar
+        if: env.SONAR == 'true'
+        run: dotnet-coverage collect 'dotnet test --no-build -c Release --verbosity normal --report-xunit-junit --results-directory ./TestResults' -f xml -o 'coverage.xml'
+      - name: End Sonar Analyze
+        if: env.SONAR == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+      - name: Publish test results
+        if: always()
+        uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
+        with:
+          files: TestResults/**/*.xml
+          check_run: false
+          comment_mode: off
+          job_summary: true
+      - name: Publish
+        if: env.PUBLISH == 'true'
+        run: dotnet publish ./src/TrollIt.WebApi/TrollIt.WebApi.csproj --no-restore --no-build -c Release --output ./app
+      - name: Upload artifact
+        if: env.PUBLISH == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: ./app
+
+  check-tag-on-main:
+    name: Check release tag is on main
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      is-on-main: ${{ steps.check.outputs.is-on-main }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: check
+        uses: ./.github/actions/check-commit-on-main
+
+  package:
+    name: Build image and push to registry
+    if: startsWith(github.ref, 'refs/tags/') && needs.check-tag-on-main.outputs.is-on-main == 'true'
+    needs: [build, check-tag-on-main]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: publish
+        uses: ./.github/actions/publish-image
+        with:
+          registry: ghcr.io/geoff32
+          image-name: trollit/webapi
+          context: ./src/TrollIt.WebApi
+          dockerfile: ./src/TrollIt.WebApi/Dockerfile.ci
+          artifact-path: ./src/TrollIt.WebApi/app
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy:
+    name: Deploy to production
+    needs: [package, check-tag-on-main]
+    if: startsWith(github.ref, 'refs/tags/') && needs.check-tag-on-main.outputs.is-on-main == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy web API
+        uses: ./.github/actions/deploy-app
+        with:
+          image: ${{ needs.package.outputs.image }}
+          container-name: trollit-webapi
+          port-source: 8083
+          port-target: 8080
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-host: ${{ secrets.DEPLOY_HOST }}
+          deploy-user: ${{ secrets.DEPLOY_USER }}
+          deploy-ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          deploy-port: ${{ secrets.DEPLOY_PORT }}
+          trollit-connection-string: ${{ secrets.TROLLIT_CONNECTION_STRING }}

@@ -1,4 +1,4 @@
-name: TrollIt.Web CI/CD
+name: TrollIt Web
 on:
   push:
     branches:
@@ -14,8 +14,23 @@ on:
   workflow_dispatch:
 
 jobs:
+  gate:
+    name: Check for open pull request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: gate
+        uses: ./.github/actions/ci-gate
+
   build:
     name: Build web app
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -47,46 +62,65 @@ jobs:
           path: ./src/TrollIt.Web/ci-artifact
           include-hidden-files: true
 
-  verify-tag-on-main:
-    name: Verify release tag is on main
+  check-tag-on-main:
+    name: Check release tag is on main
     if: startsWith(github.ref, 'refs/tags/')
-    uses: ./.github/workflows/verify-tag-on-main.yml
+    runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      is-on-main: ${{ steps.check.outputs.is-on-main }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: check
+        uses: ./.github/actions/check-commit-on-main
 
   package:
     name: Build image and push to registry
-    uses: ./.github/workflows/deploy.yml
-    if: startsWith(github.ref, 'refs/tags/') && needs.verify-tag-on-main.outputs.is-on-main == 'true'
-    needs: [build, verify-tag-on-main]
-    secrets:
-      github-token: ${{ secrets.GITHUB_TOKEN }}
-    with:
-      registry: ghcr.io/geoff32
-      image-name: trollit/web
-      context: ./src/TrollIt.Web
-      dockerfile: ./src/TrollIt.Web/Dockerfile.ci
-      artifact-path: ./src/TrollIt.Web/ci-artifact
+    if: startsWith(github.ref, 'refs/tags/') && needs.check-tag-on-main.outputs.is-on-main == 'true'
+    needs: [build, check-tag-on-main]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       attestations: write
       id-token: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: publish
+        uses: ./.github/actions/publish-image
+        with:
+          registry: ghcr.io/geoff32
+          image-name: trollit/web
+          context: ./src/TrollIt.Web
+          dockerfile: ./src/TrollIt.Web/Dockerfile.ci
+          artifact-path: ./src/TrollIt.Web/ci-artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
   deploy:
     name: Deploy web app to production
-    uses: ./.github/workflows/deploy-app.yml
-    needs: [package, verify-tag-on-main]
-    if: startsWith(github.ref, 'refs/tags/') && needs.verify-tag-on-main.outputs.is-on-main == 'true'
-    secrets:
-      github-token: ${{ secrets.GITHUB_TOKEN }}
-      deploy-host: ${{ secrets.DEPLOY_HOST }}
-      deploy-user: ${{ secrets.DEPLOY_USER }}
-      deploy-ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
-      deploy-port: ${{ secrets.DEPLOY_PORT }}
-    with:
-      image: ${{ needs.package.outputs.image }}
-      container-name: trollit-web
-      port-source: 8084
-      port-target: 3000
-      trollit-api-url: http://host.docker.internal:8083
+    needs: [package, check-tag-on-main]
+    if: startsWith(github.ref, 'refs/tags/') && needs.check-tag-on-main.outputs.is-on-main == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy web app
+        uses: ./.github/actions/deploy-app
+        with:
+          image: ${{ needs.package.outputs.image }}
+          container-name: trollit-web
+          port-source: 8084
+          port-target: 3000
+          trollit-api-url: http://host.docker.internal:8083
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-host: ${{ secrets.DEPLOY_HOST }}
+          deploy-user: ${{ secrets.DEPLOY_USER }}
+          deploy-ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          deploy-port: ${{ secrets.DEPLOY_PORT }}

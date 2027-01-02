@@ -1,0 +1,21 @@
+name: Check commit is on main
+description: Check whether the current commit is reachable from origin/main
+
+outputs:
+  is-on-main:
+    description: Whether the tag commit is on main
+    value: ${{ steps.verify.outputs.is-on-main }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check tag commit is on main
+      id: verify
+      shell: bash
+      run: |
+        git fetch --no-tags origin main
+        if git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+          echo "is-on-main=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "is-on-main=false" >> "$GITHUB_OUTPUT"
+        fi
