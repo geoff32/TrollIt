@@ -9,7 +9,7 @@
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.SqlServer" Version="17.0.2" />
-    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.SqlServer.Extensions" Version="17.0.0" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.SqlServer.Extensions" Version="17.0.2" />
     <!-- Data -->
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
